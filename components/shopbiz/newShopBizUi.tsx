@@ -175,6 +175,8 @@ export function QuotationCard({ q, role, latest, busy, onAccept, onReject, onReq
           {Number(q.delivery_charge) > 0 ? <KV label="Delivery charges" value={money(q.delivery_charge)} /> : null}
           <KV label="Final payable" value={money(q.final_payable)} bold />
           <KV label="Total quantity" value={`${Number(q.total_kg)} kg`} />
+          {q.expected_preparation_date ? <KV label="Prepared by" value={fmtDate(q.expected_preparation_date)} /> : null}
+          {q.allow_production ? <KV label="Supply" value="Ready stock and new production" /> : null}
           {q.expected_dispatch_date ? <KV label="Expected dispatch" value={fmtDate(q.expected_dispatch_date)} /> : null}
           {q.expected_delivery_date ? <KV label="Expected delivery" value={fmtDate(q.expected_delivery_date)} /> : null}
           {q.valid_until ? <KV label={expired && ['SENT', 'VIEWED'].includes(q.status) ? 'Expired on' : 'Valid until'} value={fmtDate(q.valid_until)} /> : null}

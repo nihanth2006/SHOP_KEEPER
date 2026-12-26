@@ -1,6 +1,6 @@
 // Manufacturer <-> Shop Owner business chat · one conversation per outlet stock request.
 // Same screen for both roles (role comes from the server's viewer_role): realtime chat, attachments, quotation cards,
-// payment card with Razorpay Pay Now, and the packing / dispatch / receipt progress of the order.
+// payment card with Razorpay Pay Now, and a link to the order screen where batches, packaging, dispatch and receipt are handled.
 // All business changes are database RPCs or the new-shop-payments Edge Function; this screen only asks and then shows what the server confirms.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
@@ -16,13 +16,14 @@ import { Button } from '@/components/common/Button';
 import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
 import { ErrorBox, ReasonDialog, Row, fmtDate, money } from '@/components/manufacturer/newMfgUi';
 import { ChatBubble, Composer, OrderPill, PaymentCard, PaymentPill, QuotationCard, QuotationPill } from '@/components/shopbiz/newShopBizUi';
-import { DispatchDialog, QuotationBuilderModal, type QuoteDraftValues } from '@/components/shopbiz/newShopBizManufacturerDialogs';
+import { QuotationBuilderModal, type QuoteDraftValues } from '@/components/shopbiz/newShopBizManufacturerDialogs';
 import { pickChatAttachment } from '@/services/newChatFilePicker';
 import { newShopBusinessService, type ShopBizDetail, type ShopBizMessage, type ShopBizPaymentRequest } from '@/services/newShopBusinessService';
-import { deriveStage, nextFulfilmentStep, stageLabel, type ShopBizRole } from '@/services/newShopBusinessRules';
+import { deriveStage, stageLabel, type ShopBizRole } from '@/services/newShopBusinessRules';
+import { fulfilLabel } from '@/services/newShopFulfilmentRules';
 import { useAppStore } from '@/store/useAppStore';
 
-type Dialog = null | 'reject_quote' | 'revision' | 'withdraw' | 'cancel_order' | 'reject_request' | 'quote_builder' | 'dispatch';
+type Dialog = null | 'reject_quote' | 'revision' | 'withdraw' | 'cancel_order' | 'reject_request' | 'quote_builder';
 
 export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -121,7 +122,10 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
   const acceptedQ = quotations.find((q) => q.status === 'ACCEPTED') ?? null;
   const payStatus = livePayment?.status ?? 'PAYMENT_NOT_CREATED';
   const stage = detail ? deriveStage({ order_status: orderStatus, quotation_status: (latestQ?.status as any) ?? 'NONE', payment_status: payStatus as any, commerce_mode: order.commerce_mode ?? 'QUOTED' }) : null;
-  const step = nextFulfilmentStep(orderStatus, payStatus);
+  // The detailed stage lives on the order; the chat only names it and links to the screen where the work happens.
+  const fulfilStage = order.fulfilment_status ? String(order.fulfilment_status) : null;
+  const paid = payStatus === 'PAYMENT_PAID_VERIFIED';
+  const openOrder = () => router.push({ pathname: role === 'manufacturer' ? '/manufacturer/newShopOrderFulfilment' : '/shop-owner/newShopOrderTracking', params: { id: String(order.id) } } as any);
 
   const run = async (key: string, fn: () => Promise<any>, ok?: string): Promise<boolean> => {
     setBusy(key);
@@ -157,7 +161,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     if (!requestId) return;
     setBusy('quote'); setDialogError(null);
     try {
-      await newShopBusinessService.saveQuotation({ requestId, lines: v.lines, deliveryCharge: v.deliveryCharge, discount: v.discount, taxPercent: v.taxPercent, expectedDispatch: v.expectedDispatch, expectedDelivery: v.expectedDelivery, validityDays: v.validityDays, terms: v.terms, notes: v.notes, send });
+      await newShopBusinessService.saveQuotation({ requestId, lines: v.lines, deliveryCharge: v.deliveryCharge, discount: v.discount, taxPercent: v.taxPercent, expectedPreparation: v.expectedPreparation, allowProduction: v.allowProduction, expectedDispatch: v.expectedDispatch, expectedDelivery: v.expectedDelivery, validityDays: v.validityDays, terms: v.terms, notes: v.notes, send });
       setDialog(null); showToast(send ? 'Quotation sent to the shop owner.' : 'Draft saved.', 'success'); await loadDetail(); await loadMessages();
     } catch (e: any) { setDialogError(e?.message ?? 'The quotation could not be saved.'); } finally { if (alive.current) setBusy(null); }
   };
@@ -168,7 +172,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     setBusy('pay'); setPayError(null);
     try {
       const r = await newShopBusinessService.payNow(latestQ.id, { name: customerUser?.fullName || undefined, email: customerUser?.email || undefined, contact: customerUser?.mobile || undefined });
-      if (r.paid) showToast(r.alreadyPaid ? 'This payment was already made.' : 'Payment verified. The manufacturer can now pack your order.', 'success');
+      if (r.paid) showToast(r.alreadyPaid ? 'This payment was already made.' : 'Payment verified. The manufacturer can now prepare your order.', 'success');
       else if (r.cancelled) showToast(r.error || 'Payment cancelled. You were not charged.');
       else { setPayError(r.error || 'The payment was not completed.'); showToast(r.error || 'The payment was not completed.', r.pending ? undefined : 'error'); }
     } finally { if (alive.current) setBusy(null); await loadDetail(); await loadMessages(); }
@@ -188,14 +192,6 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
       if (!r.ok) setPayError(r.error || 'The refund could not be processed.');
       else showToast(r.refunded ? 'Refund processed.' : r.message || 'Refund started.', r.refunded ? 'success' : undefined);
     } finally { if (alive.current) setBusy(null); await loadDetail(); await loadMessages(); }
-  };
-
-  // ---- fulfilment
-  const startPacking = () => run('pack', () => newShopBusinessService.advance(requestId!, 'PREPARING'), 'Packing started. The shop owner has been told.');
-  const dispatch = async (payload: { courierPartner: string; trackingReference: string; dispatched: Record<string, number> }) => {
-    setBusy('dispatch'); setDialogError(null);
-    try { await newShopBusinessService.advance(requestId!, 'DISPATCHED', payload); setDialog(null); showToast('Dispatched. The shop owner has been told.', 'success'); await loadDetail(); await loadMessages(); }
-    catch (e: any) { setDialogError(e?.message ?? 'The order could not be dispatched.'); } finally { if (alive.current) setBusy(null); }
   };
 
   const conv = detail?.conversation;
@@ -242,7 +238,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
                 <View style={st.panelHead}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={st.panelKicker}>{role === 'manufacturer' ? 'SHOP ORDER' : 'WHOLESALE ORDER'} · {order.request_no}</Text>
-                    <Text style={st.panelTitle}>{stage ? stageLabel(stage) : ''}</Text>
+                    <Text style={st.panelTitle}>{fulfilStage && (paid || acceptedQ) ? fulfilLabel(fulfilStage) : stage ? stageLabel(stage) : ''}</Text>
                     <Text style={st.muted}>{subtitle}</Text>
                   </View>
                   <View style={{ gap: 6, alignItems: 'flex-end' }}>
@@ -269,14 +265,13 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
                 {order.decision_reason && closed ? <Text style={st.warn}>Reason: {order.decision_reason}</Text> : null}
                 <View style={st.actions}>
                   {mfgCanQuote && !draftQ ? <Button title={latestQ && ['REVISION_REQUESTED', 'EXPIRED', 'REJECTED', 'WITHDRAWN'].includes(latestQ.status) ? 'Send a new quotation' : 'Prepare quotation'} compact onPress={() => { setDialogError(null); setDialog('quote_builder'); }} testID="shopbiz-prepare-quote-btn" /> : null}
-                  {role === 'manufacturer' && step === 'PREPARING' ? <Button title="Start packing" compact loading={busy === 'pack'} disabled={!!busy} onPress={startPacking} testID="shopbiz-start-packing-btn" /> : null}
-                  {role === 'manufacturer' && step === 'DISPATCHED' ? <Button title="Mark dispatched" compact disabled={!!busy} onPress={() => { setDialogError(null); setDialog('dispatch'); }} testID="shopbiz-dispatch-btn" /> : null}
-                  {role === 'manufacturer' && orderStatus === 'APPROVED' && payStatus !== 'PAYMENT_PAID_VERIFIED' && acceptedQ ? <Text style={st.muted}>Waiting for the shop owner's verified payment before packing can start.</Text> : null}
+                  {fulfilStage && acceptedQ ? <Button title={role === 'manufacturer' ? (paid ? 'Prepare this order' : 'Open order') : ['DISPATCHED', 'IN_TRANSIT'].includes(fulfilStage) ? 'Track and confirm receipt' : 'Track order'} compact onPress={openOrder} testID="shopbiz-open-order-btn" /> : null}
+                  {role === 'manufacturer' && orderStatus === 'APPROVED' && payStatus !== 'PAYMENT_PAID_VERIFIED' && acceptedQ ? <Text style={st.muted}>Waiting for the shop owner's verified payment before preparation can start.</Text> : null}
                   {role === 'manufacturer' && ['APPROVED', 'PREPARING'].includes(orderStatus) ? <Button title="Cancel order" compact variant="danger" disabled={!!busy} onPress={() => setDialog('cancel_order')} testID="shopbiz-cancel-order-btn" /> : null}
                   {role === 'manufacturer' && requestOpen ? <Button title="Reject request" compact variant="secondary" disabled={!!busy} onPress={() => setDialog('reject_request')} testID="shopbiz-reject-request-btn" /> : null}
-                  {role === 'shop_owner' && orderStatus === 'DISPATCHED' ? <Button title="Confirm stock received" compact onPress={() => router.push({ pathname: '/shop-owner/newShopReceiveStock', params: { id: requestId! } } as any)} testID="shopbiz-confirm-receipt-btn" /> : null}
+                  {role === 'shop_owner' && orderStatus === 'DISPATCHED' && !fulfilStage ? <Button title="Confirm stock received" compact onPress={() => router.push({ pathname: '/shop-owner/newShopReceiveStock', params: { id: requestId! } } as any)} testID="shopbiz-confirm-receipt-btn" /> : null}
                   {role === 'shop_owner' && ['FULFILLED', 'DELIVERED'].includes(orderStatus) ? <Button title="View in My Stock" compact variant="secondary" onPress={() => router.push('/shop-owner/newShopStock' as any)} /> : null}
-                  <Button title="Request details" compact variant="secondary" onPress={() => router.push(role === 'manufacturer' ? ({ pathname: '/manufacturer/newShopRequests' } as any) : ({ pathname: '/shop-owner/newShopRequestDetails', params: { id: requestId! } } as any))} />
+                  <Button title="Request details" compact variant="secondary" onPress={() => router.push(role === 'manufacturer' ? (fulfilStage ? { pathname: '/manufacturer/newShopOrderFulfilment', params: { id: requestId! } } as any : { pathname: '/manufacturer/newShopRequests' } as any) : ({ pathname: '/shop-owner/newShopRequestDetails', params: { id: requestId! } } as any))} />
                 </View>
                 {draftQ ? (
                   <View style={{ gap: 6 }}>
@@ -322,7 +317,6 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
         onConfirm={(reason) => { setDialog(null); void run('reject', () => newShopBusinessService.rejectRequest(requestId!, reason), 'Request rejected.'); }} />
       <QuotationBuilderModal visible={dialog === 'quote_builder'} items={items} previous={latestQ && ['DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED', 'EXPIRED', 'REJECTED', 'WITHDRAWN'].includes(latestQ.status) ? latestQ : null}
         busy={busy === 'quote'} error={dialogError} onClose={() => setDialog(null)} onSubmit={submitQuote} />
-      <DispatchDialog visible={dialog === 'dispatch'} items={items} busy={busy === 'dispatch'} error={dialogError} onClose={() => setDialog(null)} onSubmit={dispatch} />
     </View>
   );
 }

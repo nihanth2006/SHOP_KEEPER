@@ -59,6 +59,7 @@ export default function ManufacturerLayout() {
       <Stack.Screen name="newPricePublish" />
       <Stack.Screen name="newShopOutletStock" />
       <Stack.Screen name="newShopRequests" />
+      <Stack.Screen name="newShopOrderFulfilment" />
       <Stack.Screen name="newPacketCalculator" />
       <Stack.Screen name="newOutletSalesHistory" />
       <Stack.Screen name="newSupplierPayments" />

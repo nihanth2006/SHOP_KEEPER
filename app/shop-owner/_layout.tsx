@@ -29,6 +29,10 @@ export default function ShopOwnerLayout() {
       <Stack.Screen name="newShopPickleDetails" />
       <Stack.Screen name="newShopRequestDetails" />
       <Stack.Screen name="newShopReceiveStock" />
+      <Stack.Screen name="newShopRequestBasket" />
+      <Stack.Screen name="newShopQuotations" />
+      <Stack.Screen name="newShopDeliveries" />
+      <Stack.Screen name="newShopOrderTracking" />
       <Stack.Screen name="newShopBusinessInbox" />
       <Stack.Screen name="newShopBusinessChat" />
       <Stack.Screen name="newShopDeliveryHistory" />

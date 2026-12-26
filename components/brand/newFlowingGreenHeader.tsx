@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { Animated, Platform, StyleSheet, View, useWindowDimensions } from "@/theme/newThemedReactNative";
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +21,8 @@ interface NewFlowingGreenHeaderProps {
  */
 export default function NewFlowingGreenHeader({ children, compact = false, showBulb = true }: NewFlowingGreenHeaderProps) {
   const insets = useSafeAreaInsets();
+  // Own gradient ids: with fixed ids the browser uses the gradient of the first header, which is hidden under a page opened on top of it.
+  const uid = useId().replace(/[^A-Za-z0-9]/g, "");
   const { width } = useWindowDimensions();
   const dark = useIsDark();
   const [g0, g1, g2] = HeaderGradients[dark ? "dark" : "light"];
@@ -39,13 +41,13 @@ export default function NewFlowingGreenHeader({ children, compact = false, showB
         <View style={styles.bodyBg} pointerEvents="none">
           <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 10">
             <Defs>
-              <LinearGradient id="hb" x1="0" y1="0" x2="1" y2="0">
+              <LinearGradient id={`hb${uid}`} x1="0" y1="0" x2="1" y2="0">
                 <Stop offset="0" stopColor={g0} />
                 <Stop offset="0.55" stopColor={g1} />
                 <Stop offset="1" stopColor={g2} />
               </LinearGradient>
             </Defs>
-            <Path d="M0 0H100V10H0Z" fill="url(#hb)" />
+            <Path d="M0 0H100V10H0Z" fill={`url(#hb${uid})`} />
           </Svg>
         </View>
         <View style={[styles.content, compact && styles.contentCompact, showBulb && { paddingRight: 14 + BULB_WIDGET_WIDTH - 6 }]}>{children}</View>
@@ -63,25 +65,25 @@ export default function NewFlowingGreenHeader({ children, compact = false, showB
         >
           <Svg width={240} height={150} viewBox="0 0 240 150">
             <Defs>
-              <RadialGradient id="hlr" cx="182" cy="46" rx="150" ry="92" fx="182" fy="40" gradientUnits="userSpaceOnUse">
+              <RadialGradient id={`hlr${uid}`} cx="182" cy="46" rx="150" ry="92" fx="182" fy="40" gradientUnits="userSpaceOnUse">
                 <Stop offset="0" stopColor="#FFD98A" stopOpacity="0.5" />
                 <Stop offset="0.4" stopColor="#FFC35A" stopOpacity="0.2" />
                 <Stop offset="1" stopColor="#FFB020" stopOpacity="0" />
               </RadialGradient>
             </Defs>
-            <Rect x="0" y="0" width="240" height="150" fill="url(#hlr)" />
+            <Rect x="0" y="0" width="240" height="150" fill={`url(#hlr${uid})`} />
           </Svg>
         </Animated.View>
       ) : null}
       <Svg width={w} height={waveH} style={styles.wave} pointerEvents="none">
         <Defs>
-          <LinearGradient id="hw" x1="0" y1="0" x2={String(w)} y2="0" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={`hw${uid}`} x1="0" y1="0" x2={String(w)} y2="0" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={g0} />
             <Stop offset="0.55" stopColor={g1} />
             <Stop offset="1" stopColor={g2} />
           </LinearGradient>
         </Defs>
-        <Path d={d} fill="url(#hw)" />
+        <Path d={d} fill={`url(#hw${uid})`} />
       </Svg>
     </View>
   );

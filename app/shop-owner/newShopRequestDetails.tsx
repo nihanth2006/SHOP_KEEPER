@@ -74,7 +74,8 @@ export default function ShopRequestDetailsScreen() {
               </View>
             </Card>
           ) : null}
-          {canConfirmReceipt(r.status) ? <Button title="Confirm stock received" onPress={() => router.push({ pathname: '/shop-owner/newShopReceiveStock', params: { id: r.id } } as any)} testID="shop-confirm-receipt-btn" /> : null}
+          {r.commerceMode === 'QUOTED' && ['APPROVED', 'PREPARING', 'DISPATCHED', 'FULFILLED', 'DELIVERED'].includes(r.status) ? <Button title={r.status === 'DISPATCHED' ? 'Track and confirm receipt' : 'Track this order'} onPress={() => router.push({ pathname: '/shop-owner/newShopOrderTracking', params: { id: r.id } } as any)} testID="shop-track-order-btn" /> : null}
+          {r.commerceMode === 'DIRECT' && canConfirmReceipt(r.status) ? <Button title="Confirm stock received" onPress={() => router.push({ pathname: '/shop-owner/newShopReceiveStock', params: { id: r.id } } as any)} testID="shop-confirm-receipt-btn" /> : null}
           {['FULFILLED', 'DELIVERED'].includes(r.status) ? <Button title="View in My Shop Stock" variant="secondary" onPress={() => router.push('/shop-owner/newShopStock' as any)} /> : null}
           {canShopCancel(r.status) ? <Button title="Cancel request" variant="danger" disabled={busy} onPress={() => setDlg('cancel')} testID="shop-cancel-request-btn" /> : null}
           <SectionTitle>History</SectionTitle>

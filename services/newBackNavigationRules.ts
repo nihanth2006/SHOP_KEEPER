@@ -110,7 +110,7 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
   ...childrenOf('/manufacturer/newVerifiedBatches', '/manufacturer/newBatchDetails'),
   ...childrenOf('/manufacturer/(tabs)/newInventory', '/manufacturer/newOpeningStock'),
   ...childrenOf('/manufacturer/(tabs)/newBusinessChat', '/manufacturer/newManufacturerChatInbox', '/manufacturer/newManufacturerChatConversation'),
-  ...childrenOf('/manufacturer/newShopRequests', '/manufacturer/newShopChatConversation'),
+  ...childrenOf('/manufacturer/newShopRequests', '/manufacturer/newShopChatConversation', '/manufacturer/newShopOrderFulfilment'),
   ...childrenOf('/manufacturer/newCustomerOrders', '/manufacturer/newCustomerOrderDetails'),
   ...childrenOf('/manufacturer/newCustomerHomeManagement', '/manufacturer/newOutStockManagement'),
   ...childrenOf('/manufacturer/newPricePublish', '/manufacturer/newProductCostInputs'),
@@ -132,17 +132,18 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
   ),
 
   // Shop owner
-  ...childrenOf('/shop-owner/(tabs)/newShopMarketplace', '/shop-owner/newShopPickleDetails', '/shop-owner/newRequestPickles'),
+  ...childrenOf('/shop-owner/(tabs)/newShopMarketplace', '/shop-owner/newShopPickleDetails', '/shop-owner/newRequestPickles', '/shop-owner/newShopRequestBasket'),
   ...childrenOf(
     '/shop-owner/(tabs)/newShopMyRequests',
-    '/shop-owner/newShopRequestDetails', '/shop-owner/newShopReceiveStock', '/shop-owner/newIncomingRequests', '/shop-owner/newMyOrders',
+    '/shop-owner/newShopRequestDetails', '/shop-owner/newShopReceiveStock', '/shop-owner/newIncomingRequests',
   ),
   ...childrenOf('/shop-owner/newShopBusinessInbox', '/shop-owner/newShopBusinessChat'),
+  ...childrenOf('/shop-owner/newMyOrders', '/shop-owner/newShopOrderTracking'),
   ...childrenOf('/shop-owner/(tabs)/newShopStock', '/shop-owner/newShopDeliveryHistory', '/shop-owner/newPurchaseBills'),
   ...childrenOf(
     '/shop-owner/(tabs)/newShopMore',
     '/shop-owner/newMyShop', '/shop-owner/newShopSettings', '/shop-owner/newShopHelp', '/shop-owner/newShopNotifications',
-    '/shop-owner/newShopBusinessInbox',
+    '/shop-owner/newShopBusinessInbox', '/shop-owner/newMyOrders', '/shop-owner/newShopQuotations', '/shop-owner/newShopDeliveries',
   ),
 
   // Shared

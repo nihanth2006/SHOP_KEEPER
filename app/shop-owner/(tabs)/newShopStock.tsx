@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Fonts } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
@@ -9,6 +10,7 @@ import { packetLabel } from '@/services/newPacketConversion';
 import { useRealtimeReload } from '@/components/shopowner/newShopUi';
 import { useAppStore } from '@/store/useAppStore';
 
+const ENTRY: Record<string, string> = { RECEIVED: 'Received', SOLD: 'Sold', WRITTEN_OFF: 'Written off' };
 const pk = (n: number) => `${n} packet${n === 1 ? '' : 's'}`;
 
 /** My Shop Stock: what has been confirmed received, by batch, plus the append-only ledger. Stock appears only after the shop owner confirms receipt. */
@@ -16,7 +18,9 @@ export default function ShopStockScreen() {
   const showToast = useAppStore((s) => s.showToast);
   const data = useAsyncData(async () => ({ stock: await fetchShopInventory(), ledger: await fetchShopStockLedger() }));
   useRealtimeReload(['new_shop_inventory'], () => { void data.reload(false); });
-  const [tab, setTab] = useState<'stock' | 'ledger'>('stock');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'stock' | 'ledger'>(params.tab === 'ledger' ? 'ledger' : 'stock');
+  useEffect(() => { if (params.tab === 'ledger') setTab('ledger'); }, [params.tab]);
   const [q, setQ] = useState('');
   const [mv, setMv] = useState<{ line: ShopStockLine; type: 'SOLD' | 'WRITTEN_OFF' } | null>(null);
   const [qty, setQty] = useState('1');
@@ -75,9 +79,11 @@ export default function ShopStockScreen() {
           {!data.loading && ledger.length === 0 ? <Empty icon="receipt-outline" title="No ledger entries yet" /> : null}
           {ledger.map((e) => { const s = byId.get(e.inventoryId); return (
             <Card key={e.id}>
-              <View style={st.head}><Text style={st.title}>{e.entryType.replace('_', ' ')}</Text><Text style={st.muted}>{fmtDate(e.createdAt)}</Text></View>
-              <Text style={st.muted}>{s ? `${s.productName} · ${packetLabel(s.packetGrams)} · batch ${s.batchCode}` : 'Stock line'}</Text>
-              <Row label={`${e.packets} packets`} value={fmtQty(e.kg, 'kg')} />
+              <View style={st.head}><Text style={st.title}>{ENTRY[e.entryType] ?? e.entryType.replace('_', ' ')}</Text><Text style={st.muted}>{fmtDate(e.createdAt)}</Text></View>
+              <Text style={st.muted}>{s ? `${s.productName} · ${packetLabel(s.packetGrams)} · batch ${s.batchCode}` : `Batch ${e.batchCode ?? '—'}`}{e.requestNo ? ` · order ${e.requestNo}` : ''}</Text>
+              {e.opening != null ? <Row label="Opening" value={pk(e.opening)} /> : null}
+              <Row label={ENTRY[e.entryType] ?? 'Change'} value={`${e.entryType === 'RECEIVED' ? '+' : '−'} ${pk(e.packets)} · ${fmtQty(e.kg, 'kg')}`} />
+              <Row label="Closing" value={pk(e.closing)} bold />
               {e.note ? <Text style={st.muted}>{e.note}</Text> : null}
             </Card>
           ); })}

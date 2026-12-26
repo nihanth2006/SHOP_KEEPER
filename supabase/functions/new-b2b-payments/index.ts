@@ -1,11 +1,12 @@
 // PicklePro · new-b2b-payments — manufacturer → supplier purchase-order payments (platform Razorpay account).
 // One function, many actions (body.action):
 //   data            party of the conversation: eligible POs, payment requests, history, Razorpay config state
+//                   (first re-checks recent unpaid requests with Razorpay, so a lost confirmation heals on open)
 //   create          supplier: creates a Razorpay order server-side for the PO total (paise) and a chat payment card
 //   cancel          supplier: cancels an unpaid request
 //   checkout_config manufacturer: public key id + Razorpay order id for Checkout (never the secret)
 //   verify          manufacturer: HMAC signature + Razorpay Payments API capture check, then marks PAID
-//   mark_failed     party: records checkout dismissal/failure (reconciles with Razorpay first)
+//   mark_failed     manufacturer: records checkout dismissal/failure (reconciles with Razorpay first)
 //   status          party: reconciles with Razorpay (captured payment => PAID)
 //   pay_now         manufacturer: one-tap "Pay Now" on an accepted quotation / AWAITING_PAYMENT purchase order.
 //                   Reuses the open request (idempotent), else creates a Razorpay order for the PO total and opens
@@ -186,6 +187,7 @@ async function reconcile(
     )
   }
   if (captured?.status !== "captured") return { row: reqRow, paid: false }
+  // The database refuses to apply a capture to a cancelled request/order or an order that is already paid.
   const row = await callRpc(admin, "new_b2b_payment_mark_paid", {
     p_payment_request_id: reqRow.id,
     p_razorpay_order_id: reqRow.razorpay_order_id,
@@ -195,10 +197,53 @@ async function reconcile(
     p_source: source,
     p_webhook_event_id: null,
   })
-  return { row, paid: row?.status === "PAID" }
+  const paid = row?.status === "PAID"
+  return { row, paid, needsReview: !paid }
 }
 
 const ACTIVE_UNPAID = ["CREATED", "PENDING"]
+const RECHECK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+function needsReviewError() {
+  return new HttpError(
+    409,
+    "Razorpay captured a payment for this order that could not be applied (the request or order was closed, or it is already paid). Do not pay again; the payment needs a refund review.",
+    { code: "PAYMENT_NEEDS_REVIEW" },
+  )
+}
+
+/** Re-checks the conversation's recent unpaid requests with Razorpay. Best effort: never blocks loading the chat. */
+async function recheckUnpaidRequests(
+  admin: SupabaseClient,
+  conversationId: string,
+  userId: string,
+) {
+  const { data } = await admin
+    .from("new_supplier_payment_requests")
+    .select("*")
+    .eq("conversation_id", conversationId)
+    .in("status", ["CREATED", "PENDING", "AUTHORIZED", "FAILED", "EXPIRED"])
+    .eq("razorpay_mode", razorpayMode())
+    .gte("created_at", new Date(Date.now() - RECHECK_WINDOW_MS).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(3)
+  for (const row of data ?? []) {
+    try {
+      await reconcile(
+        admin,
+        row,
+        "status_reconcile",
+        userId === row.manufacturer_user_id,
+      )
+    } catch (err) {
+      console.error(
+        "b2b payment re-check failed",
+        row.id,
+        err instanceof Error ? err.message : "unknown error",
+      )
+    }
+  }
+}
 
 function checkoutPayload(row: any, keyId: string) {
   return {
@@ -245,6 +290,7 @@ Deno.serve(async (req) => {
           .eq("id", conversationId)
           .maybeSingle()
         if (!conv) throw new HttpError(404, "Conversation not found.")
+        await recheckUnpaidRequests(admin, conversationId, user.id)
         let poQuery = userClient
           .from("new_purchase_orders")
           .select("*")
@@ -332,7 +378,7 @@ Deno.serve(async (req) => {
         const amountPaise = Number(check.amountPaise)
         if (!Number.isInteger(amountPaise) || amountPaise < 100)
           throw new HttpError(400, "Invalid purchase order amount.")
-        const order = await razorpayFetch<{ id: string amount: number }>(
+        const order = await razorpayFetch<{ id: string; amount: number }>(
           "/orders",
           {
             method: "POST",
@@ -476,6 +522,7 @@ Deno.serve(async (req) => {
           p_source: "checkout_verify",
           p_webhook_event_id: null,
         })
+        if ((paid as any)?.status !== "PAID") throw needsReviewError()
         return json(200, {
           ok: true,
           paymentRequest: mapRequest(paid),
@@ -489,6 +536,11 @@ Deno.serve(async (req) => {
           String(body.paymentRequestId ?? ""),
           user.id,
         )
+        if (row.manufacturer_user_id !== user.id)
+          throw new HttpError(
+            403,
+            "Only the buying manufacturer can record a payment failure.",
+          )
         const cancelledOnly = Boolean(body.cancelledOnly)
         const rec = await reconcile(
           admin,
@@ -637,10 +689,32 @@ Deno.serve(async (req) => {
           active = null
         }
 
+        // An earlier attempt may have been captured after it was recorded as failed, expired or cancelled:
+        // apply it instead of charging the manufacturer a second time.
+        const { data: earlier } = await admin
+          .from("new_supplier_payment_requests")
+          .select("*")
+          .eq("purchase_order_id", po.id)
+          .in("status", ["FAILED", "EXPIRED", "CANCELLED"])
+          .eq("razorpay_mode", razorpayMode())
+          .order("created_at", { ascending: false })
+          .limit(5)
+        for (const old of earlier ?? []) {
+          const rec = await reconcile(admin, old, "status_reconcile")
+          if (rec.paid)
+            return json(409, {
+              ok: false,
+              error: "This purchase order is already paid.",
+              code: "ALREADY_PAID",
+              paymentRequest: mapRequest(rec.row),
+            })
+          if (rec.needsReview) throw needsReviewError()
+        }
+
         const amountPaise = Math.round(Number(po.total_amount) * 100)
         if (!Number.isInteger(amountPaise) || amountPaise < 100)
           throw new HttpError(400, "Invalid purchase order amount.")
-        const order = await razorpayFetch<{ id: string amount: number }>(
+        const order = await razorpayFetch<{ id: string; amount: number }>(
           "/orders",
           {
             method: "POST",

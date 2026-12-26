@@ -176,11 +176,13 @@ class NewShopBusinessService {
       theme: { color: '#148A3A' },
     });
     if (result.status === 'cancelled') {
-      await invokeRazorpayEdgeFunction('new-shop-payments', { action: 'mark_failed', paymentRequestId, cancelledOnly: true, reason: result.message }).catch(() => undefined);
+      const rec = await invokeRazorpayEdgeFunction<any>('new-shop-payments', { action: 'mark_failed', paymentRequestId, cancelledOnly: true, reason: result.message }).catch(() => null);
+      if (rec?.data?.reconciledToPaid) return { ok: true, paid: true };
       return { ok: false, cancelled: true, error: result.message || 'Payment cancelled. You were not charged.' };
     }
     if (result.status === 'failed') {
-      await invokeRazorpayEdgeFunction('new-shop-payments', { action: 'mark_failed', paymentRequestId, reason: result.message }).catch(() => undefined);
+      const rec = await invokeRazorpayEdgeFunction<any>('new-shop-payments', { action: 'mark_failed', paymentRequestId, reason: result.message }).catch(() => null);
+      if (rec?.data?.reconciledToPaid) return { ok: true, paid: true };
       return { ok: false, error: result.message || 'The payment failed. You can try again.' };
     }
     const verify = await invokeRazorpayEdgeFunction<any>('new-shop-payments', {

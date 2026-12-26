@@ -346,9 +346,11 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
       },
       onPaymentRequest: (payReq) => {
         upsertPaymentRequestsList([payReq]);
+        if (payReq.status === 'PAID') refreshPoStates(activeConvId);
       },
       onReconnectSync: () => {
         fetchLatestPage(activeConvId, false);
+        refreshPoStates(activeConvId);
       },
     });
 
@@ -638,6 +640,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
           `Payment Successful! ${formatInrAmount(result.paymentRequest.agreedAmountInr)} verified for Order ${result.paymentRequest.purchaseOrderId}.`
         );
         if (conversation?.id) {
+          refreshPoStates(conversation.id);
           fetchLatestPage(conversation.id, false);
         }
       } else if (result.cancelled) {
@@ -716,6 +719,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
           `Payment verified! ${formatInrAmount(payReq.agreedAmountInr)} marked PAID for Order ${payReq.purchaseOrderId}.`
         );
         if (conversation?.id) {
+          refreshPoStates(conversation.id);
           fetchLatestPage(conversation.id, false);
         }
       } else {

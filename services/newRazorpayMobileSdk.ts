@@ -45,6 +45,9 @@ export async function openRazorpayMobileCheckout(
 
   return new Promise<RazorpaySdkExecutionResult>((resolve) => {
     let settled = false;
+    // Checkout stays open after a failed attempt so the payer can retry in the same window. A failed attempt is
+    // therefore only remembered; the result is decided by `handler` (signed success) or by closing the window.
+    let lastFailure: RazorpaySdkExecutionResult | null = null;
     const finish = (result: RazorpaySdkExecutionResult) => {
       if (settled) return;
       settled = true;
@@ -74,10 +77,12 @@ export async function openRazorpayMobileCheckout(
         },
         modal: {
           ondismiss: () => {
-            finish({
-              status: 'cancelled',
-              message: 'Payment cancelled. Your order was not charged.',
-            });
+            finish(
+              lastFailure ?? {
+                status: 'cancelled',
+                message: 'Payment cancelled. Your order was not charged.',
+              }
+            );
           },
         },
       });
@@ -85,11 +90,11 @@ export async function openRazorpayMobileCheckout(
       if (typeof rzp.on === 'function') {
         rzp.on('payment.failed', (resp: any) => {
           const classified = classifyRazorpaySdkError(resp);
-          finish({
+          lastFailure = {
             status: classified.cancelled ? 'cancelled' : 'failed',
             code: classified.code,
             message: classified.message,
-          });
+          };
         });
       }
 

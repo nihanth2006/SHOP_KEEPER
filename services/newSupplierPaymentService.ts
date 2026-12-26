@@ -354,11 +354,19 @@ class NewSupplierPaymentService {
       });
 
       if (checkoutResult.status === 'cancelled') {
-        await invokeRazorpayEdgeFunction('mark-b2b-payment-failed', {
+        const cancelRes = await invokeRazorpayEdgeFunction<{
+          ok: boolean;
+          reconciledToPaid?: boolean;
+          paymentRequest?: SupplierPaymentRequestRecord;
+        }>('mark-b2b-payment-failed', {
           paymentRequestId: paymentRequest.id,
           cancelledOnly: true,
           reason: checkoutResult.message || 'Payment modal closed by manufacturer.',
-        }).catch(() => {});
+        }).catch(() => null);
+        // The server looked the order up at Razorpay: the payment may have been captured before the window closed.
+        if (cancelRes?.data?.reconciledToPaid && cancelRes.data.paymentRequest) {
+          return { ok: true, paymentRequest: cancelRes.data.paymentRequest, orderPaymentStatus: 'PAID' };
+        }
         return {
           ok: false,
           cancelled: true,
@@ -406,6 +414,11 @@ class NewSupplierPaymentService {
       });
 
       if (!verifyRes.ok || !verifyRes.data?.ok || !verifyRes.data?.paymentRequest) {
+        // The verify response can be lost (network) after the money moved: ask the server to re-check with Razorpay.
+        const recheck = await this.checkPaymentStatus(paymentRequest.id);
+        if (recheck.ok && recheck.paymentStatus === 'PAID' && recheck.paymentRequest) {
+          return { ok: true, paymentRequest: recheck.paymentRequest, orderPaymentStatus: 'PAID' };
+        }
         return {
           ok: false,
           paymentRequest: verifyRes.data?.paymentRequest,

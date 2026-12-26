@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { Animated, StyleSheet, Text } from '@/theme/newThemedReactNative';
+import { softColour, useChangeAnimation } from '@/components/motion/newMotionHooks';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts, Radii, StatusColors, StatusTone, UltraGlass } from '@/constants/theme';
 
@@ -20,19 +21,23 @@ interface StatusBadgeProps {
 
 export function StatusBadge({ label, tone = 'green' }: StatusBadgeProps) {
   const palette = StatusColors[tone] ?? StatusColors.green;
+  // A status that changes while it is on screen settles in; the label always comes straight from the data.
+  const t = useChangeAnimation(label, 220);
   return (
-    <View
+    <Animated.View
       style={[
         styles.badge,
+        softColour(),
         UltraGlass.pill(),
         { backgroundColor: palette.bg, borderColor: palette.border },
+        { opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] },
       ]}
     >
       {TONE_ICON[tone] ? <Ionicons name={TONE_ICON[tone]!} size={11} color={palette.text} style={styles.icon} /> : null}
       <Text style={[styles.text, { color: palette.text }]} numberOfLines={1}>
         {label}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 

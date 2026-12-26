@@ -11,6 +11,8 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import NewWishlistHeart from '@/components/motion/newWishlistHeart';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -398,11 +400,7 @@ export function NewProductImageGallery({
         accessibilityRole="button"
         accessibilityLabel={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
       >
-        <Ionicons
-          name={isWishlisted ? 'heart' : 'heart-outline'}
-          size={20}
-          color={isWishlisted ? '#087B2E' : BrandPalette.darkText}
-        />
+        <NewWishlistHeart active={isWishlisted} size={20} activeColor="#087B2E" color={BrandPalette.darkText} />
       </Pressable>
 
       {/* Thumbnails Strip on bottom-right */}
@@ -414,7 +412,7 @@ export function NewProductImageGallery({
               <Pressable
                 key={slide.id}
                 onPress={() => goToSlide(idx)}
-                style={[styles.thumbItem, isActive && styles.thumbItemActive]}
+                style={[styles.thumbItem, softColour(), isActive && styles.thumbItemActive]}
                 testID={`gallery-thumb-${idx}`}
                 accessibilityRole="button"
                 accessibilityLabel={`View image ${idx + 1}`}

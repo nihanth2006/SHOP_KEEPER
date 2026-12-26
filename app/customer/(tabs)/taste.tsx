@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewSwapView from '@/components/motion/newSwapView';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewProgressFill from '@/components/motion/newProgressFill';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -183,12 +186,7 @@ export default function CustomerTasteMatcherScreen() {
             </Text>
           </View>
           <View style={styles.track}>
-            <View
-              style={[
-                styles.fill,
-                { width: `${Math.round(((step + 1) / QUESTIONS.length) * 100)}%` },
-              ]}
-            />
+            <NewProgressFill percent={Math.round(((step + 1) / QUESTIONS.length) * 100)} style={styles.fill} />
           </View>
         </View>
 
@@ -216,12 +214,12 @@ export default function CustomerTasteMatcherScreen() {
           )}
         </View>
 
-        <View style={styles.questionHeaderCard}>
+        <NewSwapView id={`q${step}`} style={styles.questionHeaderCard}>
           <Text style={styles.title}>{q.title}</Text>
           <Text style={styles.subtitle}>{q.subtitle}</Text>
-        </View>
+        </NewSwapView>
 
-        <View style={styles.optionsList}>
+        <NewSwapView id={`o${step}`} style={styles.optionsList}>
           {q.options.map((opt) => {
             const selected =
               q.key === 'favouriteBase'
@@ -233,6 +231,7 @@ export default function CustomerTasteMatcherScreen() {
                 onPress={() => handleSelect(opt.value)}
                 style={[
                   styles.optionCard,
+                  softColour(),
                   WebGlassStyle.card(20),
                   selected && styles.optionSelected,
                 ]}
@@ -256,7 +255,7 @@ export default function CustomerTasteMatcherScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </NewSwapView>
 
         <View style={styles.btnRow}>
           {step > 0 && (

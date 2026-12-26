@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -698,11 +699,7 @@ export default function CustomerPaymentScreen() {
                   <Text style={styles.methodTitle}>{m.title}</Text>
                   <Text style={styles.methodSub}>{m.sub}</Text>
                 </View>
-                <Ionicons
-                  name={active ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={20}
-                  color={active ? Burgundy.goldLight : Burgundy.creamMuted}
-                />
+                <NewCheckIcon checked={active} on="checkmark-circle" off="ellipse-outline" size={20} color={Burgundy.goldLight} offColor={Burgundy.creamMuted} />
               </Pressable>
             );
           })}

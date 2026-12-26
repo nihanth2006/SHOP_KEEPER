@@ -63,6 +63,7 @@ import {
 } from '@/services/productionBatchEngine';
 import { computeNotebookSummary } from '@/services/notebookExcelService';
 import { computeNotebookFingerprint } from '@/services/demandForecastingEngine';
+import { toastToneFor } from '@/services/newMotionRules';
 import {
   AppNotification,
   AuditLogEntry,
@@ -159,6 +160,8 @@ interface AppState {
   passwordRecoveryActive: boolean;
   toastMessage: string | null;
   toastTone: 'success' | 'error' | 'info';
+  /** The message toastTone was set for. Messages written without a tone get theirs from toastToneFor (ToastBanner). */
+  toastToneMessage: string | null;
 
   // Customer
   categories: CategoryRecord[];
@@ -389,6 +392,7 @@ export const useAppStore = create<AppState>()(
       passwordRecoveryActive: false,
       toastMessage: null,
       toastTone: 'success',
+      toastToneMessage: null,
 
       categories: [],
       customerProducts: INITIAL_CUSTOMER_PRODUCTS,
@@ -711,8 +715,9 @@ export const useAppStore = create<AppState>()(
         }
         await get().loadMarketplaceData();
       },
-      showToast: (toastMessage, toastTone = 'success') => set({ toastMessage, toastTone }),
-      clearToast: () => set({ toastMessage: null, toastTone: 'success' }),
+      showToast: (toastMessage, toastTone) =>
+        set({ toastMessage, toastTone: toastTone ?? toastToneFor(toastMessage), toastToneMessage: toastMessage }),
+      clearToast: () => set({ toastMessage: null, toastTone: 'success', toastToneMessage: null }),
 
       setExploreCarouselIndex: (exploreCarouselIndex) => set({ exploreCarouselIndex }),
 

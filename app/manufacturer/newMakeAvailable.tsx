@@ -1,5 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import NewReveal from '@/components/motion/newReveal';
+import { useFreshIds } from '@/components/motion/newMotionHooks';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { TopBar } from '@/components/common/TopBar';
@@ -58,6 +61,8 @@ export default function NewMakeAvailableScreen() {
   const jarLine = (jars: Record<string, number>) => JAR_SIZES.filter((s) => (jars[s.key] ?? 0) > 0).map((s) => `${jars[s.key]} × ${s.label}`).join(' · ');
   const ready = batches.filter((b) => !b.publication);
   const done = batches.filter((b) => !!b.publication);
+  // A batch joins this list only after the server has published it.
+  const fresh = useFreshIds(done.map((b) => b.id), !loading);
 
   return (
     <BurgundyCanvas style={styles.root}>
@@ -91,7 +96,7 @@ export default function NewMakeAvailableScreen() {
                   <View style={{ gap: 8 }}>
                     <Text style={styles.meta}>This makes {b.packing ? jarLine(b.packing.jars) : 'the packed jars'} visible and purchasable by customers. It cannot be repeated for this batch.</Text>
                     <View style={styles.row}>
-                      <Button title={busy === b.id ? 'Pushing…' : 'Confirm — Push to Customer Stock'} compact disabled={busy === b.id} onPress={() => publish(b)} />
+                      <Button title={busy === b.id ? 'Pushing…' : 'Confirm — Push to Customer Stock'} loading={busy === b.id} compact disabled={busy === b.id} onPress={() => publish(b)} />
                       <Button title="Cancel" compact variant="secondary" disabled={busy === b.id} onPress={() => setConfirm(null)} />
                     </View>
                   </View>
@@ -104,12 +109,12 @@ export default function NewMakeAvailableScreen() {
         })}
         {done.length > 0 ? <Text style={styles.h}>Already available</Text> : null}
         {done.map((b) => (
-          <View key={b.id} style={[styles.card, WebGlassStyle.card(20)]}>
+          <NewFreshItem key={b.id} fresh={fresh.has(b.id)} style={[styles.card, WebGlassStyle.card(20)]}>
             <FrostedBackdrop intensity={24} variant="default" highlightOpacity={0.18} />
             <View style={styles.row}><Text style={styles.code}>{b.batchCode}</Text><StatusBadge label="Available" tone="green" /></View>
             <Text style={styles.name}>{b.productName}</Text>
             <Text style={styles.meta}>Published {new Date(b.publication!.publishedAt).toLocaleString()} · {b.publication!.sizes.map((s) => `${s.jars} × ${s.sizeLabel}`).join(' · ')}</Text>
-          </View>
+          </NewFreshItem>
         ))}
         <Button title="View customer shop stock →" compact variant="secondary" onPress={() => router.push('/manufacturer/newCustomerExploreStock' as any)} />
       </ScrollView>

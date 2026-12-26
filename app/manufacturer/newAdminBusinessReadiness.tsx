@@ -1,5 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewProgressFill from '@/components/motion/newProgressFill';
+import NewReveal from '@/components/motion/newReveal';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { TopBar } from '@/components/common/TopBar';
@@ -72,10 +74,10 @@ export default function NewAdminBusinessReadinessScreen() {
                   <View key={p.productId} style={styles.card}><FrostedBackdrop />
                     <Pressable onPress={() => setOpen(open === p.productId ? null : p.productId)} accessibilityRole="button">
                       <View style={styles.line}><Text style={[styles.h, { flex: 1 }]}>{p.productName}</Text><Text style={styles.val}>{p.completionPct}%</Text></View>
-                      <View style={styles.barBg}><View style={[styles.barFg, { width: `${Math.max(0, Math.min(100, p.completionPct))}%` }]} /></View>
+                      <View style={styles.barBg}><NewProgressFill percent={Math.max(0, Math.min(100, p.completionPct))} style={styles.barFg} /></View>
                       <Text style={styles.hint}>{p.readyForProduction ? 'Ready for production' : p.missing.length === 0 ? 'Complete' : `${p.missing.length} item(s) missing`}{p.costInputsPending > 0 ? ` · ${p.costInputsPending} cost value(s) awaiting approval` : ''}</Text>
                     </Pressable>
-                    {open === p.productId ? (
+                    <NewReveal open={open === p.productId}>{open === p.productId ? (
                       <View style={{ gap: 6, marginTop: 6 }}>
                         {checklistFor(p).map((c) => (
                           <View key={c.key} style={styles.line}>
@@ -88,7 +90,7 @@ export default function NewAdminBusinessReadinessScreen() {
                           <Button title="Cost inputs" compact variant="secondary" onPress={() => router.push({ pathname: ROUTES.costs, params: { productId: p.productId } } as any)} />
                         </View>
                       </View>
-                    ) : null}
+                    ) : null}</NewReveal>
                   </View>
                 ))}
               </>

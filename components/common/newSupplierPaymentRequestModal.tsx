@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts, Radii } from '@/constants/theme';
 import {
@@ -248,11 +249,7 @@ export function NewSupplierPaymentRequestModal(props: NewSupplierPaymentRequestM
                             : ''}
                         </Text>
                       </View>
-                      <Ionicons
-                        name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                        size={20}
-                        color={isSelected ? '#087B2E' : '#4F6A57'}
-                      />
+                      <NewCheckIcon checked={isSelected} on="radio-button-on" off="radio-button-off" size={20} color={'#087B2E'} offColor={'#4F6A57'} />
                     </Pressable>
                   );
                 })}

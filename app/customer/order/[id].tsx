@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -337,12 +338,13 @@ export default function CustomerOrderDetailScreen() {
                   <View
                     style={[
                       styles.tlDot,
+                      softColour(260),
                       step.completed && styles.tlDotDone,
                       step.current && styles.tlDotCurrent,
                     ]}
                   />
                   {idx < order.timeline.length - 1 && (
-                    <View style={[styles.tlLine, step.completed && styles.tlLineDone]} />
+                    <View style={[styles.tlLine, softColour(260), step.completed && styles.tlLineDone]} />
                   )}
                 </View>
                 <View style={styles.tlBody}>

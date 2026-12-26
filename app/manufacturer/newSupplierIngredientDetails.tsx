@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -195,27 +196,21 @@ export default function NewSupplierIngredientDetailsScreen() {
               <View style={styles.metricsRow}>
                 <View style={styles.metricBox}>
                   <Text style={styles.metricLabel}>AVAILABLE</Text>
-                  <Text style={styles.metricVal}>
-                    {listing.availableQuantityKg.toLocaleString('en-IN')} {unitMeta.shortUnit}
-                  </Text>
+                  <NewAnimatedNumber value={`${listing.availableQuantityKg.toLocaleString('en-IN')} ${unitMeta.shortUnit}`} style={styles.metricVal} />
                 </View>
                 <View style={styles.metricBox}>
                   <Text style={styles.metricLabel}>STOCK LEFT</Text>
-                  <Text style={styles.metricVal}>
-                    {stockLeft.toLocaleString('en-IN')} {unitMeta.shortUnit}
-                  </Text>
+                  <NewAnimatedNumber value={`${stockLeft.toLocaleString('en-IN')} ${unitMeta.shortUnit}`} style={styles.metricVal} />
                 </View>
                 <View style={styles.metricBox}>
                   <Text style={styles.metricLabel}>MIN ORDER</Text>
-                  <Text style={styles.metricVal}>{moqKg != null ? `${moqKg.toLocaleString('en-IN')} kg` : 'None'}</Text>
+                  <NewAnimatedNumber value={moqKg != null ? `${moqKg.toLocaleString('en-IN')} kg` : 'None'} style={styles.metricVal} />
                 </View>
                 <View style={styles.metricBox}>
                   <Text style={styles.metricLabel}>PRICE</Text>
-                  <Text style={styles.metricVal}>
-                    {listing.pricePerKg != null
+                  <NewAnimatedNumber value={listing.pricePerKg != null
                       ? `${formatINR(listing.pricePerKg)}/${unitMeta.shortUnit}`
-                      : 'Negotiable'}
-                  </Text>
+                      : 'Negotiable'} style={styles.metricVal} />
                 </View>
               </View>
 

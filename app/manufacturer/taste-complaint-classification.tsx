@@ -9,6 +9,8 @@ import {
   Image,
   Modal,
 } from '@/theme/newThemedReactNative';
+import NewProgressFill from '@/components/motion/newProgressFill';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -274,7 +276,7 @@ export default function ManufacturerTasteComplaintClassificationScreen() {
               <Text style={styles.heroTitle}>{t('manufacturer.complaints.tasteIntelTitle')}</Text>
             </View>
             <View style={styles.statBadge}>
-              <Text style={styles.statBadgeVal}>{totalFeedback}</Text>
+              <NewAnimatedNumber value={totalFeedback} style={styles.statBadgeVal} />
               <Text style={styles.statBadgeLbl}>{t('manufacturer.complaints.totalFeedbackKicker')}</Text>
             </View>
           </View>
@@ -287,27 +289,27 @@ export default function ManufacturerTasteComplaintClassificationScreen() {
         <View style={styles.metricsGrid}>
           <View style={styles.metricCard}>
             <FrostedBackdrop />
-            <Text style={styles.metricVal}>{totalFeedback}</Text>
+            <NewAnimatedNumber value={totalFeedback} style={styles.metricVal} />
             <Text style={styles.metricLbl}>{t('manufacturer.complaints.totalFeedbackKicker')}</Text>
           </View>
           <View style={styles.metricCard}>
             <FrostedBackdrop />
-            <Text style={[styles.metricVal, { color: Burgundy.redText }]}>{totalConcerns}</Text>
+            <NewAnimatedNumber value={totalConcerns} style={[styles.metricVal, { color: Burgundy.redText }]} />
             <Text style={styles.metricLbl}>{t('manufacturer.complaints.openCasesKicker')}</Text>
           </View>
           <View style={styles.metricCard}>
             <FrostedBackdrop />
-            <Text style={[styles.metricVal, { color: Burgundy.redText }]}>{newCount}</Text>
+            <NewAnimatedNumber value={newCount} style={[styles.metricVal, { color: Burgundy.redText }]} />
             <Text style={styles.metricLbl}>{t('statuses.NEW')}</Text>
           </View>
           <View style={styles.metricCard}>
             <FrostedBackdrop />
-            <Text style={[styles.metricVal, { color: Burgundy.goldLight }]}>{inProgressCount}</Text>
+            <NewAnimatedNumber value={inProgressCount} style={[styles.metricVal, { color: Burgundy.goldLight }]} />
             <Text style={styles.metricLbl}>{t('statuses.IN PROGRESS')}</Text>
           </View>
           <View style={styles.metricCard}>
             <FrostedBackdrop />
-            <Text style={[styles.metricVal, { color: Burgundy.mintText }]}>{completedCount}</Text>
+            <NewAnimatedNumber value={completedCount} style={[styles.metricVal, { color: Burgundy.mintText }]} />
             <Text style={styles.metricLbl}>{t('statuses.COMPLETED')}</Text>
           </View>
         </View>
@@ -492,7 +494,7 @@ export default function ManufacturerTasteComplaintClassificationScreen() {
 
                     <View style={styles.progressRow}>
                       <View style={styles.barTrack}>
-                        <View style={[styles.barFill, { width: `${Math.min(100, pct * 2)}%` }]} />
+                        <NewProgressFill percent={Math.min(100, pct * 2)} style={styles.barFill} />
                       </View>
                       <Text style={styles.pctText}>{pct}%</Text>
                     </View>

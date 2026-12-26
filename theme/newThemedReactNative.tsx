@@ -5,11 +5,13 @@
  * services/newThemeColorMapping.ts) at render time. Only components whose mode changes re-render (no remount,
  * navigation and form state are kept).
  */
-import React from 'react';
+import React, { useState } from 'react';
 import * as RN from 'react-native';
 import { DisabledProvider, InsideTextProvider, OnAccentProvider, useInsideDisabled, useInsideText, useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
 import { DarkTheme, LightTheme } from '@/constants/newThemePalette';
 import { LeafLoadingIndicator } from '@/theme/newThemedLeafLoadingIndicator';
+import { MotionPressable } from '@/theme/newMotionPressable';
+import { fieldTone, focusedFieldStyle, injectFieldFocusCss } from '@/theme/newFieldFocus';
 import { legacyLeafSize, pickLeafTone } from '@/services/newLeafLoaderRules';
 import {
   disabledLook,
@@ -25,6 +27,7 @@ import {
 export * from 'react-native';
 
 type AnyProps = Record<string, any>;
+const WEB = RN.Platform.OS === 'web';
 
 /**
  * Wraps a React Native component so its colours follow the active theme (light OR dark).
@@ -108,18 +111,32 @@ const BaseThemedTextInput: any = themed(RN.TextInput, ['style'], ['placeholderTe
 /** Inputs that do not set their own colours still get readable typed text and a visible, secondary placeholder. */
 export const TextInput: typeof RN.TextInput = React.forwardRef<any, AnyProps>((props, ref) => {
   const mode = useThemeMapping();
+  const [focused, setFocused] = useState(false);
   if (!mode) return <BaseThemedTextInput ref={ref} {...props} />;
   const T = mode === 'dark' ? DarkTheme : LightTheme;
+  const tone = fieldTone(props.style, mode);
+  if (tone) injectFieldFocusCss();
+  const native = tone && !WEB;
   return (
     <BaseThemedTextInput
       ref={ref}
       {...props}
+      {...(tone && WEB ? { dataSet: { ...props.dataSet, motionField: tone } } : null)}
+      {...(native
+        ? {
+            onFocus: (e: unknown) => { setFocused(true); props.onFocus?.(e); },
+            onBlur: (e: unknown) => { setFocused(false); props.onBlur?.(e); },
+          }
+        : null)}
       placeholderTextColor={props.placeholderTextColor ?? T.textSecondary}
-      style={[{ color: T.text }, props.style]}
+      style={[{ color: T.text }, props.style, native && focused ? focusedFieldStyle(tone) : null]}
     />
   );
 }) as any;
-export const Pressable: typeof RN.Pressable = themed(RN.Pressable, ['style'], [], 'Themed', { container: true, pressable: true });
+/** Every Pressable gives press feedback (theme/newMotionPressable.tsx). */
+export const Pressable: typeof RN.Pressable = themed(MotionPressable, ['style'], [], 'Themed', { container: true, pressable: true });
+/** For cards that only stop a tap from reaching the backdrop behind them: no press feedback. */
+export const StillPressable: typeof RN.Pressable = themed(RN.Pressable, ['style'], [], 'Themed', { container: true, pressable: true });
 export const TouchableOpacity: typeof RN.TouchableOpacity = themed(RN.TouchableOpacity, ['style'], [], 'Themed', { container: true, pressable: true });
 export const TouchableHighlight: typeof RN.TouchableHighlight = themed(RN.TouchableHighlight, ['style'], [], 'Themed', { container: true, pressable: true });
 export const ScrollView: typeof RN.ScrollView = themed(RN.ScrollView, ['style', 'contentContainerStyle']);

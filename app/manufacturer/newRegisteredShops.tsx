@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import { Modal, Pressable, StillPressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -76,7 +76,7 @@ export default function ManufacturerRegisteredShopsScreen() {
 
         <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
           <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
-            <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
               <FrostedBackdrop variant="elevated" intensity={38} />
               <Text style={styles.modalTitle}>{editId ? 'Edit Outlet' : 'Add Outlet'}</Text>
               <TextInput value={name} onChangeText={setName} placeholder="Outlet name" placeholderTextColor={Burgundy.creamMuted} style={styles.input} />
@@ -85,7 +85,7 @@ export default function ManufacturerRegisteredShopsScreen() {
               <TextInput value={address} onChangeText={setAddress} placeholder="Address" placeholderTextColor={Burgundy.creamMuted} style={styles.input} />
               <TextInput value={city} onChangeText={setCity} placeholder="City" placeholderTextColor={Burgundy.creamMuted} style={styles.input} />
               <Button title={busy ? 'Saving…' : 'Save Outlet'} fullWidth disabled={busy} onPress={handleSave} />
-            </Pressable>
+            </StillPressable>
           </Pressable>
         </Modal>
       </ScrollView>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { TopBar } from '@/components/common/TopBar';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
@@ -99,7 +100,7 @@ export function NewAnalyticsDashboard(p: Props) {
                   {view.kpis.map((k) => (
                     <View key={k.label} style={[styles.card, styles.kpi]}><FrostedBackdrop />
                       <Text style={styles.muted}>{k.label}</Text>
-                      <Text style={[styles.kpiVal, k.value === 'No data' && styles.dim]}>{k.value}</Text>
+                      <NewAnimatedNumber value={k.value} style={[styles.kpiVal, k.value === 'No data' && styles.dim]} />
                       {k.hint ? <Text style={styles.hint}>{k.hint}</Text> : null}
                     </View>
                   ))}

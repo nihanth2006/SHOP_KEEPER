@@ -7,6 +7,8 @@ import {
   OpsCard, OpsChips, OpsCode, OpsError, OpsMuted, OpsRow, OpsScreen, OpsTitle, dateOnly, inr, opsStyles,
 } from '@/components/common/newSupplierOpsUi';
 import { View } from '@/theme/newThemedReactNative';
+import NewArrivals from '@/components/motion/newArrivals';
+import NewFreshItem from '@/components/motion/newFreshItem';
 import { useAppStore } from '@/store/useAppStore';
 import { newSupplierOpsService, type SupplierPo, type SupplierShipment } from '@/services/newSupplierOpsService';
 import { classifySupplierOrder, type SupplierOrderBucket } from '@/services/newSupplierOpsRules';
@@ -66,11 +68,12 @@ export default function SupplierOrdersScreen() {
       {!error && !loading && list.length === 0 ? (
         <EmptyState icon="clipboard-outline" title={`No ${tab.toLowerCase()} orders`} description={tab === 'NEW' ? 'Purchase orders created from accepted quotations will appear here.' : 'Orders move here as you progress them.'} />
       ) : null}
-      {list.map((po) => {
+      <NewArrivals ids={pos.map((p) => p.id)} ready={!loading}>{(fresh) => list.map((po) => {
         const ships = shipments.filter((x) => x.purchaseOrderId === po.id && x.stage !== 'CANCELLED');
         const awaiting = po.status === 'AWAITING_PAYMENT';
         return (
-          <OpsCard key={po.id} onPress={() => router.push({ pathname: '/supplier/order/[id]', params: { id: po.id } } as any)}>
+          <NewFreshItem key={po.id} fresh={fresh.has(po.id)} from="above">
+          <OpsCard onPress={() => router.push({ pathname: '/supplier/order/[id]', params: { id: po.id } } as any)}>
             <View style={opsStyles.rowGap}>
               <View style={{ flex: 1 }}><OpsCode>{po.poNumber} · {po.manufacturerName || 'Manufacturer'}</OpsCode></View>
               <StatusBadge label={awaiting ? 'Awaiting payment' : po.status.replace(/_/g, ' ')} tone={awaiting ? 'amber' : po.status === 'CANCELLED' ? 'red' : 'green'} />
@@ -84,8 +87,9 @@ export default function SupplierOrdersScreen() {
             {tab === 'CONFIRMED' ? <OpsMuted>Payment verified. Open the order to start preparing the shipment.</OpsMuted> : null}
             {tab === 'NEW' && awaiting ? <OpsMuted>Waiting for the manufacturer to pay, or open the order to offer credit terms.</OpsMuted> : null}
           </OpsCard>
+          </NewFreshItem>
         );
-      })}
+      })}</NewArrivals>
     </OpsScreen>
   );
 }

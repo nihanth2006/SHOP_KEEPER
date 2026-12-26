@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Ionicons } from '@expo/vector-icons';
+import NewFreshItem from '@/components/motion/newFreshItem';
 import { BrandPalette, Fonts, UltraGlass } from '@/constants/theme';
 import { Button } from './Button';
 
@@ -20,7 +21,7 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <View style={[styles.container, UltraGlass.elevated(16)]}>
+    <NewFreshItem fresh style={[styles.container, UltraGlass.elevated(16)]}>
       <View style={styles.iconCircle}>
         <Ionicons name={icon} size={30} color={BrandPalette.emerald} />
       </View>
@@ -31,7 +32,7 @@ export function EmptyState({
           <Button title={actionLabel} variant="primary" compact onPress={onAction} />
         </View>
       )}
-    </View>
+    </NewFreshItem>
   );
 }
 

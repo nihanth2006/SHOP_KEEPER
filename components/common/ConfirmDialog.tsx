@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { Modal, Pressable, StillPressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import {
   BrandPalette,
   Fonts,
@@ -34,7 +34,7 @@ export function ConfirmDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.backdrop} onPress={onCancel}>
-        <Pressable
+        <StillPressable
           style={[styles.card, WebGlassStyle.elevated(24)]}
           onPress={(e) => e.stopPropagation()}
         >
@@ -53,7 +53,7 @@ export function ConfirmDialog({
               />
             </View>
           </View>
-        </Pressable>
+        </StillPressable>
       </Pressable>
     </Modal>
   );

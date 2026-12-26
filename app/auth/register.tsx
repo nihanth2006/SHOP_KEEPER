@@ -10,6 +10,8 @@ import {
   useWindowDimensions,
   View,
 } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewSuccessMark from '@/components/motion/newSuccessMark';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { NewGlossyBackground } from '@/components/common/newGlossyBackground';
@@ -1043,8 +1045,8 @@ export default function RegisterScreen() {
                     onPress={() => onChange(!value)}
                     style={styles.checkRow}
                   >
-                    <View style={[styles.checkbox, value && styles.checkboxOn]}>
-                      {value && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+                    <View style={[styles.checkbox, softColour(), value && styles.checkboxOn]}>
+                      <NewSuccessMark confirmed={Boolean(value)} size={14} color="#FFFFFF" icon="checkmark" />
                     </View>
                     <Text style={styles.checkLabel}>
                       I authorize Aadhaar identity verification (only the masked last 4 digits are stored).

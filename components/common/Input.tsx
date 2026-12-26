@@ -8,6 +8,7 @@ import {
   View,
   ViewStyle,
 } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
 import {
   BrandPalette,
   Fonts,
@@ -70,7 +71,7 @@ export function Input({
         {rightAdornment}
       </View>
       {error ? (
-        <Text style={styles.errorText}>{error}</Text>
+        <NewFreshItem fresh from="above"><Text style={styles.errorText} accessibilityRole="alert">{error}</Text></NewFreshItem>
       ) : helperText ? (
         <Text style={styles.helperText}>{helperText}</Text>
       ) : null}

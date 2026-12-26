@@ -1,5 +1,8 @@
 import { View } from '@/theme/newThemedReactNative';
+import NewFlyToCartLayer from '@/components/motion/newFlyToCart';
+import { pageEnterLayout } from '@/components/motion/newPageEnter';
 import { Stack } from 'expo-router';
+import { NewMotionStill } from '@/theme/newMotionPressable';
 import NewRoleNavigationOverlay from '@/components/navigation/newRoleNavigationOverlay';
 import { useProtectedRoleGuard } from '@/services/newAuthSecurityGuard';
 
@@ -8,7 +11,7 @@ export default function CustomerLayout() {
 
   return (
     <View style={{ flex: 1 }}>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+    <Stack screenLayout={pageEnterLayout} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
       <Stack.Screen
         name="newSplashAnimation"
         options={{
@@ -39,7 +42,8 @@ export default function CustomerLayout() {
       <Stack.Screen name="taste-feedback" />
       <Stack.Screen name="avakaya-story" />
     </Stack>
-    <NewRoleNavigationOverlay role="customer" />
+    <NewFlyToCartLayer />
+    <NewMotionStill><NewRoleNavigationOverlay role="customer" /></NewMotionStill>
     </View>
   );
 }

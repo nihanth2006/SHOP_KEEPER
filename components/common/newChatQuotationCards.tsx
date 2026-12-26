@@ -9,6 +9,8 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
+import NewSwapView from '@/components/motion/newSwapView';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts, Radii } from '@/constants/theme';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -93,12 +95,12 @@ function NewQuotationVersionHistory({ quotationId }: { quotationId: string }) {
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         <Text style={styles.notesText}>{open ? 'Hide version history' : 'Show version history'}</Text>
       </Pressable>
-      {open ? (err ? <Text style={styles.notesText}>{err}</Text> : rows == null ? <Text style={styles.notesText}>Loading…</Text> : rows.length === 0 ? <Text style={styles.notesText}>No versions recorded.</Text> :
+      <NewReveal open={open}>{err ? <Text style={styles.notesText}>{err}</Text> : rows == null ? <Text style={styles.notesText}>Loading…</Text> : rows.length === 0 ? <Text style={styles.notesText}>No versions recorded.</Text> :
         rows.map((v) => (
           <Text key={v.id} style={styles.notesText}>
             v{v.versionNo} · {v.event.replace(/_/g, ' ').toLowerCase()} · ₹{(v.finalPayable ?? 0).toLocaleString('en-IN')} · {new Date(v.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
           </Text>
-        ))) : null}
+        ))}</NewReveal>
     </View>
   );
 }
@@ -302,15 +304,12 @@ export function NewChatQuotationCard({
 
       {payView && purchaseOrder && (
         <View style={{ gap: 8 }}>
-          <View
-            style={[styles.payStatusPill, { backgroundColor: PAY_TONES[payView.tone].bg }]}
-            accessibilityLabel={`Payment status: ${payView.label}`}
-          >
+          <NewSwapView id={payView.label} style={[styles.payStatusPill, { backgroundColor: PAY_TONES[payView.tone].bg }]}>
             <Ionicons name={PAY_TONES[payView.tone].icon} size={15} color={PAY_TONES[payView.tone].fg} />
             <Text style={[styles.payStatusText, { color: PAY_TONES[payView.tone].fg }]}>
               {purchaseOrder.poNumber} · Rs. {purchaseOrder.totalAmount.toLocaleString('en-IN')} · {payView.label}
             </Text>
-          </View>
+          </NewSwapView>
           {payView.canPayNow && onManufacturerPayNow && (
             <Pressable
               onPress={() => onManufacturerPayNow(purchaseOrder)}

@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
+import NewListRow from '@/components/motion/newListRow';
 import { useRouter } from 'expo-router';
 import { Burgundy, Fonts, Radii } from '@/constants/theme';
 import {
@@ -29,7 +31,7 @@ export default function CustomerWishlistScreen() {
       <TopBar title="Wishlist" showBack showCart />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.lead}>
-          <Text style={styles.kicker}>{saved.length} SAVED JARS</Text>
+          <NewAnimatedNumber value={`${saved.length} SAVED JARS`} style={styles.kicker} />
           <Text style={styles.title}>Your saved favourites.</Text>
         </View>
 
@@ -46,9 +48,9 @@ export default function CustomerWishlistScreen() {
         ) : (
           <View style={styles.grid}>
             {saved.map((item) => (
-              <View key={item.id} style={styles.cell}>
+              <NewListRow key={item.id} style={styles.cell}>
                 <ProductTile product={item} />
-              </View>
+              </NewListRow>
             ))}
           </View>
         )}

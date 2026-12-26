@@ -3,13 +3,16 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
+  Pressable, StillPressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewListRow from '@/components/motion/newListRow';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -88,10 +91,11 @@ export default function CustomerAddressesScreen() {
         {addresses.map((addr) => {
           const tone = addr.label === 'Home' ? 'green' : addr.label === 'Work' ? 'blue' : 'amber';
           return (
+            <NewListRow key={addr.id}>
             <View
-              key={addr.id}
               style={[
                 styles.card,
+                softColour(),
                 WebGlassStyle.card(22),
                 addr.isDefault && styles.cardDefault,
               ]}
@@ -130,6 +134,7 @@ export default function CustomerAddressesScreen() {
                 </Pressable>
               )}
             </View>
+            </NewListRow>
           );
         })}
 
@@ -150,7 +155,7 @@ export default function CustomerAddressesScreen() {
           style={styles.modalFlex}
         >
           <Pressable style={styles.modalOverlay} onPress={() => setModalVisible(false)}>
-            <Pressable
+            <StillPressable
               style={[
                 styles.modalContent,
                 WebGlassStyle.elevated(28),
@@ -211,11 +216,7 @@ export default function CustomerAddressesScreen() {
                 onPress={() => setIsDefault(!isDefault)}
                 style={styles.checkboxRow}
               >
-                <Ionicons
-                  name={isDefault ? 'checkbox' : 'square-outline'}
-                  size={20}
-                  color={Burgundy.goldLight}
-                />
+                <NewCheckIcon checked={isDefault} size={20} color={Burgundy.goldLight} />
                 <Text style={styles.checkboxText}>Set as default delivery address</Text>
               </Pressable>
 
@@ -232,7 +233,7 @@ export default function CustomerAddressesScreen() {
                   <Button title="Save Address" fullWidth onPress={handleSave} />
                 </View>
               </View>
-            </Pressable>
+            </StillPressable>
           </Pressable>
         </KeyboardAvoidingView>
       </Modal>

@@ -3,6 +3,9 @@
 // the "verified" checkmark animates only when the SERVER reports PAYMENT_PAID_VERIFIED.
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewCountBadge from '@/components/motion/newCountBadge';
+import NewReveal from '@/components/motion/newReveal';
+import { prefersReducedMotion } from '@/theme/newReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
@@ -25,21 +28,7 @@ export const OrderPill = ({ status }: { status: string }) => <TonePill label={or
 
 /** Unread counter that "pops" when the number changes. */
 export function UnreadBadge({ count }: { count: number }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const prev = useRef(count);
-  useEffect(() => {
-    if (count > prev.current) {
-      scale.setValue(0.6);
-      Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
-    }
-    prev.current = count;
-  }, [count, scale]);
-  if (!count) return null;
-  return (
-    <Animated.View style={[st.unread, { transform: [{ scale }] }]} accessibilityLabel={`${count} unread`}>
-      <Text style={st.unreadText}>{count > 99 ? '99+' : count}</Text>
-    </Animated.View>
-  );
+  return <NewCountBadge count={count} style={st.unread} textStyle={st.unreadText} accessibilityLabel={`${count} unread`} />;
 }
 
 /** ✓ sent · ✓✓ delivered · mint ✓✓ read. Only shown inside the sender's own green bubble. */
@@ -55,8 +44,10 @@ function timeOf(iso: string): string {
 
 // ---------------------------------------------------------------- chat bubble (text / image / pdf / system)
 export function ChatBubble({ m, mine, animate }: { m: ShopBizMessage; mine: boolean; animate?: boolean }) {
-  const slide = useRef(new Animated.Value(animate ? 0 : 1)).current;
-  useEffect(() => { if (animate) Animated.timing(slide, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); }, [animate, slide]);
+  // Decided when the bubble mounts, so a later re-render or a read receipt never moves it again.
+  const enters = useRef(Boolean(animate) && !prefersReducedMotion()).current;
+  const slide = useRef(new Animated.Value(enters ? 0 : 1)).current;
+  useEffect(() => { if (enters) Animated.timing(slide, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); }, [enters, slide]);
   const motion = { opacity: slide, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] };
 
   if (m.sender_role === 'system') {
@@ -126,7 +117,7 @@ export function Composer({ onSend, onAttach, disabled, sending }: { onSend: (tex
   const go = async () => {
     const t = text.trim();
     if (!t || sending || disabled) return;
-    Animated.sequence([Animated.timing(press, { toValue: 0.88, duration: 70, useNativeDriver: true }), Animated.spring(press, { toValue: 1, friction: 4, useNativeDriver: true })]).start();
+    if (!prefersReducedMotion()) Animated.sequence([Animated.timing(press, { toValue: 0.88, duration: 70, useNativeDriver: true }), Animated.spring(press, { toValue: 1, friction: 4, useNativeDriver: true })]).start();
     const ok = await onSend(t);
     if (ok) setText('');
   };
@@ -168,8 +159,7 @@ export function QuotationCard({ q, role, latest, busy, onAccept, onReject, onReq
       <Pressable onPress={() => setOpen(!open)} style={st.qToggle} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         <Text style={st.qToggleText}>{open ? 'Hide details' : 'View items and charges'}</Text><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={GREEN} />
       </Pressable>
-      {open ? (
-        <View style={st.qBody}>
+      <NewReveal open={open} style={st.qBody}>
           {q.items.map((i) => (
             <View key={i.id} style={st.qLine}>
               <View style={{ flex: 1 }}>
@@ -194,8 +184,7 @@ export function QuotationCard({ q, role, latest, busy, onAccept, onReject, onReq
           {q.reject_reason ? <Text style={st.qNoteWarn}>Rejected: {q.reject_reason}</Text> : null}
           {q.withdraw_reason ? <Text style={st.qNoteWarn}>Withdrawn: {q.withdraw_reason}</Text> : null}
           {q.status === 'ACCEPTED' ? <Text style={st.qNoteGood}>Accepted {fmtDate(q.accepted_at)}. These terms are locked.</Text> : null}
-        </View>
-      ) : null}
+      </NewReveal>
       {latest && (a.canAccept || a.canReject || a.canRequestRevision || a.canWithdraw || a.canRevise) ? (
         <View style={st.qActions}>
           {a.canAccept ? <Button title="Accept quotation" compact loading={busy} disabled={busy} onPress={onAccept} testID="shopbiz-accept-btn" /> : null}
@@ -220,12 +209,13 @@ export interface PaymentCardProps {
   paying?: boolean; checking?: boolean; refunding?: boolean; onPay?: () => void; onCheck?: () => void; onRefund?: () => void; error?: string | null;
 }
 export function PaymentCard({ p, role, quotationStatus, orderStatus, paying, checking, refunding, onPay, onCheck, onRefund, error }: PaymentCardProps) {
+  // Only the server writes PAYMENT_PAID_VERIFIED; the check mark below never appears for anything else.
   const verified = p.status === 'PAYMENT_PAID_VERIFIED';
   const pop = useRef(new Animated.Value(verified ? 1 : 0)).current;
   const wasVerified = useRef(verified);
   useEffect(() => {
-    if (verified && !wasVerified.current) Animated.spring(pop, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
-    if (verified && wasVerified.current) pop.setValue(1);
+    if (verified && !wasVerified.current && !prefersReducedMotion()) Animated.spring(pop, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+    else if (verified) pop.setValue(1);
     wasVerified.current = verified;
   }, [verified, pop]);
   const showPay = canPayNow(role, quotationStatus, p.status, orderStatus);
@@ -264,6 +254,7 @@ export function PaymentCard({ p, role, quotationStatus, orderStatus, paying, che
       ) : null}
       {p.status === 'PAYMENT_REFUND_PENDING' ? <Text style={st.qNoteWarn}>This order was closed after payment. {role === 'manufacturer' ? 'Refund the shop owner below.' : 'A refund will be issued by the manufacturer.'}</Text> : null}
       {p.status === 'PAYMENT_REFUNDED' ? <Text style={st.qNoteGood}>Refunded {fmtDate(p.refunded_at)}.</Text> : null}
+      {paying && !verified ? <Text style={st.qSub} accessibilityLiveRegion="polite">Finish in the Razorpay window. The payment is marked paid only after the server has verified it.</Text> : null}
       {error ? <Text style={st.qNoteWarn}>{error}</Text> : null}
       <View style={st.qActions}>
         {showPay ? <Button title={paying ? 'Opening payment…' : `Pay Now ${money(p.amount_inr)}`} loading={paying} disabled={paying} onPress={onPay} testID="shopbiz-pay-now-btn" /> : null}

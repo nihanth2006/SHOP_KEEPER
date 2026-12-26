@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -81,17 +82,17 @@ export default function NewRawMaterialInventoryScreen() {
           <View style={[styles.metricCard, WebGlassStyle.card(18)]}>
             <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.18} />
             <Text style={styles.metricLabel}>Total Items</Text>
-            <Text style={styles.metricVal}>{totalItems}</Text>
+            <NewAnimatedNumber value={totalItems} style={styles.metricVal} />
           </View>
           <View style={[styles.metricCard, WebGlassStyle.card(18)]}>
             <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.18} />
             <Text style={styles.metricLabel}>Available Stock</Text>
-            <Text style={styles.metricVal}>{totalAvailable.toFixed(1)} kg</Text>
+            <NewAnimatedNumber value={`${totalAvailable.toFixed(1)} kg`} style={styles.metricVal} />
           </View>
           <View style={[styles.metricCard, WebGlassStyle.card(18)]}>
             <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.18} />
             <Text style={styles.metricLabel}>Reserved Stock</Text>
-            <Text style={styles.metricVal}>{totalReserved.toFixed(1)} kg</Text>
+            <NewAnimatedNumber value={`${totalReserved.toFixed(1)} kg`} style={styles.metricVal} />
           </View>
         </View>
 

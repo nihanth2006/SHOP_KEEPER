@@ -3,7 +3,7 @@ import {
   ActivityIndicator,
   Modal,
   Platform,
-  Pressable,
+  Pressable, StillPressable,
   StyleSheet,
   Text,
   View,
@@ -175,7 +175,7 @@ export function NewPhotoAdjusterModal({
           if (!saving) onCancel();
         }}
       >
-        <Pressable
+        <StillPressable
           style={[styles.modalCard, WebGlassStyle.elevated(28)]}
           onPress={(e) => e.stopPropagation()}
         >
@@ -303,7 +303,7 @@ export function NewPhotoAdjusterModal({
               )}
             </Pressable>
           </View>
-        </Pressable>
+        </StillPressable>
       </Pressable>
     </Modal>
   );

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -208,7 +209,7 @@ export default function NewStartProductionScreen() {
                 {check.lines.map((l) => (
                   <Pressable key={l.materialKey} style={styles.ing} onPress={() => setConfirmed((p) => ({ ...p, [l.materialKey]: !p[l.materialKey] }))} accessibilityRole="checkbox" accessibilityState={{ checked: !!confirmed[l.materialKey] }} testID={`confirm-${l.materialKey}`}>
                     <View style={styles.checkRow}>
-                      <Ionicons name={confirmed[l.materialKey] ? 'checkbox' : 'square-outline'} size={24} color={Burgundy.goldLight} />
+                      <NewCheckIcon checked={Boolean(confirmed[l.materialKey])} size={24} color={Burgundy.goldLight} />
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text style={styles.ingName}>{l.materialName}</Text>
                         <Text style={styles.meta}>Required: {l.required} {l.unit}</Text>

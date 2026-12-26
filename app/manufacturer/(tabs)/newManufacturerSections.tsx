@@ -1,6 +1,7 @@
 import NewJarShowcaseStrip from '@/components/brand/newJarShowcaseStrip';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
@@ -92,7 +93,7 @@ export default function NewManufacturerSectionsScreen() {
                     </View>
                     <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={T.mutedText} />
                   </Pressable>
-                  {isOpen ? (
+                  <NewReveal open={isOpen}>{isOpen ? (
                     <View style={styles.steps}>
                       {st.steps.map((step) => (
                         <Pressable key={step.key} onPress={() => router.push(step.route as any)} testID={`step-${st.id}-${step.key}`} style={({ pressed }) => [styles.step, pressed && styles.pressed]}>
@@ -106,7 +107,7 @@ export default function NewManufacturerSectionsScreen() {
                         </Pressable>
                       ))}
                     </View>
-                  ) : null}
+                  ) : null}</NewReveal>
                 </View>
               );
             })}

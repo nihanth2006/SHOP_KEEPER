@@ -1,6 +1,12 @@
 import { firstInStockSizeLabel, isSizeSoldOut, sizeStockFor } from '@/services/newSizeStockRules';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
+import NewQuantityText from '@/components/motion/newQuantityText';
+import NewReveal from '@/components/motion/newReveal';
+import NewSwapView from '@/components/motion/newSwapView';
+import { softColour } from '@/components/motion/newMotionHooks';
+import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -58,6 +64,8 @@ export default function CustomerProductDetailScreen() {
     product ? firstInStockSizeLabel(product) : '250 g'
   );
   const [quantity, setQuantity] = useState(1);
+  const gallery = useRef<any>(null);
+  const { add, added } = useAddToCart();
   // Stock can arrive after the page opens (deep link, live refresh): never stay on a size that has no jars.
   const stockKey = JSON.stringify(product?.sizeStockMap ?? null);
   useEffect(() => {
@@ -166,7 +174,7 @@ export default function CustomerProductDetailScreen() {
 
   const handleAddToCart = () => {
     if (isSizeOutOfStock) return;
-    addToCart(product, currentOption.label, currentOption.price, quantity);
+    add(() => addToCart(product, currentOption.label, currentOption.price, quantity), gallery, getProductImageSource(product.image));
   };
 
   const handleBuyNow = () => {
@@ -206,6 +214,7 @@ export default function CustomerProductDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* High-Resolution Hero Product Image Gallery with Smooth Horizontal Swipe Gestures */}
+        <View ref={gallery}>
         <NewProductImageGallery
           product={product}
           displayName={translateProductName(product.name, language)}
@@ -213,6 +222,7 @@ export default function CustomerProductDetailScreen() {
           onToggleWishlist={() => toggleWishlist(product.id)}
           language={language}
         />
+        </View>
 
         {/* Warm Cream Heritage Details Sheet (Matching Reference Panel 3) */}
         <View style={styles.creamSheet} testID="product-detail-sheet">
@@ -298,6 +308,7 @@ export default function CustomerProductDetailScreen() {
                   testID={`weight-option-${sz.label}`}
                   style={[
                     styles.sizeCard,
+                    softColour(),
                     active && styles.sizeCardActive,
                     soldOut && styles.sizeCardSold,
                   ]}
@@ -331,9 +342,7 @@ export default function CustomerProductDetailScreen() {
                 <Ionicons name="remove" size={16} color={BrandPalette.darkText} />
               </Pressable>
 
-              <Text style={styles.qtyValue} testID="product-qty-value">
-                {quantity}
-              </Text>
+              <NewQuantityText value={quantity} style={styles.qtyValue} testID="product-qty-value" />
 
               <Pressable
                 onPress={() => setQuantity((q) => Math.min(maxSelectableQty, q + 1))}
@@ -368,12 +377,19 @@ export default function CustomerProductDetailScreen() {
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
               />
-              <Ionicons name="cart-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.addToCartText}>
-                {isSizeOutOfStock
-                  ? t('customer.product.soldOut', 'Out of stock')
-                  : `${t('customer.product.addToCart', 'Add to Cart')} · ${formatINR(totalPrice)}`}
-              </Text>
+              <NewSwapView id={added ? 'added' : 'add'}>
+                <Ionicons name={added ? 'checkmark-circle' : 'cart-outline'} size={18} color="#FFFFFF" />
+              </NewSwapView>
+              <NewAnimatedNumber
+                style={styles.addToCartText}
+                value={
+                  isSizeOutOfStock
+                    ? t('customer.product.soldOut', 'Out of stock')
+                    : added
+                    ? 'Added to cart'
+                    : `${t('customer.product.addToCart', 'Add to Cart')} · ${formatINR(totalPrice)}`
+                }
+              />
             </Pressable>
           </View>
 
@@ -436,9 +452,7 @@ export default function CustomerProductDetailScreen() {
               ]}
             >
               <Ionicons name="flash-outline" size={16} color={BrandPalette.white} />
-              <Text style={styles.buyNowText}>
-                {t('customer.product.buyNow', 'Buy Now')} · {formatINR(totalPrice)}
-              </Text>
+              <NewAnimatedNumber style={styles.buyNowText} value={`${t('customer.product.buyNow', 'Buy Now')} · ${formatINR(totalPrice)}`} />
             </Pressable>
           )}
 
@@ -479,7 +493,7 @@ export default function CustomerProductDetailScreen() {
                       color={BrandPalette.blue}
                     />
                   </Pressable>
-                  {isOpen && <Text style={styles.accordionBody}>{sec.body}</Text>}
+                  <NewReveal open={isOpen}><Text style={styles.accordionBody}>{sec.body}</Text></NewReveal>
                 </View>
               );
             })}

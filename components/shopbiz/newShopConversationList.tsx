@@ -1,6 +1,8 @@
 // Manufacturer <-> Shop Owner business chat · dashboard tiles, filters, search and conversation list (used by both roles).
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import { softColour, useFreshIds } from '@/components/motion/newMotionHooks';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Fonts } from '@/constants/theme';
@@ -59,7 +61,7 @@ export function ShopBizConversationRow({ r, role }: { r: ShopBizInboxRow; role: 
     ? [r.shop_owner_name, r.shop_code, r.shop_location].filter(Boolean).join(' · ')
     : r.manufacturer_verified ? 'Verified manufacturer' : 'Manufacturer';
   return (
-    <Pressable onPress={() => router.push(conversationRoute(role, r.id) as any)} style={({ pressed }) => [st.row, r.unread_count > 0 && st.rowUnread, pressed && { opacity: 0.85 }]}
+    <Pressable onPress={() => router.push(conversationRoute(role, r.id) as any)} style={({ pressed }) => [st.row, softColour(), r.unread_count > 0 && st.rowUnread, pressed && { opacity: 0.85 }]}
       accessibilityRole="button" accessibilityLabel={`Open conversation with ${title}`} testID={`shopbiz-row-${r.request_no}`}>
       <View style={st.avatar}><Ionicons name={role === 'manufacturer' ? 'storefront-outline' : 'business-outline'} size={20} color="#148A3A" /></View>
       <View style={{ flex: 1, gap: 3 }}>
@@ -88,6 +90,7 @@ export function ShopBizInboxPanel({ role }: { role: ShopBizRole }) {
   const [q, setQ] = useState('');
   const rows = inbox.data ?? [];
   const shown = useMemo(() => searchRows(rows.filter((r) => matchesFilter(r, filter, role)), q), [rows, filter, q, role]);
+  const fresh = useFreshIds(useMemo(() => rows.map((r) => r.id), [rows]), Boolean(inbox.data));
   const options = role === 'manufacturer' ? MANUFACTURER_FILTERS : SHOP_OWNER_FILTERS;
   return (
     <View style={{ gap: 12 }} testID={`shopbiz-inbox-${role}`}>
@@ -98,7 +101,7 @@ export function ShopBizInboxPanel({ role }: { role: ShopBizRole }) {
           <SearchBox value={q} onChange={setQ} placeholder={role === 'manufacturer' ? 'Search shop, shop ID, request or quotation' : 'Search manufacturer, request or quotation'} />
           <Chips options={options as any} value={filter} onChange={setFilter as any} />
           {totalUnread(rows) > 0 ? <Text style={st.sub}>{totalUnread(rows)} unread message{totalUnread(rows) === 1 ? '' : 's'}</Text> : null}
-          {shown.length ? shown.map((r) => <ShopBizConversationRow key={r.id} r={r} role={role} />) : (
+          {shown.length ? shown.map((r) => <NewFreshItem key={r.id} fresh={fresh.has(r.id)}><ShopBizConversationRow r={r} role={role} /></NewFreshItem>) : (
             <Empty icon="chatbubbles-outline" title={rows.length ? 'No conversations match' : 'No shop conversations yet'}
               text={rows.length ? 'Try another filter or search.' : role === 'manufacturer' ? 'A conversation starts automatically when a shop owner submits a stock request to you.' : 'A conversation starts automatically when you request stock from a manufacturer.'} />
           )}

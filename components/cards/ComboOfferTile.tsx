@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewSwapView from '@/components/motion/newSwapView';
+import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { Image } from 'expo-image';
 import { BrandPalette, Fonts, Shadows, WebGlassStyle } from '@/constants/theme';
 import { getProductImageSource, IMAGES } from '@/data/mock/images';
@@ -19,6 +21,8 @@ export function ComboOfferTile({ offer, products, width = 300 }: ComboOfferTileP
   const addComboToCart = useAppStore((state) => state.addComboToCart);
   const language = useAppStore((state) => state.language);
   const { t } = useTranslation();
+  const photo = useRef<any>(null);
+  const { add, added } = useAddToCart();
 
   const comboInfo = translateCombo(offer.id, language);
   const title = comboInfo?.title ?? offer.title;
@@ -36,7 +40,7 @@ export function ComboOfferTile({ offer, products, width = 300 }: ComboOfferTileP
   return (
     <View style={[styles.card, { width }, WebGlassStyle.card()]}>
       <View style={styles.main}>
-        <View style={styles.imageGroup}>
+        <View ref={photo} style={styles.imageGroup}>
           {offer.items.map((item, index) => {
             const product = products.find((candidate) => candidate.id === item.productId);
             return (
@@ -77,10 +81,10 @@ export function ComboOfferTile({ offer, products, width = 300 }: ComboOfferTileP
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${addToCartLabel}: ${title}`}
-          onPress={() => addComboToCart(offer, products)}
+          onPress={() => { add(() => addComboToCart(offer, products), photo, getProductImageSource(products.find((p) => p.id === offer.items[0]?.productId)?.image || IMAGES.pickleJar)); }}
           style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
         >
-          <Text style={styles.addButtonText}>{addToCartLabel}</Text>
+          <NewSwapView id={added ? 'added' : 'add'}><Text style={styles.addButtonText}>{added ? '✓ Added' : addToCartLabel}</Text></NewSwapView>
         </Pressable>
       </View>
     </View>

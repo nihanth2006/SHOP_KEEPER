@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -301,7 +302,7 @@ export default function NewSupplierHubDashboardScreen() {
             <View key={k.label} style={[styles.kpiCard, WebGlassStyle.card(18)]}>
               <FrostedBackdrop intensity={20} variant="default" />
               <Text style={styles.kpiKicker}>{k.label}</Text>
-              <Text style={styles.kpiValue}>{k.value}</Text>
+              <NewAnimatedNumber value={k.value} style={styles.kpiValue} />
               <Text style={styles.kpiSub}>{k.sub}</Text>
             </View>
           ))}

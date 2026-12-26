@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -368,8 +369,8 @@ export default function AdminManufacturerApprovalsScreen() {
                   .filter(Boolean)
                   .join(' · ');
                 return (
+                  <NewListRow key={app.id}>
                   <NewAdminApplicationCard
-                    key={app.id}
                     businessName={app.companyName || app.fullName || 'Unnamed Applicant'}
                     applicantLine={applicantLine || 'Manufacturer Applicant'}
                     location={location}
@@ -381,6 +382,7 @@ export default function AdminManufacturerApprovalsScreen() {
                     actionLabel="View Details"
                     onPress={() => openApplication(app.id)}
                   />
+                  </NewListRow>
                 );
               })}
             </View>

@@ -4,6 +4,10 @@
 // All business changes are database RPCs or the new-shop-payments Edge Function; this screen only asks and then shows what the server confirms.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import NewMessageJump from '@/components/motion/newMessageJump';
+import { useFreshIds } from '@/components/motion/newMotionHooks';
+import { isNearEnd } from '@/services/newMotionRules';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
@@ -37,7 +41,10 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
   const [payError, setPayError] = useState<string | null>(null);
   const scroller = useRef<any>(null);
   const initial = useRef(true);
-  const knownIds = useRef<Set<string>>(new Set());
+  // Set once the history has loaded: only messages that arrive after that slide in.
+  const [historyReady, setHistoryReady] = useState(false);
+  const nearEnd = useRef(true);
+  const [unseen, setUnseen] = useState(0);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -61,7 +68,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
 
   const loadMessages = useCallback(async () => {
     if (!id) return;
-    try { const list = await newShopBusinessService.messages(id); if (alive.current) setMessages(list); } catch (e: any) { if (alive.current) setError(e?.message ?? 'Could not load messages.'); }
+    try { const list = await newShopBusinessService.messages(id); if (alive.current) { setMessages(list); setHistoryReady(true); } } catch (e: any) { if (alive.current) setError(e?.message ?? 'Could not load messages.'); }
   }, [id]);
 
   // first load + realtime
@@ -88,14 +95,23 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     if (role === 'shop_owner' && latestQ?.status === 'SENT') void newShopBusinessService.markQuotationViewed(latestQ.id).then(() => loadDetail()).catch(() => undefined);
   }, [role, latestQ?.id, latestQ?.status, loadDetail]);
 
-  // scroll to the newest message
+  const fresh = useFreshIds(useMemo(() => messages.map((m) => m.id), [messages]), historyReady, true);
+  // A quotation or payment card is drawn a moment after its message, once the server has returned its details.
+  const arrived = useRef(new Set<string>());
+  fresh.forEach((m) => arrived.current.add(m));
+  // Scroll to the newest message, unless the reader is further up: then a chip offers to jump down.
+  const lastCount = useRef(0);
   useEffect(() => {
     if (!messages.length) return;
+    const added = messages.length - lastCount.current;
+    lastCount.current = messages.length;
+    const mine = messages[messages.length - 1]?.sender_role === role;
+    if (!initial.current && added > 0 && !nearEnd.current && !mine) { setUnseen((n) => n + added); return; }
     const t = setTimeout(() => scroller.current?.scrollToEnd?.({ animated: !initial.current }), 60);
     initial.current = false;
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, quotations.length]);
-  useEffect(() => { for (const m of messages) knownIds.current.add(m.id); }, [messages]);
 
   const payments = detail?.payment_requests ?? [];
   const livePayment: ShopBizPaymentRequest | null = useMemo(() => [...payments].reverse().find((p) => !['PAYMENT_EXPIRED', 'PAYMENT_REFUNDED'].includes(p.status)) ?? payments[payments.length - 1] ?? null, [payments]);
@@ -209,7 +225,14 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     <View style={st.root} testID={`shopbiz-${role}-conversation`}>
       <TopBar title={counterName} showBack />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroller} contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        <View style={{ flex: 1 }}>
+        <ScrollView ref={scroller} scrollEventThrottle={100}
+          onScroll={(e) => {
+            const n = e.nativeEvent;
+            nearEnd.current = isNearEnd(n.contentOffset.y, n.layoutMeasurement.height, n.contentSize.height);
+            if (nearEnd.current) setUnseen(0);
+          }}
+          contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void loadDetail(true); void loadMessages(); }} tintColor="#148A3A" colors={['#148A3A']} />}>
           {error ? <ErrorBox message={error} onRetry={() => { void loadDetail(); void loadMessages(); }} /> : null}
           {loading && !detail ? <View style={st.center}><ActivityIndicator color="#148A3A" /><Text style={st.muted}>Opening conversation…</Text></View> : null}
@@ -264,22 +287,26 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
               </View>
 
               {messages.map((m) => {
-                if (m.message_type === 'quotation' && m.quotation_id) return <View key={m.id}>{quoteCard(m.quotation_id)}</View>;
+                if (m.message_type === 'quotation' && m.quotation_id) { const card = quoteCard(m.quotation_id); return card ? <NewFreshItem key={m.id} fresh={arrived.current.has(m.id)}>{card}</NewFreshItem> : null; }
                 if (m.message_type === 'payment_request' && m.payment_request_id) {
                   const p = payments.find((x) => x.id === m.payment_request_id);
                   if (!p) return null;
                   const isLive = livePayment?.id === p.id;
                   return (
-                    <PaymentCard key={m.id} p={p} role={role} quotationStatus={acceptedQ ? 'ACCEPTED' : latestQ?.status ?? 'NONE'} orderStatus={isLive ? orderStatus : 'CLOSED'} paying={busy === 'pay' && isLive} checking={busy === 'check' && isLive} refunding={busy === 'refund' && isLive}
+                    <NewFreshItem key={m.id} fresh={arrived.current.has(m.id)}>
+                    <PaymentCard p={p} role={role} quotationStatus={acceptedQ ? 'ACCEPTED' : latestQ?.status ?? 'NONE'} orderStatus={isLive ? orderStatus : 'CLOSED'} paying={busy === 'pay' && isLive} checking={busy === 'check' && isLive} refunding={busy === 'refund' && isLive}
                       error={isLive ? payError : null} onPay={pay} onCheck={() => checkPayment(p.id)} onRefund={() => refund(p.id)} />
+                    </NewFreshItem>
                   );
                 }
-                return <ChatBubble key={m.id} m={m} mine={m.sender_role === role} animate={!initial.current && !knownIds.current.has(m.id)} />;
+                return <ChatBubble key={m.id} m={m} mine={m.sender_role === role} animate={fresh.has(m.id)} />;
               })}
               {!messages.length && !loading ? <View style={st.center}><Ionicons name="chatbubbles-outline" size={28} color={T.mutedText} /><Text style={st.muted}>No messages yet. Say hello or discuss quantities and price.</Text></View> : null}
             </>
           ) : null}
         </ScrollView>
+        <NewMessageJump count={unseen} onPress={() => { setUnseen(0); scroller.current?.scrollToEnd?.({ animated: true }); }} />
+        </View>
         {detail ? <Composer onSend={sendText} onAttach={attach} sending={sending} disabled={!detail} /> : null}
       </KeyboardAvoidingView>
 

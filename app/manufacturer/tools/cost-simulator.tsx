@@ -3,7 +3,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
+  Pressable, StillPressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -726,7 +726,7 @@ export default function CostSimulatorScreen() {
       {/* ADD INGREDIENT MODAL */}
       <Modal visible={showAddIngredientModal} transparent animationType="slide">
         <Pressable style={styles.backdrop} onPress={() => setShowAddIngredientModal(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>Add Raw Material Ingredient</Text>
             
@@ -774,14 +774,14 @@ export default function CostSimulatorScreen() {
             />
 
             <Button title={t('actions.add')} fullWidth onPress={handleAddIngredient} style={{ marginTop: 10 }} />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
       {/* ADD EXPENSE MODAL */}
       <Modal visible={showAddExpenseModal} transparent animationType="slide">
         <Pressable style={styles.backdrop} onPress={() => setShowAddExpenseModal(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>{t('actions.add')}</Text>
             
@@ -805,14 +805,14 @@ export default function CostSimulatorScreen() {
             />
 
             <Button title={t('actions.add')} fullWidth onPress={handleAddExpense} style={{ marginTop: 10 }} />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
       {/* APPROVAL & BATCH GENERATION MODAL */}
       <Modal visible={showApprovalModal} transparent animationType="slide">
         <Pressable style={styles.backdrop} onPress={() => setShowApprovalModal(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>Approve selling price</Text>
             <Text style={styles.modalSub}>{t('manufacturer.tools.costSimSub')}</Text>
@@ -856,14 +856,14 @@ export default function CostSimulatorScreen() {
               onPress={handleConfirmAndGenerateBatch}
               style={{ marginTop: 12 }}
             />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
       {/* COST HISTORY DETAIL MODAL */}
       <Modal visible={Boolean(selectedHistoryRow)} transparent animationType="slide" onRequestClose={() => setSelectedHistoryRow(null)}>
         <Pressable style={styles.backdrop} onPress={() => setSelectedHistoryRow(null)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>Cost Statement Detail</Text>
             {selectedHistoryRow ? (
@@ -931,7 +931,7 @@ export default function CostSimulatorScreen() {
               </View>
             ) : null}
             <Button title="Close" fullWidth variant="secondary" onPress={() => setSelectedHistoryRow(null)} />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
       </KeyboardAvoidingView>

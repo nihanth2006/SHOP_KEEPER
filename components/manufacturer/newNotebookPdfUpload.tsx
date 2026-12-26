@@ -1,5 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewProgressFill from '@/components/motion/newProgressFill';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, StatusTone, WebGlassStyle } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
@@ -160,37 +162,29 @@ export function NewNotebookPdfUpload({
 
           {/* Progress Bar */}
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progress.percent}%` }]} />
+            <NewProgressFill percent={progress.percent} style={styles.progressFill} />
           </View>
 
           {/* Live Numeric Counters */}
           <View style={styles.metricsRow}>
             <View style={styles.metricCell}>
               <Text style={styles.metricLabel}>Total Pages</Text>
-              <Text style={styles.metricValue}>{progress.totalPages}</Text>
+              <NewAnimatedNumber value={progress.totalPages} style={styles.metricValue} />
             </View>
             <View style={styles.metricCell}>
               <Text style={styles.metricLabel}>Completed</Text>
-              <Text style={[styles.metricValue, { color: Burgundy.mintText }]}>
-                {progress.completedPages}
-              </Text>
+              <NewAnimatedNumber value={progress.completedPages} style={[styles.metricValue, { color: Burgundy.mintText }]} />
             </View>
             <View style={styles.metricCell}>
               <Text style={styles.metricLabel}>Failed</Text>
-              <Text
-                style={[
+              <NewAnimatedNumber value={progress.failedPages} style={[
                   styles.metricValue,
                   { color: progress.failedPages > 0 ? Burgundy.redText : Burgundy.cream },
-                ]}
-              >
-                {progress.failedPages}
-              </Text>
+                ]} />
             </View>
             <View style={styles.metricCell}>
               <Text style={styles.metricLabel}>Records</Text>
-              <Text style={[styles.metricValue, { color: Burgundy.goldLight }]}>
-                {totalExtractedRecords}
-              </Text>
+              <NewAnimatedNumber value={totalExtractedRecords} style={[styles.metricValue, { color: Burgundy.goldLight }]} />
             </View>
           </View>
 

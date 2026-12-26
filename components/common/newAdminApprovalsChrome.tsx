@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewSwapView from '@/components/motion/newSwapView';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Fonts, Radii, StatusTone } from '@/constants/theme';
@@ -57,7 +58,8 @@ export interface NewAdminStatusBadgeProps {
 export function NewAdminStatusBadge({ label, tone }: NewAdminStatusBadgeProps) {
   const colors = getBadgePalette(tone);
   return (
-    <View
+    <NewSwapView
+      id={label}
       style={[
         styles.statusBadge,
         { backgroundColor: colors.bg, borderColor: colors.border },
@@ -66,7 +68,7 @@ export function NewAdminStatusBadge({ label, tone }: NewAdminStatusBadgeProps) {
       <Text style={[styles.statusBadgeText, { color: colors.text }]} numberOfLines={1}>
         {label}
       </Text>
-    </View>
+    </NewSwapView>
   );
 }
 

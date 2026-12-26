@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -353,8 +354,8 @@ export default function AdminSupplierApprovalsScreen() {
                 const regLabel = a.gstin ? 'GSTIN' : 'FSSAI / Reg. No.';
                 const regValue = a.gstin || a.fssaiOrRegNo || '—';
                 return (
+                  <NewListRow key={a.id}>
                   <NewAdminApplicationCard
-                    key={a.id}
                     businessName={a.orgName || a.contactPerson || 'Unnamed Applicant'}
                     applicantLine={applicantLine || 'Supplier Applicant'}
                     location={location}
@@ -366,6 +367,7 @@ export default function AdminSupplierApprovalsScreen() {
                     actionLabel="View Details"
                     onPress={() => openApplication(a.id)}
                   />
+                  </NewListRow>
                 );
               })}
             </View>

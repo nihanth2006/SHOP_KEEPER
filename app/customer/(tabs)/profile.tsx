@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Pressable,
+  Pressable, StillPressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -256,7 +256,7 @@ export default function CustomerProfileScreen() {
             if (!uploadingPhoto) setPhotoModalOpen(false);
           }}
         >
-          <Pressable
+          <StillPressable
             style={[styles.modalCard, WebGlassStyle.elevated(24)]}
             onPress={(e) => e.stopPropagation()}
           >
@@ -329,7 +329,7 @@ export default function CustomerProfileScreen() {
             >
               <Text style={styles.cancelModalBtnText}>Cancel</Text>
             </Pressable>
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 

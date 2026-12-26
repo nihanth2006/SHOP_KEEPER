@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import { useFreshIds } from '@/components/motion/newMotionHooks';
 import { Fonts } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
 import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
@@ -41,6 +43,7 @@ export default function NewShopRequestsScreen() {
     const t = q.trim().toLowerCase();
     return okF && (!t || r.requestNo.toLowerCase().includes(t) || r.shopName.toLowerCase().includes(t) || r.shopNumber.toLowerCase().includes(t) || r.items.some((i) => i.productName.toLowerCase().includes(t) || i.batchCode.toLowerCase().includes(t)));
   }), [reqs.data, f, q]);
+  const fresh = useFreshIds(useMemo(() => (reqs.data ?? []).map((r) => r.id), [reqs.data]), Boolean(reqs.data));
   const openCount = (reqs.data ?? []).filter((r) => isOpenRequest(r.status)).length;
 
   const act = async (id: string, fn: () => Promise<any>, ok: string) => {
@@ -72,7 +75,8 @@ export default function NewShopRequestsScreen() {
       {list.map((r) => {
         const pending = r.status === 'SUBMITTED' || r.status === 'ACCEPTED';
         return (
-          <Card key={r.id} testID={`shopreq-${r.requestNo}`}>
+          <NewFreshItem key={r.id} fresh={fresh.has(r.id)} from="above">
+          <Card testID={`shopreq-${r.requestNo}`}>
             <View style={st.head}><Text style={st.title}>{r.requestNo} · {r.shopName}</Text><ShopStatusBadge status={r.status} /></View>
             <Text style={st.muted}>Shop No. {r.shopNumber} · {r.shopPhone} · {fmtDate(r.createdAt)}</Text>
             <Text style={st.muted}>Deliver to: {r.deliveryAddress}</Text>
@@ -130,6 +134,7 @@ export default function NewShopRequestsScreen() {
               {r.commerceMode === 'DIRECT' && r.status === 'DISPATCHED' ? <Text style={st.muted}>Waiting for the shop owner to confirm what arrived.</Text> : null}
             </View>
           </Card>
+          </NewFreshItem>
         );
       })}
       <ReasonDialog visible={!!dialog} danger={dialog?.kind !== 'REVISE'}

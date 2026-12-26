@@ -8,6 +8,10 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import { getProductImageSource } from '@/data/mock/images';
+import NewSwapView from '@/components/motion/newSwapView';
+import { softColour } from '@/components/motion/newMotionHooks';
+import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -266,12 +270,19 @@ export default function CustomerExploreScreen() {
     activeProduct && stockAlertProductIds.includes(activeProduct.id)
   );
 
+  const addButton = useRef<any>(null);
+  const addedId = useRef<string | null>(null);
+  const { add, added } = useAddToCart();
+  const showAdded = added && addedId.current === activeProduct?.id;
+
   // Same cart action and size/price the product screen uses for the default size.
   const handleAddActiveToCart = useCallback(() => {
     if (!activeProduct || !canPurchaseActive || !activeSale) return;
-    addToCart(activeProduct, activeSale.label, activeSale.cartPrice, 1);
+    // The store decides: when it refuses (no jars left) its own message is shown and nothing claims success.
+    if (!add(() => addToCart(activeProduct, activeSale.label, activeSale.cartPrice, 1), addButton, getProductImageSource(activeProduct.image))) return;
+    addedId.current = activeProduct.id;
     showToast(`${getDisplayName(activeProduct)} added to cart`);
-  }, [activeProduct, activeSale, canPurchaseActive, addToCart, showToast, getDisplayName]);
+  }, [activeProduct, activeSale, canPurchaseActive, add, addToCart, showToast, getDisplayName]);
 
   const handleBuyActiveNow = useCallback(() => {
     if (!activeProduct || !canPurchaseActive || isNavigatingOut || !activeSale) return;
@@ -491,6 +502,7 @@ export default function CustomerExploreScreen() {
 
                 <View style={styles.purchaseRow}>
                   <Pressable
+                    ref={addButton}
                     onPress={handleAddActiveToCart}
                     disabled={!canPurchaseActive}
                     testID="explore-add-to-cart-btn"
@@ -503,8 +515,10 @@ export default function CustomerExploreScreen() {
                       pressed && styles.btnPressed,
                     ]}
                   >
-                    <Ionicons name="cart-outline" size={16} color={EXPLORE_PALETTE.emerald} />
-                    <Text style={styles.addCartText}>{t('customer.product.addToCart', 'Add to Cart')}</Text>
+                    <NewSwapView id={showAdded ? 'added' : 'add'} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name={showAdded ? 'checkmark-circle' : 'cart-outline'} size={16} color={EXPLORE_PALETTE.emerald} />
+                      <Text style={styles.addCartText}>{showAdded ? 'Added' : t('customer.product.addToCart', 'Add to Cart')}</Text>
+                    </NewSwapView>
                   </Pressable>
                   <Pressable
                     onPress={handleBuyActiveNow}
@@ -611,6 +625,7 @@ export default function CustomerExploreScreen() {
                       key={`dot-${i}`}
                       style={[
                         styles.progressDot,
+                        softColour(),
                         i === activeDotIndex && styles.progressDotActive,
                       ]}
                     />

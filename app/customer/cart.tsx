@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
+import NewQuantityText from '@/components/motion/newQuantityText';
+import NewReveal from '@/components/motion/newReveal';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -89,7 +93,7 @@ function ComboCartRow({
           >
             <Text style={styles.stepSymbol}>−</Text>
           </Pressable>
-          <Text style={styles.qtyText}>{item.quantity}</Text>
+          <NewQuantityText value={item.quantity} style={styles.qtyText} />
           <Pressable
             onPress={() => onChangeQuantity(1)}
             style={styles.stepBtn}
@@ -223,7 +227,7 @@ export default function CustomerCartScreen() {
               const offer = getComboOffer(item.productId);
               if (offer) {
                 return (
-                  <View key={`${item.productId}-${item.sizeLabel}`}>
+                  <NewListRow key={`${item.productId}-${item.sizeLabel}`}>
                     {isItemUnavailable && (
                       <View style={styles.itemUnavailableStrip}>
                         <Ionicons name="ban-outline" size={13} color="#FFFFFF" />
@@ -242,13 +246,13 @@ export default function CustomerCartScreen() {
                         updateCartQty(item.productId, item.sizeLabel, delta)
                       }
                     />
-                  </View>
+                  </NewListRow>
                 );
               }
 
               return (
+                <NewListRow key={`${item.productId}-${item.sizeLabel}`}>
                 <View
-                  key={`${item.productId}-${item.sizeLabel}`}
                   style={[
                     styles.cartRow,
                     WebGlassStyle.card(22),
@@ -265,9 +269,7 @@ export default function CustomerCartScreen() {
                       </View>
                     )}
                     <Text style={styles.itemMeta}>{translateWeight(item.sizeLabel, language)} · {item.maker}</Text>
-                    <Text style={styles.itemPrice}>
-                      {formatINR(item.unitPrice * item.quantity)}
-                    </Text>
+                    <NewAnimatedNumber value={formatINR(item.unitPrice * item.quantity)} style={styles.itemPrice} />
                   </View>
                   <View style={styles.qtyColumn}>
                     <Pressable
@@ -283,7 +285,7 @@ export default function CustomerCartScreen() {
                       >
                         <Text style={styles.stepSymbol}>−</Text>
                       </Pressable>
-                      <Text style={styles.qtyText}>{item.quantity}</Text>
+                      <NewQuantityText value={item.quantity} style={styles.qtyText} />
                       <Pressable
                         onPress={() => updateCartQty(item.productId, item.sizeLabel, 1)}
                         style={styles.stepBtn}
@@ -293,9 +295,11 @@ export default function CustomerCartScreen() {
                     </View>
                   </View>
                 </View>
+                </NewListRow>
               );
             })}
 
+            <NewListRow>
             <Pressable
               onPress={() => setShowPromoBox(!showPromoBox)}
               style={[styles.couponLine, WebGlassStyle.card(20)]}
@@ -311,8 +315,9 @@ export default function CustomerCartScreen() {
               </Text>
               <Ionicons name="chevron-forward" size={16} color={Burgundy.creamMuted} />
             </Pressable>
+            </NewListRow>
 
-            {showPromoBox && (
+            <NewReveal open={showPromoBox}>
               <View style={styles.promoBox}>
                 <TextInput
                   value={promoInput}
@@ -339,21 +344,20 @@ export default function CustomerCartScreen() {
                   onPress={() => applyPromoCode(promoInput)}
                 />
               </View>
-            )}
+            </NewReveal>
 
+            <NewListRow>
             <View style={[styles.summaryCard, WebGlassStyle.elevated(24)]}>
               <FrostedBackdrop intensity={26} variant="elevated" highlightOpacity={0.22} />
               <Text style={styles.summaryHeading}>{t('customer.cart.priceDetails', 'Price details')}</Text>
               <View style={styles.priceRow}>
                 <Text style={styles.priceLabel}>{t('customer.cart.subtotal', 'Subtotal')}</Text>
-                <Text style={styles.priceValue}>{formatINR(subtotal)}</Text>
+                <NewAnimatedNumber value={formatINR(subtotal)} style={styles.priceValue} />
               </View>
               {discount > 0 && (
                 <View style={styles.priceRow}>
                   <Text style={styles.priceLabel}>{t('customer.cart.promoDiscount', 'Promo discount (10%)')}</Text>
-                  <Text style={[styles.priceValue, styles.greenText]}>
-                    −{formatINR(discount)}
-                  </Text>
+                  <NewAnimatedNumber value={`−${formatINR(discount)}`} style={[styles.priceValue, styles.greenText]} />
                 </View>
               )}
               <View style={styles.priceRow}>
@@ -362,13 +366,14 @@ export default function CustomerCartScreen() {
               </View>
               <View style={styles.priceRow}>
                 <Text style={styles.priceLabel}>{t('customer.cart.gstLabel', 'Applicable tax (GST)')}</Text>
-                <Text style={styles.priceValue}>{formatINR(tax)}</Text>
+                <NewAnimatedNumber value={formatINR(tax)} style={styles.priceValue} />
               </View>
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>{t('customer.cart.total', 'Total payable')}</Text>
-                <Text style={styles.totalValue}>{formatINR(total)}</Text>
+                <NewAnimatedNumber value={formatINR(total)} style={styles.totalValue} />
               </View>
             </View>
+            </NewListRow>
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }, WebGlassStyle.capsule(26)]}>
@@ -376,7 +381,7 @@ export default function CustomerCartScreen() {
             <View style={styles.footerInner}>
               <View>
                 <Text style={styles.footerSmall}>{t('customer.cart.totalShort', 'Total')}</Text>
-                <Text style={styles.footerTotal}>{formatINR(total)}</Text>
+                <NewAnimatedNumber value={formatINR(total)} style={styles.footerTotal} />
               </View>
               <View style={styles.checkoutBtn}>
                 <Button

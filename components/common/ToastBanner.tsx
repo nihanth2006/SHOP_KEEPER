@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text } from '@/theme/newThemedReactNative';
+import { toastToneFor } from '@/services/newMotionRules';
+import NewSwapView from '@/components/motion/newSwapView';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +15,10 @@ import { useAppStore } from '@/store/useAppStore';
 
 export function ToastBanner() {
   const toastMessage = useAppStore((s) => s.toastMessage);
-  const toastTone = useAppStore((s) => s.toastTone);
+  // Messages without an explicit tone get one from their wording, so a failure never shows the green check mark.
+  const toastTone = useAppStore((s) =>
+    !s.toastMessage || s.toastToneMessage === s.toastMessage ? s.toastTone : toastToneFor(s.toastMessage)
+  );
   const clearToast = useAppStore((s) => s.clearToast);
   const insets = useSafeAreaInsets();
 
@@ -48,10 +53,13 @@ export function ToastBanner() {
       ]}
       pointerEvents="none"
     >
-      <Ionicons name={iconName} size={18} color={iconColor} />
-      <Text style={styles.text} numberOfLines={2}>
-        {toastMessage}
-      </Text>
+      {/* A second message while the first is still up takes its place instead of stacking. */}
+      <NewSwapView id={toastMessage} style={styles.content}>
+        <Ionicons name={iconName} size={18} color={iconColor} />
+        <Text style={styles.text} numberOfLines={2}>
+          {toastMessage}
+        </Text>
+      </NewSwapView>
     </Animated.View>
   );
 }
@@ -77,6 +85,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Shadows.toast,
   },
+  content: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   text: {
     flex: 1,
     fontFamily: Fonts.sansMedium,

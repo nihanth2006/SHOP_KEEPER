@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import NewAddToCartButton from '@/components/motion/newAddToCartButton';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -240,11 +241,11 @@ export default function CustomerTasteResultsScreen() {
 
               <View style={styles.actions}>
                 <View style={styles.actionButton}>
-                  <Button
+                  <NewAddToCartButton
                     title={recommendation.isAvailable ? 'Add to Cart' : 'Out of stock'}
-                    compact
                     disabled={!recommendation.isAvailable}
-                    onPress={() =>
+                    image={getProductImageSource(recommendation.product.image)}
+                    onAdd={() =>
                       addToCart(
                         recommendation.product,
                         recommendation.selectedSize.label,

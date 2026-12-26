@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -242,11 +244,7 @@ export default function CustomerCheckoutScreen() {
                     onPress={() => setSlotId(s.id)}
                     style={[styles.slotRow, active && styles.slotActive]}
                   >
-                    <Ionicons
-                      name={active ? 'radio-button-on' : 'radio-button-off'}
-                      size={18}
-                      color={active ? Burgundy.goldLight : Burgundy.creamMuted}
-                    />
+                    <NewCheckIcon checked={active} on="radio-button-on" off="radio-button-off" size={18} color={Burgundy.goldLight} offColor={Burgundy.creamMuted} />
                     <Text style={[styles.slotText, active && styles.slotTextActive]}>{s.label}</Text>
                   </Pressable>
                 );
@@ -304,7 +302,7 @@ export default function CustomerCheckoutScreen() {
             <View style={styles.divider} />
             <View style={styles.itemLine}>
               <Text style={styles.totalLabel}>{t('customer.cart.total', 'Total payable')}</Text>
-              <Text style={styles.totalVal}>{formatINR(total)}</Text>
+              <NewAnimatedNumber value={formatINR(total)} style={styles.totalVal} />
             </View>
           </View>
         </ScrollView>

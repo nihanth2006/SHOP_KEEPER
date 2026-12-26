@@ -8,7 +8,7 @@ import AnimatedBrandLogo from '@/components/intro/AnimatedBrandLogo';
 import GoldenParticles from '@/components/intro/GoldenParticles';
 import OrnateFrame from '@/components/intro/OrnateFrame';
 import { CurtainLight, StageLight } from '@/components/intro/GoldenLight';
-import { clockAfterWaiting, CURTAIN_LOAD_LIMIT_MS, easeInOut, INTRO_REMOVE_MS, INTRO_TIMES, INTRO_TOTAL_MS, span } from '@/services/newCurtainIntroRules';
+import { clockAfterWaiting, CURTAIN_LOAD_LIMIT_MS, easeInOut, INTRO_REMOVE_MS, INTRO_TIMES, INTRO_TOTAL_MS, introStageWidth, span } from '@/services/newCurtainIntroRules';
 
 const REDUCED_HOLD_MS = 1200;
 
@@ -25,7 +25,8 @@ interface Props {
  * restore and role routing happen underneath, and the last scene simply fades to whatever screen they chose.
  */
 export default function GrandCurtainIntro({ visible, onFinished }: Props) {
-  const { width, height } = useWindowDimensions();
+  const { width: windowWidth, height } = useWindowDimensions();
+  const width = introStageWidth(windowWidth);
   const clock = useSharedValue(0);
   const [curtainReady, setCurtainReady] = useState(false);
   const loaded = useRef(0);
@@ -97,7 +98,7 @@ export default function GrandCurtainIntro({ visible, onFinished }: Props) {
   const size = { clock, width, height };
   return (
     <NewNoTheme>
-      <Animated.View style={[styles.root, leave]} testID="grand-curtain-intro" accessibilityViewIsModal accessibilityLabel="Ma Inti Pachallu">
+      <Animated.View style={[styles.root, { width, left: (windowWidth - width) / 2 }, leave]} testID="grand-curtain-intro" accessibilityViewIsModal accessibilityLabel="Ma Inti Pachallu">
         <Animated.View style={[StyleSheet.absoluteFill, walkIn]}>
           <LinearGradient colors={['#04250F', '#0B4A22', '#04250F']} style={StyleSheet.absoluteFill} />
           <StageLight {...size} />
@@ -119,6 +120,6 @@ export default function GrandCurtainIntro({ visible, onFinished }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 1000, elevation: 1000, overflow: 'hidden', backgroundColor: '#04250F' },
+  root: { position: 'absolute', top: 0, bottom: 0, zIndex: 1000, elevation: 1000, overflow: 'hidden', backgroundColor: '#04250F' },
   fabric: { backgroundColor: '#07401F' },
 });

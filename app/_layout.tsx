@@ -22,7 +22,7 @@ import { BrandPalette, Colors, injectNewGlassStyles } from '@/constants/theme';
 import { ToastBanner } from '@/components/common/ToastBanner';
 import NewOfflineOverlay from '@/components/common/newOfflineOverlay';
 import GrandCurtainIntro from '@/components/intro/GrandCurtainIntro';
-import { shouldPlayLaunchIntro } from '@/services/newCurtainIntroRules';
+import { APP_COLUMN_WIDTH, shouldPlayLaunchIntro } from '@/services/newCurtainIntroRules';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { loadSavedLanguage } from '@/lib/i18n';
 import '@/lib/i18n';
@@ -173,7 +173,9 @@ export default function RootLayout() {
 
   const ready = fontsLoaded || Boolean(fontError);
   const app = !ready ? (
-    <View style={styles.loadingBg} />
+    <View style={styles.root}>
+      <View style={styles.frame} />
+    </View>
   ) : (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
@@ -224,14 +226,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#D5EBCB',
     position: 'relative',
   },
-  loadingBg: {
-    flex: 1,
-    backgroundColor: BrandPalette.warmCream,
-  },
   frame: {
     flex: 1,
     width: '100%',
-    maxWidth: 460,
+    maxWidth: APP_COLUMN_WIDTH,
     alignSelf: 'center',
     backgroundColor: BrandPalette.warmCream,
     overflow: 'hidden',

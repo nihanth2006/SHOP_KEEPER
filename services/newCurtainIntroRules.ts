@@ -247,3 +247,7 @@ export function introParticles(): IntroParticle[] {
 export function clockAfterWaiting(waitedMs: number): number {
   return Math.max(0, Math.min(INTRO_TOTAL_MS, waitedMs));
 }
+
+/** The app is a phone app: on a wide window it stays in a centred column of this width, and so does the launch intro. */
+export const APP_COLUMN_WIDTH = 460;
+export const introStageWidth = (windowWidth: number) => Math.min(windowWidth, APP_COLUMN_WIDTH);

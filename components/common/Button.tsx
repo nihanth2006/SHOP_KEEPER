@@ -58,6 +58,10 @@ export function Button({
   const hasDarkLabel = isSecondary || isGhost || isTurmeric;
   const hasOrangeLabel = isSecondary;
   const isSolidColor = isPrimary || isChilli;
+  const labelColor = hasOrangeLabel ? '#075B25' : hasDarkLabel ? BrandPalette.darkText : '#FFFFFF';
+  // Icons follow the label, so an icon authored for a green button stays visible on a light one (and vice versa).
+  const tint = (icon: React.ReactNode) =>
+    React.isValidElement<{ color?: string }>(icon) && icon.props.color ? React.cloneElement(icon, { color: labelColor }) : icon;
 
   return (
     <Pressable
@@ -110,11 +114,11 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={hasOrangeLabel ? '#075B25' : hasDarkLabel ? BrandPalette.darkText : '#FFFFFF'}
+          color={labelColor}
         />
       ) : (
         <>
-          {leftIcon}
+          {tint(leftIcon)}
           {title ? (
             <Text
               numberOfLines={compact ? 1 : undefined}
@@ -129,7 +133,7 @@ export function Button({
           ) : (
             children
           )}
-          {rightIcon}
+          {tint(rightIcon)}
         </>
       )}
     </Pressable>

@@ -10,6 +10,7 @@ import {
 } from '@/components/common/newCustomerThemeCanvas';
 import { formatINR } from '@/utils/format';
 import NewReceiptPrinter from '@/components/customer/newReceiptPrinter';
+import ScreenHeader from '@/components/common/ScreenHeader';
 
 // Orders whose receipt animation was already offered in this app session (the printer never replays on re-render).
 const receiptOffered = new Set<string>();
@@ -114,7 +115,9 @@ export default function NewPaymentSuccessScreen() {
 
   return (
     <NewCustomerThemeCanvas variant="shopping" style={styles.canvas}>
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      {/* The checkout is finished, so Back opens My Orders instead of the paid checkout. */}
+      <ScreenHeader title="Payment" onBack={() => router.replace('/customer/orders')} />
+      <SafeAreaView style={styles.root} edges={['bottom']}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.heroCard}>
             <View style={styles.brandHeader}>

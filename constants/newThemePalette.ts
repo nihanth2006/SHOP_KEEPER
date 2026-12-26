@@ -25,8 +25,10 @@ export const LightTheme = {
   // Derived from the fresh green, only where a flat #148A3A cannot meet contrast or needs depth:
   accentText: '#0F7A32', // green TEXT on white / cream / light-green cards (>= 4.5:1)
   accentDeep: '#0F6B2D', // hero cards and header gradient base (white text >= 6:1)
-  accentLight: '#1C9A47', // header gradient end
+  accentLight: '#148A3A', // header / hero gradient end (white text on a lighter green drops below 4:1)
   onAccent: '#FFFFFF', // text and icons on accent fills
+  disabledFill: '#E5E5E0', // disabled buttons: neutral, clearly not tappable ...
+  disabledText: '#595959', // ... with a label that can still be read (5.6:1)
 } as const;
 
 export const DarkTheme = {
@@ -40,6 +42,8 @@ export const DarkTheme = {
   accent: '#22C55E', // primary buttons, selected states (accent green)
   highlight: '#FFF8E6', // highlights (warm cream, used sparingly)
   onAccent: '#0B0F0C', // text and icons on the bright accent (9:1 contrast)
+  disabledFill: '#26352B', // disabled buttons
+  disabledText: '#B4C0B8', // label of a disabled button (6.8:1)
   // Kept for existing consumers:
   cardRaised: '#1F3F2A',
   textMuted: '#C5CEC7',

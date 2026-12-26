@@ -837,7 +837,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.xl,
     borderWidth: 1,
     borderColor: Burgundy.glassBorderStrong,
-    backgroundColor: Burgundy.wineDark,
+    backgroundColor: '#FFFFFF',
     padding: 18,
     gap: 12,
     overflow: 'hidden',

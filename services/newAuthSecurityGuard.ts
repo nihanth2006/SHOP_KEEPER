@@ -8,6 +8,7 @@ import {
 } from '@/services/newAuthSessionHelper';
 import type { Role } from '@/types';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { resolveParentRoute } from '@/services/newBackNavigationRules';
 import { resolveSectionAccess } from '@/services/newVerificationStatusRules';
 
 /**
@@ -133,6 +134,14 @@ export function useProtectedRoleGuard(role: 'customer' | 'supplier' | 'manufactu
     if ((pathname || '').toLowerCase().startsWith('/customer/newsplashanimation')) return;
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      const s = useAppStore.getState();
+      const backAccount = {
+        isAuthenticated: true,
+        role: s.role,
+        isAdmin: Boolean(s.customerUser?.isAdmin || s.customerUser?.role === 'admin'),
+        supplierStatus: s.supplierProfile?.applicationStatus ?? null,
+        manufacturerStatus: s.manufacturerProfile?.status ?? null,
+      };
       const decision = resolveRoleBackAction({
         pathname,
         role,
@@ -145,7 +154,8 @@ export function useProtectedRoleGuard(role: 'customer' | 'supplier' | 'manufactu
       }
 
       if (decision.action === 'go_home_tab') {
-        router.replace(decision.homeRoute as any);
+        // Same parent as the header Back button, so both Backs always agree.
+        router.replace(resolveParentRoute(pathname, backAccount) as any);
         return true;
       }
 

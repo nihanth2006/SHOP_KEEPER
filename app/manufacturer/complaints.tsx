@@ -59,7 +59,7 @@ export default function ManufacturerComplaintsScreen() {
               <Pressable
                 onPress={() =>
                   router.push({
-                    pathname: '/manufacturer/preservation',
+                    pathname: '/manufacturer/newPreservationManagement',
                     params: { query: cmp.linkedBatch },
                   } as any)
                 }

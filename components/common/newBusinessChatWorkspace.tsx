@@ -59,6 +59,7 @@ import {
   newSupplierPaymentService,
   type ConversationPurchaseOrderState,
 } from '@/services/newSupplierPaymentService';
+import ScreenHeader from '@/components/common/ScreenHeader';
 
 export interface BusinessChatWorkspaceProps {
   role: ChatParticipantRole;
@@ -763,63 +764,39 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Forest Green + Gold Header */}
-        <View style={[styles.headerWrap, { paddingTop: Math.max(insets.top, 10) + 4 }]}>
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => router.back()}
-              style={styles.headerIconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-            </Pressable>
-
+        <ScreenHeader
+          title={counterpartyName}
+          subtitle={
+            isDirectThread
+              ? 'Direct Business Chat · Private 1-to-1'
+              : `${conversation?.ingredientName || 'Procurement Thread'} · Private 1-to-1`
+          }
+          leading={
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{counterpartyInitials}</Text>
             </View>
-
-            <View style={styles.headerCopy}>
-              <View style={styles.nameRow}>
-                <Text style={styles.partyName} numberOfLines={1}>
-                  {counterpartyName}
-                </Text>
-                {counterpartyVerified && (
-                  <Ionicons name="checkmark-circle" size={15} color="#F1FBEA" />
-                )}
-              </View>
-              <Text style={styles.partySub} numberOfLines={1}>
-                {isDirectThread
-                  ? 'Direct Business Chat · Private 1-to-1'
-                  : `${conversation?.ingredientName || 'Procurement Thread'} · Private 1-to-1`}
-              </Text>
-            </View>
-
-            {conversation && (
+          }
+          titleAccessory={counterpartyVerified ? <Ionicons name="checkmark-circle" size={15} color="#FFFFFF" /> : null}
+          right={
+            conversation ? (
               <Pressable
                 onPress={handleToggleArchive}
                 disabled={archiving}
                 style={styles.headerIconBtn}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  conversation.conversationStatus === 'archived'
-                    ? 'Restore conversation'
-                    : 'Archive conversation'
+                  conversation.conversationStatus === 'archived' ? 'Restore conversation' : 'Archive conversation'
                 }
               >
                 <Ionicons
-                  name={
-                    conversation.conversationStatus === 'archived'
-                      ? 'arrow-undo-outline'
-                      : 'archive-outline'
-                  }
+                  name={conversation.conversationStatus === 'archived' ? 'arrow-undo-outline' : 'archive-outline'}
                   size={20}
-                  color="#F1FBEA"
+                  color="#FFFFFF"
                 />
               </Pressable>
-            )}
-          </View>
-        </View>
+            ) : null
+          }
+        />
 
         {/* Linked Requirement Context Strip */}
         {conversation && (
@@ -1378,21 +1355,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F1FBEA',
   },
-  headerWrap: {
-    backgroundColor: '#087B2E',
-    borderBottomWidth: 1.5,
-    borderBottomColor: '#087B2E',
-    paddingHorizontal: 10,
-    paddingBottom: 10,
-    alignItems: 'center',
-  },
-  header: {
-    width: '100%',
-    maxWidth: 480,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   headerIconBtn: {
     width: 42,
     height: 42,
@@ -1414,26 +1376,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.serif,
     fontSize: 15,
     color: '#FFFFFF',
-  },
-  headerCopy: {
-    flex: 1,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  partyName: {
-    fontFamily: Fonts.sansBold,
-    fontSize: 15,
-    color: '#FFFFFF',
-    flexShrink: 1,
-  },
-  partySub: {
-    fontFamily: Fonts.sans,
-    fontSize: 11,
-    color: '#FFFFFF',
-    marginTop: 1,
   },
   contextStripWrap: {
     backgroundColor: '#F1FBEA',
@@ -1682,7 +1624,7 @@ const styles = StyleSheet.create({
     color: '#4F6A57',
   },
   bubbleMetaMe: {
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: '#FFFFFF',
   },
   retryChip: {
     backgroundColor: '#F1FBEA',
@@ -1722,6 +1664,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     maxHeight: 96,
     backgroundColor: '#F1FBEA',

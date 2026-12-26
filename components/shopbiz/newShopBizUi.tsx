@@ -42,10 +42,10 @@ export function UnreadBadge({ count }: { count: number }) {
   );
 }
 
-/** ✓ sent · ✓✓ delivered · green ✓✓ read */
+/** ✓ sent · ✓✓ delivered · mint ✓✓ read. Only shown inside the sender's own green bubble. */
 export function DeliveryTicks({ status }: { status: string | null | undefined }) {
   const s = tickState(status);
-  return <Ionicons name={s === 'sent' ? 'checkmark' : 'checkmark-done'} size={14} color={s === 'read' ? '#2DB15A' : '#8FA596'} accessibilityLabel={`Message ${s}`} />;
+  return <Ionicons name={s === 'sent' ? 'checkmark' : 'checkmark-done'} size={14} color={s === 'read' ? '#8DF5B0' : '#FFFFFF'} accessibilityLabel={`Message ${s}`} />;
 }
 
 function timeOf(iso: string): string {
@@ -73,7 +73,7 @@ export function ChatBubble({ m, mine, animate }: { m: ShopBizMessage; mine: bool
         {m.message_type === 'pdf' && m.attachment_path ? <PdfAttachment path={m.attachment_path} name={m.attachment_name} size={m.attachment_size} /> : null}
         {m.content ? <Text style={[st.bubbleText, mine && { color: '#FFFFFF' }]}>{m.content}</Text> : null}
         <View style={st.metaRow}>
-          <Text style={[st.time, mine && { color: '#D9F3E0' }]}>{m.localState === 'sending' ? 'Sending…' : m.localState === 'failed' ? 'Failed to send' : timeOf(m.created_at)}</Text>
+          <Text style={[st.time, mine && { color: '#FFFFFF' }]}>{m.localState === 'sending' ? 'Sending…' : m.localState === 'failed' ? 'Failed to send' : timeOf(m.created_at)}</Text>
           {mine && !m.localState ? <DeliveryTicks status={m.delivery_status} /> : null}
         </View>
       </View>
@@ -156,7 +156,7 @@ export function QuotationCard({ q, role, latest, busy, onAccept, onReject, onReq
   const a = quotationActions(role, q.status, { expired });
   const superseded = q.status === 'REVISED';
   return (
-    <View style={[st.qCard, superseded && { opacity: 0.72 }]} testID={`shopbiz-quotation-${q.quote_no}-v${q.version_no}`}>
+    <View style={[st.qCard, superseded && { opacity: 0.86 }]} testID={`shopbiz-quotation-${q.quote_no}-v${q.version_no}`}>
       <View style={st.qHead}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={st.qKicker}>QUOTATION</Text>
@@ -296,7 +296,7 @@ export const st = StyleSheet.create({
   pdfMeta: { fontFamily: Fonts.sans, fontSize: 10.5, color: T.mutedText },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, padding: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#DBF1DE' },
   iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: MINT },
-  composerInput: { flex: 1, maxHeight: 110, minHeight: 38, backgroundColor: '#FFF8E6', borderRadius: 19, paddingHorizontal: 14, paddingVertical: 9, fontFamily: Fonts.sans, fontSize: 13.5, color: T.deepGreen },
+  composerInput: { flex: 1, minWidth: 0, maxHeight: 110, minHeight: 38, backgroundColor: '#FFF8E6', borderRadius: 19, paddingHorizontal: 14, paddingVertical: 9, fontFamily: Fonts.sans, fontSize: 13.5, color: T.deepGreen },
   sendBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
   qCard: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1.5, borderColor: '#DBF1DE', padding: 14, gap: 8, alignSelf: 'stretch', marginVertical: 4 },
   qHead: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },

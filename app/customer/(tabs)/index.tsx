@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: 'rgba(7, 91, 37, 0.84)',
+    backgroundColor: 'rgba(7, 91, 37, 0.92)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

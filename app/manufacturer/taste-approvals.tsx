@@ -7,7 +7,6 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/common/Button';
 import { TopBar } from '@/components/common/TopBar';
@@ -18,10 +17,11 @@ import { manufacturerSupabaseRepository } from '@/data/repositories/manufacturer
 import { useAppStore } from '@/store/useAppStore';
 import { TasteAttributeSubmission } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 export default function AdminTasteApprovalsScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
+  const { goBack } = useScreenBack();
   const customerUser = useAppStore((state) => state.customerUser);
   const showToast = useAppStore((state) => state.showToast);
   const isAdmin = Boolean(customerUser?.isAdmin || customerUser?.role === 'admin');
@@ -78,7 +78,7 @@ export default function AdminTasteApprovalsScreen() {
           <Text style={styles.body}>
             {t('register.adminNotice')}
           </Text>
-          <Button title={t('actions.goBack')} onPress={() => router.back()} />
+          <Button title={t('actions.goBack')} onPress={goBack} />
         </View>
       </BurgundyCanvas>
     );

@@ -25,6 +25,7 @@ import {
   TasteRecommendationResults,
 } from '@/services/tasteMatcher';
 import { useAppStore } from '@/store/useAppStore';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 function RecommendationImage({ uri, productName }: { uri: string; productName: string }) {
   const [failed, setFailed] = useState(false);
@@ -105,13 +106,7 @@ export default function CustomerTasteResultsScreen() {
     void loadRecommendations();
   }, [loadRecommendations]);
 
-  const handleEditPreferences = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/customer/(tabs)/taste');
-    }
-  };
+  const { goBack: handleEditPreferences } = useScreenBack();
 
   const handleBuyNow = (recommendation: TasteRecommendation) => {
     if (!recommendation.isAvailable) return;

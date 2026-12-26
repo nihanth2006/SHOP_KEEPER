@@ -154,7 +154,7 @@ export default function ManufacturerBusinessChatInboxTab() {
 
   return (
     <View style={styles.root} testID="manufacturer-chat-screen">
-      <TopBar title="Business Chat" avatarText={avatarInitials} />
+      <TopBar title="Business Chat" showBack avatarText={avatarInitials} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Category switch: Supplier Conversations / Shop Owner Conversations */}
         <View style={styles.filterRow} testID="chat-category-switch">

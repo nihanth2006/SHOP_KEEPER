@@ -57,7 +57,7 @@ export default function SupplierOrdersScreen() {
   const tabs: { key: Tab; label: string }[] = (['NEW', 'CONFIRMED', 'PREPARING', 'COMPLETED'] as Tab[]).map((k) => ({ key: k, label: `${k[0]}${k.slice(1).toLowerCase()} (${bucketed[k].length})` }));
 
   return (
-    <OpsScreen title="Orders" showBack={false} refreshing={loading} onRefresh={load} bottomPad={116}>
+    <OpsScreen title="Orders" refreshing={loading} onRefresh={load} bottomPad={116}>
       <OpsChips options={tabs} value={tab} onChange={setTab} />
       {error ? <OpsError message={error} onRetry={load} /> : null}
       {realtimeStatus === 'CHANNEL_ERROR' || realtimeStatus === 'TIMED_OUT' ? (

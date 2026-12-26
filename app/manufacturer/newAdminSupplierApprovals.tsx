@@ -46,6 +46,7 @@ import {
 } from '@/data/repositories/newSupplierVerificationRepository';
 import { SUPPLIER_DOC_SLOTS, type DbVerificationStatus } from '@/services/newVerificationStatusRules';
 import { useAppStore } from '@/store/useAppStore';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 /**
  * Admin / Verification Admin review queue for Supplier (FPO / farmer) applications.
@@ -93,6 +94,7 @@ const docLabel = (type: string) => SUPPLIER_DOC_SLOTS.find((s) => s.type === typ
 
 export default function AdminSupplierApprovalsScreen() {
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const customerUser = useAppStore((s) => s.customerUser);
   const showToast = useAppStore((s) => s.showToast);
   const signOut = useAppStore((s) => s.signOut);
@@ -258,7 +260,7 @@ export default function AdminSupplierApprovalsScreen() {
             </View>
             <Text style={styles.lockTitle}>Supplier Approvals</Text>
             <Text style={styles.lockSub}>Only PicklePro Admin and Verification Admin accounts can review suppliers.</Text>
-            <Button title="Go back" onPress={() => router.back()} />
+            <Button title="Go back" onPress={goBack} />
           </View>
         </View>
       </BurgundyCanvas>

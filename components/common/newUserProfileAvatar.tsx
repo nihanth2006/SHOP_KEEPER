@@ -315,6 +315,8 @@ export function NewUserProfileAvatar({
             width: innerSize,
             height: innerSize,
             borderRadius: innerRadius,
+            // Same green as the gradient below, so the silhouette icon is themed as an icon on green.
+            backgroundColor: '#087B2E',
           },
         ]}
       >

@@ -872,7 +872,7 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.securityNote}>
-                <Ionicons name="shield-checkmark" size={14} color="#075B25" />
+                <Ionicons name="shield-checkmark" size={14} color="#FFFFFF" />
                 <Text
                   style={[
                     styles.securityNoteText,

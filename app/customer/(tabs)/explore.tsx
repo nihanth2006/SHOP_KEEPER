@@ -305,7 +305,7 @@ export default function CustomerExploreScreen() {
   return (
     <NewCustomerThemeCanvas variant="explore">
       {/* Brand Header: MA INTI PACHALLU + Notifications + Live Cart Count (Seamless Emerald Header) */}
-      <TopBar showCart />
+      <TopBar showBack showCart />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}

@@ -15,6 +15,8 @@ export default function ManufacturerHomeScreen() {
   const router = useRouter();
   useRootBackProtection('Manufacturer');
   const profile = useAppStore((s) => s.manufacturerProfile);
+  // The Super Admin's own dashboard is Admin Approvals, so for them this page is an inner page.
+  const isAdmin = useAppStore((s) => Boolean(s.customerUser?.isAdmin || s.customerUser?.role === 'admin'));
   const state = useAsyncData(fetchHomeOverview);
   const { data: h, loading, error, reload } = state;
 
@@ -38,7 +40,7 @@ export default function ManufacturerHomeScreen() {
   const rawText = rawEntries.length ? rawEntries.map(([u, q]) => `${Number(q).toLocaleString('en-IN')} ${u}`).join(' · ') : 'None';
 
   return (
-    <MfgPage title="Home" showBack={false} state={state} testID="manufacturer-home-screen">
+    <MfgPage title="Home" showBack={isAdmin} state={state} testID="manufacturer-home-screen">
       <NewJarShowcaseStrip caption="Your pickles, live" />
       <Hero kicker="MANUFACTURER HOME" title={org} sub="Live figures from your orders, stock, batches and procurement." />
 

@@ -29,7 +29,7 @@ export default function ShopMarketplaceScreen() {
       && (!t || [l.productName, l.manufacturerName, l.batchCode, l.manufacturerCity, l.category ?? ''].some((x) => x.toLowerCase().includes(t)));
   }), [list, q, cat, mfg]);
   return (
-    <MfgPage title="Marketplace" showBack={false} state={data} testID="shop-marketplace-screen">
+    <MfgPage title="Marketplace" state={data} testID="shop-marketplace-screen">
       <Hero kicker="SHOP OWNER" title="Manufacturer leftover stock" sub="Quality-approved finished pickles that manufacturers have published for shops. Quantities update live." />
       <SearchBox value={q} onChange={setQ} placeholder="Search pickle, manufacturer, batch or city" />
       {cats.length > 0 ? <Chips value={cat} onChange={setCat} options={[{ value: 'all', label: 'All categories' }, ...cats.map((c) => ({ value: c, label: c }))]} /> : null}

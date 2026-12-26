@@ -36,6 +36,15 @@ export function OnAccentProvider({ value, children }: { value: boolean; children
   return <OnAccentContext.Provider value={value}>{children}</OnAccentContext.Provider>;
 }
 
+/** True inside a disabled, filled control: its label and icons use the readable disabled colour. */
+const DisabledContext = createContext(false);
+export function useInsideDisabled(): boolean {
+  return useContext(DisabledContext);
+}
+export function DisabledProvider({ value, children }: { value: boolean; children: React.ReactNode }) {
+  return <DisabledContext.Provider value={value}>{children}</DisabledContext.Provider>;
+}
+
 /** True inside a parent Text: nested Text inherits its colour, so only a top-level Text gets the theme's default. */
 const InsideTextContext = createContext(false);
 export function useInsideText(): boolean {

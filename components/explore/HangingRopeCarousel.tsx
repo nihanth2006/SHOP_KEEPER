@@ -420,10 +420,10 @@ export function HangingRopeCarousel({
           <View pointerEvents="none" style={styles.orbitArcWrap}>
             <View style={styles.orbitArcCurve} />
             <View style={styles.orbitLeftArrow}>
-              <Ionicons name="chevron-back" size={14} color="rgba(255, 255, 255, 0.8)" />
+              <Ionicons name="chevron-back" size={16} color="#075B25" />
             </View>
             <View style={styles.orbitRightArrow}>
-              <Ionicons name="chevron-forward" size={14} color="rgba(255, 255, 255, 0.8)" />
+              <Ionicons name="chevron-forward" size={16} color="#075B25" />
             </View>
           </View>
         </View>
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderLeftWidth: 1.5,
     borderRightWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.38)',
+    borderColor: 'rgba(7, 91, 37, 0.32)',
     borderBottomLeftRadius: 106,
     borderBottomRightRadius: 106,
   },

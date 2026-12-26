@@ -93,17 +93,9 @@ export default function NewBatchDetailsScreen() {
       ]
     : [];
 
-  const handleSafeBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/manufacturer/newVerifiedBatches');
-    }
-  };
-
   return (
     <BurgundyCanvas style={styles.root}>
-      <TopBar title="Batch Details" showBack onBack={handleSafeBack} />
+      <TopBar title="Batch Details" showBack />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {loading && !dbBatch ? (
           <View style={styles.centerBox}>
@@ -128,7 +120,7 @@ export default function NewBatchDetailsScreen() {
               <FrostedBackdrop intensity={28} variant="elevated" highlightOpacity={0.26} />
               <View style={styles.rowBetween}>
                 <View style={styles.confirmedPill}>
-                  <Ionicons name="checkmark-circle" size={16} color="#F1FBEA" />
+                  <Ionicons name="checkmark-circle" size={16} color={Burgundy.mintText} />
                   <Text style={styles.confirmedText}>Batch Confirmed & Started</Text>
                 </View>
                 <StatusBadge label={statusLabel.replace(/_/g, ' ')} tone="green" />
@@ -262,7 +254,7 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   confirmedPill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  confirmedText: { fontFamily: Fonts.sansBold, fontSize: 12, color: '#F1FBEA' },
+  confirmedText: { fontFamily: Fonts.sansBold, fontSize: 12, color: Burgundy.mintText },
   batchCode: { fontFamily: Fonts.sansBold, fontSize: 14, color: Burgundy.goldLight, letterSpacing: 0.5 },
   productTitle: { fontFamily: Fonts.serif, fontSize: 22, color: Burgundy.cream },
   title: { fontFamily: Fonts.serif, fontSize: 19, color: Burgundy.cream },

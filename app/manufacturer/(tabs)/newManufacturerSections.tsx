@@ -49,7 +49,7 @@ export default function NewManufacturerSectionsScreen() {
 
   return (
     <View style={styles.root} testID="manufacturer-workflow-screen">
-      <TopBar avatarText={initials} />
+      <TopBar showBack avatarText={initials} />
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}

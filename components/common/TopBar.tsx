@@ -10,7 +10,7 @@ import {
 } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { createUniqueRealtimeTopic, supabase } from '@/lib/supabase';
-import NewFlowingGreenHeader from '@/components/brand/newFlowingGreenHeader';
+import ScreenHeader from './ScreenHeader';
 import NewBrandLogo from '@/components/brand/newBrandLogo';
 import { BrandMark } from './BrandMark';
 import { NewUserProfileAvatar } from './newUserProfileAvatar';
@@ -21,6 +21,7 @@ import { fetchNotificationInbox } from '@/services/newCustomerOrderService';
 
 interface TopBarProps {
   title?: string;
+  subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
   showCart?: boolean;
@@ -33,6 +34,7 @@ interface TopBarProps {
 
 export function TopBar({
   title,
+  subtitle,
   showBack = false,
   onBack,
   showCart = false,
@@ -119,14 +121,6 @@ export function TopBar({
   const unreadCount = Math.max(localUnreadCount, persistedUnreadIds.length);
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else if (router.canGoBack()) {
-      router.back();
-    }
-  };
-
   const _defaultAvatar =
     avatarText ?? (role === 'supplier' ? 'FP' : role === 'manufacturer' ? 'MF' : 'AR');
 
@@ -139,6 +133,8 @@ export function TopBar({
       router.push('/supplier/profile');
     } else if (role === 'manufacturer') {
       router.push('/manufacturer/profile');
+    } else if (role === 'shop_owner') {
+      router.push('/shop-owner/(tabs)/newShopMore');
     } else {
       setCustomerAccountModalOpen(true);
     }
@@ -210,30 +206,14 @@ export function TopBar({
 
   return (
     <>
-      <NewFlowingGreenHeader compact={showBack}>
-        <View style={styles.left}>
-          {showBack && (
-            <Pressable
-              onPress={handleBack}
-              style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-              accessibilityLabel="Go back"
-              testID="topbar-back-btn"
-            >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-            </Pressable>
-          )}
-          {(!showBack || !title) && <NewBrandLogo height={title ? 30 : 34} />}
-        </View>
-
-        <View style={[styles.center, showBack && Boolean(title) && styles.centerStart]}>
-          {title ? (
-            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-              {title}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.right}>
+      <ScreenHeader
+        title={title}
+        subtitle={subtitle}
+        showBack={showBack}
+        onBack={onBack}
+        home={<NewBrandLogo height={title ? 30 : 34} />}
+        right={
+          <>
           {rightAction}
           <Pressable
             onPress={() => router.push('/shared/notifications')}
@@ -295,8 +275,9 @@ export function TopBar({
               </Pressable>
             </>
           )}
-        </View>
-      </NewFlowingGreenHeader>
+          </>
+        }
+      />
 
       <Modal
         visible={menuOpen}
@@ -457,36 +438,6 @@ export function TopBar({
 }
 
 const styles = StyleSheet.create({
-  left: {
-    minWidth: 36,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexShrink: 0,
-  },
-  center: {
-    flex: 1,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerStart: {
-    alignItems: 'flex-start',
-  },
-  title: {
-    textAlign: 'center',
-    fontFamily: Fonts.sansBold,
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  right: {
-    minWidth: 68,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 3,
-    flexShrink: 0,
-  },
   iconBtn: {
     width: 38,
     height: 40,

@@ -14,7 +14,7 @@ export default function ShopMoreScreen() {
   const p = data.data?.profile ?? null;
   const go = (path: string, params?: Record<string, string>) => () => router.push((params ? { pathname: path, params } : path) as any);
   return (
-    <MfgPage title="More" showBack={false} state={data} testID="shop-more-screen">
+    <MfgPage title="More" state={data} testID="shop-more-screen">
       <Hero kicker="SHOP OWNER" title={p?.shopName ?? 'My shop'} sub={p ? `${p.ownerName} · Shop No. ${p.shopNumber} · ${p.shopOwnerCode}` : 'Complete your shop profile'} />
       <SectionTitle>Account</SectionTitle>
       <Card>

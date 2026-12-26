@@ -109,7 +109,7 @@ export default function ManufacturerMoreScreen() {
 
   return (
     <View style={styles.root} testID="manufacturer-more-screen">
-      <TopBar title="More" avatarText={avatarInitials} />
+      <TopBar title="More" showBack avatarText={avatarInitials} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Pressable
           onPress={() => router.push('/manufacturer/profile')}

@@ -171,7 +171,7 @@ export function NewNotebookPdfUpload({
             </View>
             <View style={styles.metricCell}>
               <Text style={styles.metricLabel}>Completed</Text>
-              <Text style={[styles.metricValue, { color: '#F1FBEA' }]}>
+              <Text style={[styles.metricValue, { color: Burgundy.mintText }]}>
                 {progress.completedPages}
               </Text>
             </View>
@@ -265,7 +265,7 @@ export function NewNotebookPdfUpload({
                 <Ionicons
                   name={failedPages.length > 0 ? 'warning-outline' : 'checkmark-circle'}
                   size={20}
-                  color={failedPages.length > 0 ? Burgundy.goldLight : '#BFE3B2'}
+                  color={failedPages.length > 0 ? Burgundy.goldLight : Burgundy.mintText}
                 />
                 <Text style={styles.completionTitle}>
                   {failedPages.length > 0

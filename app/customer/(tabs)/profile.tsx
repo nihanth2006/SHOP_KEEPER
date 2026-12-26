@@ -171,7 +171,7 @@ export default function CustomerProfileScreen() {
 
   return (
     <NewCustomerThemeCanvas variant="profile">
-      <TopBar title={t('customer.profile.title', 'Profile')} showCart />
+      <TopBar title={t('customer.profile.title', 'Profile')} showBack showCart />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View
           style={[styles.header, WebGlassStyle.elevated(24)]}

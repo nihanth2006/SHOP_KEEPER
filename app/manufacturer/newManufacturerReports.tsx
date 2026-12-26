@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     maxHeight: '85%',
-    backgroundColor: '#087B2E',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     ...Shadows.floating,
   },
   jsonBox: {
-    backgroundColor: '#087B2E',
+    backgroundColor: '#F1FBEA',
     borderRadius: Radii.md,
     padding: 12,
     maxHeight: 320,

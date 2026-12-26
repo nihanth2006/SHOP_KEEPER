@@ -251,7 +251,7 @@ export function NewSupplierPaymentRequestModal(props: NewSupplierPaymentRequestM
                       <Ionicons
                         name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                         size={20}
-                        color={isSelected ? '#087B2E' : '#D5EBCB'}
+                        color={isSelected ? '#087B2E' : '#4F6A57'}
                       />
                     </Pressable>
                   );

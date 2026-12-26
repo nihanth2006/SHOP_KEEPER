@@ -8,7 +8,6 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/common/Button';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -24,6 +23,7 @@ import {
   TasteAttributeSubmission,
 } from '@/types';
 import { translateStatus, useTranslation } from '@/lib/i18n';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 const SPICE_OPTIONS: ProductTasteAttributeValues['spiceLevel'][] = [
   'Mild',
@@ -36,7 +36,7 @@ const OIL_OPTIONS: ProductTasteAttributeValues['oilBase'][] = ['Sesame', 'Ground
 
 export default function ManufacturerTasteSubmissionsScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
+  const { goBack } = useScreenBack();
   const customerUser = useAppStore((state) => state.customerUser);
   const manufacturerProfile = useAppStore((state) => state.manufacturerProfile);
   const showToast = useAppStore((state) => state.showToast);
@@ -144,7 +144,7 @@ export default function ManufacturerTasteSubmissionsScreen() {
           <Text style={styles.body}>
             {t('manufacturer.more.tasteApprovalsSub')}
           </Text>
-          <Button title={t('actions.goBack')} onPress={() => router.back()} />
+          <Button title={t('actions.goBack')} onPress={goBack} />
         </View>
       </BurgundyCanvas>
     );

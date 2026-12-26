@@ -702,7 +702,7 @@ export default function NotebookDigitizationScreen() {
     <BurgundyCanvas style={styles.root}>
       <TopBar
         title={t('manufacturer.notebookOcr.title')}
-        showBack={!isInsideTabs}
+        showBack
         avatarText={avatarInitials}
       />
       <ScrollView

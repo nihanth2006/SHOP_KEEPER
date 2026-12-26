@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   roleChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.34)',
     borderRadius: Radii.pill,
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
     }),
   },
   segmentBtnPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
   segmentLabel: {
     fontFamily: Fonts.sansBold,
@@ -588,12 +588,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.34)',
   },
   refreshBtnPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.26)',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
   refreshBtnDisabled: {
     opacity: 0.72,

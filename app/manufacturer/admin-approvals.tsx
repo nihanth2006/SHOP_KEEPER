@@ -47,6 +47,7 @@ import {
 } from '@/types';
 import { translateCategory, translateStatus, useTranslation } from '@/lib/i18n';
 import { useRootBackProtection } from '@/services/newAuthSecurityGuard';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 const STATUS_FILTERS: (ManufacturerApplicationStatus | 'All')[] = [
   'All',
@@ -96,6 +97,7 @@ function formatDateTime(iso?: string): string {
 export default function AdminManufacturerApprovalsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const customerUser = useAppStore((s) => s.customerUser);
   const showToast = useAppStore((s) => s.showToast);
   const signOut = useAppStore((s) => s.signOut);
@@ -275,7 +277,7 @@ export default function AdminManufacturerApprovalsScreen() {
             <Text style={styles.lockSub}>
               {t('register.adminNotice')}
             </Text>
-            <Button title={t('actions.goBack')} onPress={() => router.back()} />
+            <Button title={t('actions.goBack')} onPress={goBack} />
           </View>
         </View>
       </BurgundyCanvas>

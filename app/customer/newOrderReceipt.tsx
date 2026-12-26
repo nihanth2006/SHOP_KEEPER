@@ -21,6 +21,7 @@ import { fetchReceipt, saveReceipt } from '@/services/newReceiptService';
 import { shouldPlayPrintAnimation } from '@/services/newReceiptPrintRules';
 import { downloadReceiptPdf, printReceipt } from '@/services/newReceiptActions';
 import type { ReceiptData } from '@/services/newReceiptRules';
+import NewHeaderBackButton from '@/components/navigation/newHeaderBackButton';
 
 /** Receipts whose print animation already ran in this session: opening one again shows the finished receipt. */
 const playedReceipts = new Set<string>();
@@ -193,16 +194,7 @@ export default function NewOrderReceiptScreen() {
         <View pointerEvents="none" style={[styles.glowInner, { top: insets.top + topGap - 40, left: width / 2 - 170 }]} />
 
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/customer/orders'))}
-            hitSlop={10}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-            testID="receipt-back-btn"
-          >
-            <Ionicons name="chevron-back" size={20} color="#E8F5E9" />
-          </Pressable>
+          <NewHeaderBackButton testID="receipt-back-btn" />
           {showReplay ? (
             <Pressable
               accessibilityRole="button"

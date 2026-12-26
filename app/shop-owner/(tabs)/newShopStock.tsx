@@ -38,7 +38,7 @@ export default function ShopStockScreen() {
     catch (e: any) { showToast(e?.message ?? 'Could not record that.', 'error'); } finally { setBusy(false); }
   };
   return (
-    <MfgPage title="My Shop Stock" showBack={false} state={data} testID="shop-stock-screen">
+    <MfgPage title="My Shop Stock" state={data} testID="shop-stock-screen">
       <Hero kicker="SHOP OWNER" title="Pickles in my shop" sub="Added when you confirm a delivery. Every batch stays traceable to its manufacturer." />
       <Grid><Stat icon="cube-outline" label="Available" value={fmtQty(availKg, 'kg')} sub={`${availPk} packets`} tone="good" /><Stat icon="layers-outline" label="Batch lines" value={stock.length} /></Grid>
       <Chips value={tab} onChange={setTab} options={[{ value: 'stock', label: 'Stock' }, { value: 'ledger', label: 'Stock ledger' }]} />

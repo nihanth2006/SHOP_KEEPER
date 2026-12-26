@@ -4,7 +4,6 @@ import {
   SPLASH_CHAPTERS,
   SPLASH_MAX_CAMERA_X,
   SPLASH_TOTAL_DURATION_MS,
-  STARTUP_SPLASH_ROUTE,
   TARGET_AUTH_ROUTE,
   computeCameraX,
   createSingleFireNavigator,
@@ -15,7 +14,6 @@ import {
   markStartupSplashPlayed,
   progressToElapsedMs,
   resetStartupSplashSessionForTests,
-  resolveRootStartupRoute,
   shouldFinishOnScrubRelease,
 } from './newSplashTimeline';
 
@@ -108,17 +106,14 @@ test('scrubber conversion, timestamp formatting, and release-at-end helpers work
 test('startup guard plays once on launch, prevents replay, and blocks duplicate navigation', () => {
   resetStartupSplashSessionForTests();
   assert.equal(hasStartupSplashPlayed(), false);
-  assert.equal(resolveRootStartupRoute({}), STARTUP_SPLASH_ROUTE);
-  assert.equal(resolveRootStartupRoute({ autostartSkip: true }), TARGET_AUTH_ROUTE);
 
   const navigatedRoutes: string[] = [];
   const nav = createSingleFireNavigator((route) => navigatedRoutes.push(route));
 
   assert.equal(nav.trigger(), true);
   assert.equal(nav.trigger(), false);
-  assert.deepEqual(navigatedRoutes, ['/auth/login']);
+  assert.deepEqual(navigatedRoutes, [TARGET_AUTH_ROUTE]);
   assert.equal(hasStartupSplashPlayed(), true);
-  assert.equal(resolveRootStartupRoute({}), TARGET_AUTH_ROUTE);
 
   resetStartupSplashSessionForTests();
   markStartupSplashPlayed();

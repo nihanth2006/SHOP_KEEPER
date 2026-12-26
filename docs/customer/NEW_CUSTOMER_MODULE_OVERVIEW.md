@@ -33,7 +33,7 @@ All customer screens live under `app/customer/**` (29 route files: 27 screens + 
 | # | Area | Main screens (CODE) | Backend objects (LIVE-DB / CODE) |
 |---|---|---|---|
 | 1 | **Registration** | `app/auth/register.tsx` (customer branch, `completeCustomer`) | Supabase Auth `signUp`; table `customer_profiles`; DB trigger `new_guard_customer_profiles`; role row in `platform_user_roles` |
-| 2 | **Login / session** | `app/auth/login.tsx`, `app/index.tsx`, `app/_layout.tsx`, `app/newBrandIntro.tsx`, `app/customer/newSplashAnimation.tsx` | Supabase Auth `signInWithPassword`; RPC `get_my_auth_context`; tables `platform_user_roles`, `manufacturer_profiles`, `supplier_profiles` |
+| 2 | **Login / session** | `app/auth/login.tsx`, `app/index.tsx`, `app/_layout.tsx`, `components/intro/GrandCurtainIntro.tsx`, `app/customer/newSplashAnimation.tsx` | Supabase Auth `signInWithPassword`; RPC `get_my_auth_context`; tables `platform_user_roles`, `manufacturer_profiles`, `supplier_profiles` |
 | 3 | **Password recovery** | `app/auth/login.tsx` (forgot modal), `app/reset-password.tsx` | `supabase.auth.resetPasswordForEmail`, `supabase.auth.updateUser` |
 | 4 | **Dashboard (Home)** | `app/customer/(tabs)/index.tsx` | `customer_products`, `product_images`, `categories`, `new_combo_offers` (display uses a hard-coded copy — see findings) |
 | 5 | **Discovery / Explore** | `app/customer/(tabs)/explore.tsx`, `app/customer/product/[id].tsx`, `components/explore/*` | `customer_products`, `product_images`, `categories`, `new_finished_batch_stock`, `new_customer_stock_notifications`; Edge Function `new-stock-availability` |

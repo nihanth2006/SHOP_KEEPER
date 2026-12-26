@@ -20,7 +20,7 @@ const ACCOUNTS: Record<string, BackAccount> = {
 };
 const ADMIN = acc('manufacturer', { isAdmin: true, manufacturerStatus: null });
 const stack = (...names: string[]): NavLevel => ({ type: 'stack', index: names.length - 1, routes: names.map((name) => ({ name })) });
-const ENTRY = /^\/(auth|onboarding|reset-password|newBrandIntro)|^\/$/;
+const ENTRY = /^\/(auth|onboarding|reset-password)|^\/$/;
 
 test('every listed screen and every listed parent is a real route', () => {
   const exists = (r: string) => routes.some((x) => x === normalizePath(r) || x.startsWith(`${normalizePath(r)}/[`));
@@ -90,7 +90,7 @@ test('a tab opened from another screen returns to that screen (Super Admin: Admi
 });
 
 test('signed in, Back never reveals login, registration, onboarding or the intro even if they are behind the screen', () => {
-  for (const entry of ['auth/login', 'auth/register', 'onboarding/index', 'onboarding/language', 'index', 'newBrandIntro', 'reset-password']) {
+  for (const entry of ['auth/login', 'auth/register', 'onboarding/index', 'onboarding/language', 'index', 'reset-password']) {
     const d = resolveBack({ pathname: '/shop-owner/newShopRequestDetails', account: ACCOUNTS['/shop-owner'], levels: [stack('newShopRequestDetails'), stack(entry, 'shop-owner')] });
     assert.deepEqual(d, { action: 'navigate', href: '/shop-owner/(tabs)/newShopMyRequests' }, entry);
   }

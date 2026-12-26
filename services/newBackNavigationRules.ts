@@ -150,7 +150,7 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
 ]);
 
 /** Screens that belong to signing in or first launch. A signed-in user must never land on them by pressing Back. */
-const ENTRY_ROUTE = /^(index$|newBrandIntro|onboarding|auth|reset-password|newSplashAnimation|newLocationPermission)/;
+const ENTRY_ROUTE = /^(index$|onboarding|auth|reset-password|newSplashAnimation|newLocationPermission)/;
 
 export function normalizePath(pathname: string): string {
   const p = (pathname || '/').split(/[?#]/)[0].replace(/\/\([^)]*\)/g, '').replace(/\/index$/, '').replace(/\/+$/, '');

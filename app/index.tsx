@@ -4,7 +4,7 @@ import { LeafLoadingIndicator } from '@/theme/newThemedLeafLoadingIndicator';
 import { Redirect } from 'expo-router';
 import { BrandPalette } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
-import { resolveRootStartupRoute } from '@/services/newSplashTimeline';
+import { TARGET_AUTH_ROUTE } from '@/services/newSplashTimeline';
 import { resolveAuthenticatedHomeRoute } from '@/services/newAuthSessionHelper';
 
 export default function EntryIndex() {
@@ -18,7 +18,6 @@ export default function EntryIndex() {
   const manufacturerProfile = useAppStore((s) => s.manufacturerProfile);
 
   const [checkedWebCallback, setCheckedWebCallback] = useState(Platform.OS !== 'web');
-  const [autostartSkip, setAutostartSkip] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') {
@@ -29,10 +28,6 @@ export default function EntryIndex() {
     const searchParams = new URLSearchParams(window.location.search);
     const hashRaw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
     const hashParams = new URLSearchParams(hashRaw);
-
-    if (searchParams.get('autostart') === '1') {
-      setAutostartSkip(true);
-    }
 
     const linkType = (hashParams.get('type') || searchParams.get('type') || '').toLowerCase();
     const hasCode = Boolean(searchParams.get('code'));
@@ -103,6 +98,5 @@ export default function EntryIndex() {
     return <Redirect href={restoredDashboard} />;
   }
 
-  const targetRoute = resolveRootStartupRoute({ autostartSkip });
-  return <Redirect href={targetRoute} />;
+  return <Redirect href={TARGET_AUTH_ROUTE} />;
 }

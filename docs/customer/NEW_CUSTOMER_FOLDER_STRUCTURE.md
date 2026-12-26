@@ -42,8 +42,8 @@ The repo has no `hooks/` or `contexts/` folder. Shared state is a single Zustand
 | File Path | Purpose | Connected Service | Connected Screen |
 |---|---|---|---|
 | `app/_layout.tsx` (221) | Root: i18n, Supabase `onAuthStateChange` (line 85), password-recovery redirect to `/reset-password` (line 93), toast | `lib/supabase.ts` | Everything |
-| `app/index.tsx` (108) | Entry redirect (restores last dashboard or intro) | `services/newAuthSessionHelper`, `services/newSplashTimeline` | → Intro / Login / Dashboard |
-| `app/newBrandIntro.tsx` (187) | Brand intro animation | `services/newBrandIntroTimeline` | → Onboarding / Login |
+| `app/index.tsx` (108) | Entry redirect (restores last dashboard or login) | `services/newAuthSessionHelper`, `services/newSplashTimeline` | → Login / Dashboard |
+| `components/intro/GrandCurtainIntro.tsx` | Launch curtain intro (overlay in `app/_layout.tsx`) | `services/newCurtainIntroRules` | none (never navigates) |
 | `app/onboarding/{splash,index,language,role-select}.tsx` | First-run flow and language | `lib/i18n`, `constants/i18n` | → Login |
 | `app/auth/login.tsx` (1577) | Email/password login, forgot password, invite setup | `data/repositories/customerSupabaseRepository.signInCustomer / resetPasswordForEmail`, `services/authRoleRouting` | → role dashboard |
 | `app/auth/register.tsx` (1817) | Registration; customer, supplier, manufacturer branches (only customer is in scope) | `customerSupabaseRepository.signUpCustomer` | → Customer tabs or Login |

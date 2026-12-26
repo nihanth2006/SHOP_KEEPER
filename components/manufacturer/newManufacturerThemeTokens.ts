@@ -1,0 +1,16 @@
+export const ManufacturerDesignTokens = {
+  forestGreen: '#087B2E',
+  deepGreen: '#173B22',
+  forestDarkAccent: '#087B2E',
+  ivoryBg: '#F1FBEA',
+  warmCreamBg: '#F1FBEA',
+  cardCreamSurface: '#F1FBEA',
+  cardWhiteSurface: '#FFFFFF',
+  gold: '#087B2E',
+  goldBright: '#E8F7DE',
+  goldSoftBg: 'rgba(8, 123, 46, 0.14)',
+  goldBorderSubtle: 'rgba(8, 123, 46, 0.55)',
+  darkGreenText: '#173B22',
+  bodyText: '#173B22',
+  mutedText: '#4F6A57',
+} as const;

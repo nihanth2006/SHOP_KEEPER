@@ -1,0 +1,82 @@
+{
+  "expo": {
+    "name": "PicklePro Intelligence",
+    "slug": "picklepro-intelligence",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "picklepro",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.picklepro.intelligence",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "PicklePro uses the camera to capture handwritten sales registers, product batch photos, and verification documents.",
+        "NSPhotoLibraryUsageDescription": "PicklePro accesses your photo library to upload profile photos, chat attachments, return proof photos, and business verification documents.",
+        "NSPhotoLibraryAddUsageDescription": "PicklePro saves invoices and exported reports to your photo library when requested.",
+        "LSApplicationQueriesSchemes": [
+          "tez",
+          "phonepe",
+          "paytmmp"
+        ],
+        "NSLocationWhenInUseUsageDescription": "PicklePro uses your location only while the app is open, to show your delivery area and help you choose where your pickles are delivered. It is never tracked in the background."
+      }
+    },
+    "android": {
+      "package": "com.picklepro.intelligence",
+      "versionCode": 1,
+      "permissions": [
+        "INTERNET",
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#075B25"
+      },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [
+            {
+              "scheme": "picklepro"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/new_ma_inti_pachallu_logo.png",
+          "backgroundColor": "#FFFFFF",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PicklePro uses your location only while the app is open, to show your delivery area and help you choose where your pickles are delivered. It is never tracked in the background.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

@@ -76,9 +76,6 @@
     "unavailableTitle": "Recommendations unavailable",
     "editPreferences": "Edit my preferences",
     "madeForTaste": "Made for your taste",
-    "intro": "Ranked by heat, tanginess, oil, hero ingredient, and garlic preference. Your jar size is used separately to select available packs and prices.",
-    "noPerfectMatch": "No perfect taste-profile match yet. These are your closest alternatives.",
-    "sizeUnavailable": "Your preferred jar size is unavailable. Showing the closest available pack sizes.",
     "suggestedDisclaimer": "Some profiles use initial suggested classifications, not manufacturer-verified recipes. Taste and ingredient information may change after approval.",
     "whyMatches": "Why it matches",
     "availableAs": "Available as {{size}}",
@@ -130,15 +127,6 @@
         "options": {
           "With garlic": { "label": "With garlic", "desc": "Rich, aromatic tadka" },
           "No garlic / Jain": { "label": "No garlic / Jain", "desc": "Pure spice & hing finish" }
-        }
-      },
-      "jarSize": {
-        "title": "Usual household jar size?",
-        "subtitle": "Helps us highlight your best value pack.",
-        "options": {
-          "250 g": { "label": "250 g", "desc": "Trial & single-person jar" },
-          "500 g": { "label": "500 g", "desc": "Family favourite" },
-          "1 kg": { "label": "1 kg", "desc": "Pantry stock-up pack" }
         }
       }
     }

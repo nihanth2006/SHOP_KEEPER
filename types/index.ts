@@ -209,7 +209,6 @@ export interface TasteProfile {
   oilBase: 'Sesame oil' | 'Groundnut oil' | 'Mustard oil';
   favouriteBase: TasteIngredient[];
   garlicPreference: 'With garlic' | 'No garlic / Jain';
-  jarSize: '250 g' | '500 g' | '1 kg';
 }
 
 export interface SupplierIngredient {

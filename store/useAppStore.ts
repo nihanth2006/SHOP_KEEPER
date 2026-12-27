@@ -1139,7 +1139,8 @@ export const useAppStore = create<AppState>()(
           stockAlertProductIds: state.stockAlertProductIds.filter((id) => id !== productId),
         })),
 
-      saveTasteProfile: async (tasteProfile) => {
+      saveTasteProfile: async (draft) => {
+        const tasteProfile = parseTasteProfile(draft) ?? draft;
         const result = await customerSupabaseRepository.saveTasteProfile(tasteProfile);
         if (!result.ok) return result;
         set({

@@ -103,18 +103,6 @@ export default function CustomerTasteMatcherScreen() {
         { value: 'No garlic / Jain' as const, label: t('customer.taste.questions.garlicPreference.options.No garlic / Jain.label', 'No garlic / Jain'), desc: t('customer.taste.questions.garlicPreference.options.No garlic / Jain.desc', 'Pure spice & hing finish') },
       ],
     },
-    {
-      key: 'jarSize' as const,
-      emoji: '📦',
-      bannerImage: '/assets/aistudio/Which_Jar_Size_Should_You_Choose__fe4cf985.png',
-      title: t('customer.taste.questions.jarSize.title', 'Usual household jar size?'),
-      subtitle: t('customer.taste.questions.jarSize.subtitle', 'Helps us highlight your best value pack.'),
-      options: [
-        { value: '250 g' as const, label: t('customer.taste.questions.jarSize.options.250 g.label', '250 g'), desc: t('customer.taste.questions.jarSize.options.250 g.desc', 'Trial & single-person jar') },
-        { value: '500 g' as const, label: t('customer.taste.questions.jarSize.options.500 g.label', '500 g'), desc: t('customer.taste.questions.jarSize.options.500 g.desc', 'Family favourite') },
-        { value: '1 kg' as const, label: t('customer.taste.questions.jarSize.options.1 kg.label', '1 kg'), desc: t('customer.taste.questions.jarSize.options.1 kg.desc', 'Pantry stock-up pack') },
-      ],
-    },
   ];
 
   const q = QUESTIONS[step] || QUESTIONS[0];

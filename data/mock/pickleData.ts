@@ -133,7 +133,6 @@ export const INITIAL_TASTE_PROFILE: TasteProfile = {
   oilBase: 'Sesame oil',
   favouriteBase: ['Mango'],
   garlicPreference: 'With garlic',
-  jarSize: '500 g',
 };
 
 export const INITIAL_SUPPLIER_INGREDIENTS: SupplierIngredient[] = [

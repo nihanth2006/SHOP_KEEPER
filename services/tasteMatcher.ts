@@ -6,36 +6,48 @@ import type {
   TasteProfile,
   TasteIngredient,
 } from '@/types';
+import { pickPurchasableSize } from '@/services/newSizeStockRules';
 
-const HEAT_RANK: Record<TasteProfile['heatLevel'], number> = {
-  Mild: 0,
-  Medium: 1,
-  Spicy: 2,
-  'Extra spicy': 3,
-};
+const HEAT_RANK: Record<TasteProfile['heatLevel'], number> = { Mild: 0, Medium: 1, Spicy: 2, 'Extra spicy': 3 };
+const TANG_RANK: Record<ProductTasteAttributeValues['tanginess'], number> = { Mild: 0, Balanced: 1, Sharp: 2 };
 
-const TANG_RANK: Record<ProductTasteAttributeValues['tanginess'], number> = {
-  Mild: 0,
-  Balanced: 1,
-  Sharp: 2,
-};
+/** Share of the 100-point score carried by each preference. A preference the product has no data for earns 0. */
+export const TASTE_WEIGHTS = { heat: 20, tanginess: 20, oil: 20, ingredients: 25, garlic: 15 } as const;
 
-const TASTE_WEIGHTS = {
-  spice: 25,
-  tanginess: 20,
-  oil: 15,
-  ingredients: 25,
-  garlic: 15,
-} as const;
+/** Scores at or above these get the gold highlight. */
+export const TASTE_HIGHLIGHT_THRESHOLDS = { strong: 85, good: 70 } as const;
+
+export type TasteMatchTier = 'strong' | 'good' | 'normal';
+
+export function getTasteMatchTier(score: number): TasteMatchTier {
+  if (score >= TASTE_HIGHLIGHT_THRESHOLDS.strong) return 'strong';
+  return score >= TASTE_HIGHLIGHT_THRESHOLDS.good ? 'good' : 'normal';
+}
+
+export interface ResolvedTasteAttributes {
+  spiceLevel?: ProductTasteAttributeValues['spiceLevel'];
+  tanginess?: ProductTasteAttributeValues['tanginess'];
+  oilBase?: ProductTasteAttributeValues['oilBase'];
+  heroIngredients: TasteIngredient[];
+  /** false = the ingredients name no hero at all; true = they are blank, so nothing is known. */
+  heroUnknown: boolean;
+  containsGarlic?: boolean;
+  nonVegetarian: boolean;
+  verified: boolean;
+}
 
 export interface TasteRecommendation {
   product: CustomerProduct;
   matchPercentage: number;
-  reasons: string[];
+  tier: TasteMatchTier;
+  /** Preferences this product satisfies. */
+  matched: string[];
+  /** Where it differs from the preferences, or where information is missing. */
+  differences: string[];
+  attributes: ResolvedTasteAttributes;
   selectedSize: ProductSizeOption;
-  preferredSizeAvailable: boolean;
+  sizes: ProductSizeOption[];
   isAvailable: boolean;
-  usesDerivedAttributes: boolean;
 }
 
 export interface TasteExcludedReasons {
@@ -46,157 +58,46 @@ export interface TasteExcludedReasons {
 
 export interface TasteRecommendationResults {
   recommendations: TasteRecommendation[];
-  preferredSizeAvailable: boolean;
-  hasPerfectTasteMatch: boolean;
-  isCloseMatchFallback: boolean;
   consideredCount: number;
   eligibleCount: number;
   excludedCount: number;
   outOfStockCount: number;
-  derivedProfileCount: number;
   excludedReasons: TasteExcludedReasons;
 }
 
-const ALLOWED_INGREDIENTS: TasteIngredient[] = [
-  'Mango',
-  'Gongura',
-  'Lemon',
-  'Amla',
-  'Chilli',
-  'Tomato',
-];
-
-const ALLOWED_HEAT_LEVELS: TasteProfile['heatLevel'][] = [
-  'Mild',
-  'Medium',
-  'Spicy',
-  'Extra spicy',
-];
-
-const ALLOWED_TANGINESS_OPTIONS: TasteProfile['tanginess'][] = [
-  'Mildly tangy',
-  'Balanced',
-  'Sharp & sour',
-];
-
-const ALLOWED_OIL_OPTIONS: TasteProfile['oilBase'][] = [
-  'Sesame oil',
-  'Groundnut oil',
-  'Mustard oil',
-];
-
-const ALLOWED_GARLIC_OPTIONS: TasteProfile['garlicPreference'][] = [
-  'With garlic',
-  'No garlic / Jain',
-];
-
-const ALLOWED_JAR_SIZES: TasteProfile['jarSize'][] = ['250 g', '500 g', '1 kg'];
+const ALLOWED_INGREDIENTS: TasteIngredient[] = ['Mango', 'Gongura', 'Lemon', 'Amla', 'Chilli', 'Tomato'];
+const ALLOWED_HEAT_LEVELS: TasteProfile['heatLevel'][] = ['Mild', 'Medium', 'Spicy', 'Extra spicy'];
+const ALLOWED_TANGINESS_OPTIONS: TasteProfile['tanginess'][] = ['Mildly tangy', 'Balanced', 'Sharp & sour'];
+const ALLOWED_OIL_OPTIONS: TasteProfile['oilBase'][] = ['Sesame oil', 'Groundnut oil', 'Mustard oil'];
+const ALLOWED_GARLIC_OPTIONS: TasteProfile['garlicPreference'][] = ['With garlic', 'No garlic / Jain'];
 
 export function validateTasteProfile(
   profile: Partial<TasteProfile> | null | undefined
 ): { ok: boolean; missing: string[] } {
+  if (!profile) return { ok: false, missing: ['heatLevel', 'tanginess', 'oilBase', 'favouriteBase', 'garlicPreference'] };
   const missing: string[] = [];
-  if (!profile) {
-    return {
-      ok: false,
-      missing: ['heatLevel', 'tanginess', 'oilBase', 'favouriteBase', 'garlicPreference', 'jarSize'],
-    };
-  }
-  if (!ALLOWED_HEAT_LEVELS.includes(profile.heatLevel as TasteProfile['heatLevel'])) {
-    missing.push('heatLevel');
-  }
-  if (!ALLOWED_TANGINESS_OPTIONS.includes(profile.tanginess as TasteProfile['tanginess'])) {
-    missing.push('tanginess');
-  }
-  if (!ALLOWED_OIL_OPTIONS.includes(profile.oilBase as TasteProfile['oilBase'])) {
-    missing.push('oilBase');
-  }
+  if (!ALLOWED_HEAT_LEVELS.includes(profile.heatLevel as TasteProfile['heatLevel'])) missing.push('heatLevel');
+  if (!ALLOWED_TANGINESS_OPTIONS.includes(profile.tanginess as TasteProfile['tanginess'])) missing.push('tanginess');
+  if (!ALLOWED_OIL_OPTIONS.includes(profile.oilBase as TasteProfile['oilBase'])) missing.push('oilBase');
   const bases = Array.isArray(profile.favouriteBase) ? profile.favouriteBase : [];
-  if (
-    bases.length === 0 ||
-    !bases.every((base) => ALLOWED_INGREDIENTS.includes(base as TasteIngredient))
-  ) {
-    missing.push('favouriteBase');
-  }
+  if (bases.length === 0 || !bases.every((base) => ALLOWED_INGREDIENTS.includes(base))) missing.push('favouriteBase');
   if (!ALLOWED_GARLIC_OPTIONS.includes(profile.garlicPreference as TasteProfile['garlicPreference'])) {
     missing.push('garlicPreference');
-  }
-  if (!ALLOWED_JAR_SIZES.includes(profile.jarSize as TasteProfile['jarSize'])) {
-    missing.push('jarSize');
   }
   return { ok: missing.length === 0, missing };
 }
 
-function canonicalIngredient(value: string): string {
-  const normalized = value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-  if (['chilli', 'chili', 'green chilli', 'red chilli'].includes(normalized)) return 'chilli';
-  if (['amla', 'gooseberry'].includes(normalized)) return 'amla';
-  if (['lemon', 'lime', 'citron'].includes(normalized)) return 'citrus';
-  if (normalized === 'ripe mango') return 'mango';
-  return normalized;
-}
-
-function profileIngredients(profile: TasteProfile): string[] {
-  return [...new Set(profile.favouriteBase.map(canonicalIngredient))];
-}
-
-function attributeIngredients(attributes: Partial<ProductTasteAttributeValues>): string[] {
-  const heroes = Array.isArray(attributes.heroIngredients) ? attributes.heroIngredients : [];
-  return [...new Set(heroes.map(canonicalIngredient).filter(Boolean))];
-}
-
-function sizeInGrams(label: string): number | undefined {
-  const normalized = label.toLowerCase().replace(/\s/g, '');
-  if (normalized === '1kg' || normalized === '1000g') return 1000;
-  const grams = normalized.match(/^(\d+(?:\.\d+)?)(g|kg)$/);
-  if (!grams) return undefined;
-  return Number(grams[1]) * (grams[2] === 'kg' ? 1000 : 1);
-}
-
 function productSizes(product: CustomerProduct): ProductSizeOption[] {
-  if (Array.isArray(product.sizes) && product.sizes.length > 0) {
-    const validSizes = product.sizes.filter(
-      (size) =>
-        size &&
-        typeof size.label === 'string' &&
-        size.label.trim().length > 0 &&
-        typeof size.price === 'number' &&
-        Number.isFinite(size.price) &&
-        size.price > 0
-    );
-    if (validSizes.length > 0) return validSizes;
-  }
-  if (typeof product.price === 'number' && Number.isFinite(product.price) && product.price > 0) {
-    const label = product.weightLabel?.trim() || '500 g';
-    const grams = sizeInGrams(label) ?? 500;
-    return [{ label, grams, price: product.price }];
+  const valid = (Array.isArray(product.sizes) ? product.sizes : []).filter(
+    (size) => size && typeof size.label === 'string' && size.label.trim() && Number.isFinite(size.price) && size.price > 0
+  );
+  if (valid.length > 0) return valid;
+  const label = product.weightLabel?.trim();
+  if (label && Number.isFinite(product.price) && product.price > 0) {
+    const m = /^([\d.]+)\s*(g|kg)$/i.exec(label);
+    return [{ label, grams: m ? Number(m[1]) * (m[2].toLowerCase() === 'kg' ? 1000 : 1) : 0, price: product.price }];
   }
   return [];
-}
-
-function matchingSize(
-  sizes: ProductSizeOption[],
-  preferredLabel: TasteProfile['jarSize']
-): ProductSizeOption | undefined {
-  const preferredGrams = sizeInGrams(preferredLabel);
-  return sizes.find(
-    (size) =>
-      size.label.trim().toLowerCase() === preferredLabel.toLowerCase() ||
-      (preferredGrams !== undefined && size.grams === preferredGrams)
-  );
-}
-
-function closestSize(
-  sizes: ProductSizeOption[],
-  preferredLabel: TasteProfile['jarSize']
-): ProductSizeOption | undefined {
-  if (sizes.length === 0) return undefined;
-  const preferredGrams = sizeInGrams(preferredLabel);
-  if (preferredGrams === undefined) return sizes[0];
-  return [...sizes].sort(
-    (first, second) =>
-      Math.abs(first.grams - preferredGrams) - Math.abs(second.grams - preferredGrams)
-  )[0];
 }
 
 export function isProductTasteAttributes(value: unknown): value is ProductTasteAttributes {
@@ -256,7 +157,6 @@ export function parseTasteProfile(value: unknown): TasteProfile | undefined {
     oilBase: profile.oilBase as TasteProfile['oilBase'],
     favouriteBase: favouriteBases as TasteProfile['favouriteBase'],
     garlicPreference: profile.garlicPreference as TasteProfile['garlicPreference'],
-    jarSize: profile.jarSize as TasteProfile['jarSize'],
   };
   if (!validateTasteProfile(candidate).ok) {
     return undefined;
@@ -273,205 +173,115 @@ function mapCatalogTangyLevel(
   return undefined;
 }
 
-function extractOilBaseFromText(text: string): ProductTasteAttributeValues['oilBase'] | undefined {
-  const lower = text.toLowerCase();
-  if (/\bsesame\b|\bgingelly\b|\btil oil\b/.test(lower)) return 'Sesame';
-  if (/\bgroundnut\b|\bpeanut\b/.test(lower)) return 'Groundnut';
-  if (/\bmustard oil\b/.test(lower)) return 'Mustard';
+/** Only an oil the ingredient list names counts. "Oil" alone, or a seed paste, is not enough. */
+function oilFromIngredients(ingredients: string): ProductTasteAttributeValues['oilBase'] | undefined {
+  if (/\b(sesame|gingelly|til) oil\b/i.test(ingredients)) return 'Sesame';
+  if (/\b(groundnut|peanut) oil\b/i.test(ingredients)) return 'Groundnut';
+  if (/\bmustard oil\b/i.test(ingredients)) return 'Mustard';
   return undefined;
 }
 
-function extractHeroIngredientsFromProduct(product: CustomerProduct): string[] {
-  const haystack = `${product.name ?? ''} ${product.category ?? ''}`.toLowerCase();
-  const found: string[] = [];
-  if (/\bmango\b|\bavakaya\b|\bmagaya\b/.test(haystack)) found.push('Mango');
-  if (/\bgongura\b|\bsorrel\b/.test(haystack)) found.push('Gongura');
-  if (/\blemon\b|\blime\b|\bcitron\b|\bnimbu\b/.test(haystack)) found.push('Lemon');
-  if (/\bamla\b|\bgooseberry\b|\busirikaya\b/.test(haystack)) found.push('Amla');
-  if (/\bchilli\b|\bchili\b|\bmirchi\b|\bmirapakaya\b|\bkaram\b/.test(haystack)) found.push('Chilli');
-  if (/\btomato\b/.test(haystack)) found.push('Tomato');
-  if (found.length === 0 && product.category?.trim()) {
-    found.push(product.category.trim());
-  }
-  return [...new Set(found)];
+const HERO_PATTERNS: Array<[TasteIngredient, RegExp]> = [
+  ['Mango', /\bmango(es)?\b/i],
+  ['Gongura', /\bgongura\b/i],
+  ['Lemon', /\b(lemons?|limes?|citrons?)\b/i],
+  ['Amla', /\b(amla|gooseberry)\b/i],
+  ['Chilli', /\bchill?i(es|s)?\b(?!\s+(powder|paste|flakes))/i],
+  ['Tomato', /\btomato(es)?\b/i],
+];
+
+/**
+ * The main ingredients: the first one listed and every one with a stated percentage. Spices, chilli powder or a squeeze of
+ * lemon juice further down the list do not make a pickle a "chilli" or "lemon" pickle.
+ */
+export function heroIngredientsFrom(ingredients: string): TasteIngredient[] {
+  const items = ingredients.split(/,(?![^()]*\))/).map((item) => item.trim()).filter(Boolean);
+  const main = items.filter((item, index) => index === 0 || /\d+\s*%/.test(item)).join(' | ');
+  return HERO_PATTERNS.filter(([, pattern]) => pattern.test(main)).map(([hero]) => hero);
+}
+
+function garlicFrom(name: string, ingredients: string): boolean | undefined {
+  if (/\b(garlic|vellulli)\b/i.test(`${name} ${ingredients}`)) return true;
+  // Blank, or an unnamed blend ("Spices", "Masala"), cannot prove there is no garlic.
+  if (!ingredients.trim() || /\b(spices|masala)\b/i.test(ingredients)) return undefined;
+  return false;
 }
 
 /**
- * Derive only the attributes directly supported by existing product catalogue fields
- * when structured taste_attributes are missing or partially populated.
- * Never fabricates unknown oil or garlic values.
+ * The attributes scoring uses. Manufacturer-verified taste_attributes win. Otherwise heat and tanginess come from the
+ * catalogue labels, and oil, hero ingredients and garlic from the ingredient list; earlier "suggested" guesses are ignored.
  */
-function resolvePartialAttributes(product: CustomerProduct): {
-  attributes: Partial<ProductTasteAttributeValues>;
-  derived: boolean;
-} {
-  if (isProductTasteAttributes(product.tasteAttributes)) {
-    return { attributes: product.tasteAttributes, derived: false };
+export function resolveTasteAttributes(product: CustomerProduct): ResolvedTasteAttributes {
+  const ingredients = (product.ingredients ?? '').trim();
+  const nonVegetarian = product.category === 'Non-Veg';
+  const saved = product.tasteAttributes;
+  if (saved?.verificationStatus === 'verified' && isProductTasteAttributes(saved)) {
+    return {
+      spiceLevel: saved.spiceLevel,
+      tanginess: saved.tanginess,
+      oilBase: saved.oilBase,
+      heroIngredients: ALLOWED_INGREDIENTS.filter((hero) => saved.heroIngredients.includes(hero)),
+      heroUnknown: false,
+      containsGarlic: saved.containsGarlic,
+      nonVegetarian,
+      verified: true,
+    };
   }
-
-  const raw =
-    product.tasteAttributes && typeof product.tasteAttributes === 'object'
-      ? (product.tasteAttributes as Partial<ProductTasteAttributeValues>)
-      : {};
-  const ingredientsText = (product.ingredients ?? '').trim();
-
-  const spiceLevel = ALLOWED_HEAT_LEVELS.includes(raw.spiceLevel as TasteProfile['heatLevel'])
-    ? raw.spiceLevel
-    : ALLOWED_HEAT_LEVELS.includes(product.spiceLevel)
-      ? product.spiceLevel
-      : undefined;
-
-  const tanginess =
-    raw.tanginess && ['Mild', 'Balanced', 'Sharp'].includes(raw.tanginess)
-      ? raw.tanginess
-      : mapCatalogTangyLevel(product.tangyLevel);
-
-  const oilBase =
-    raw.oilBase && ['Sesame', 'Groundnut', 'Mustard'].includes(raw.oilBase)
-      ? raw.oilBase
-      : extractOilBaseFromText(`${ingredientsText} ${product.description ?? ''}`);
-
-  const rawHeroes = Array.isArray(raw.heroIngredients)
-    ? raw.heroIngredients.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    : [];
-  const heroIngredients =
-    rawHeroes.length > 0 ? rawHeroes : extractHeroIngredientsFromProduct(product);
-
-  let containsGarlic: boolean | undefined;
-  if (typeof raw.containsGarlic === 'boolean') {
-    containsGarlic = raw.containsGarlic;
-  } else if (ingredientsText.length > 0) {
-    containsGarlic = /\bgarlic\b|\bvellulli\b/i.test(`${product.name ?? ''} ${ingredientsText}`);
-  } else if (/\bgarlic\b|\bvellulli\b/i.test(product.name ?? '')) {
-    containsGarlic = true;
-  }
-
   return {
-    attributes: {
-      spiceLevel,
-      tanginess,
-      oilBase,
-      heroIngredients: heroIngredients.length > 0 ? heroIngredients : undefined,
-      containsGarlic,
-    },
-    derived: true,
+    spiceLevel: ALLOWED_HEAT_LEVELS.includes(product.spiceLevel) ? product.spiceLevel : undefined,
+    tanginess: mapCatalogTangyLevel(product.tangyLevel),
+    oilBase: oilFromIngredients(ingredients),
+    heroIngredients: heroIngredientsFrom(ingredients),
+    heroUnknown: !ingredients,
+    containsGarlic: garlicFrom(product.name ?? '', ingredients),
+    nonVegetarian,
+    verified: false,
   };
 }
 
-function getScore(
-  preference: TasteProfile,
-  attributes: Partial<ProductTasteAttributeValues>,
-  derived: boolean
-): { points: number; reasons: string[]; allAttributesMatched: boolean } {
-  let weightedPoints = 0;
-  let availableWeight = 0;
-  let matchedAttributes = 0;
-  let totalChecked = 0;
-  const reasons: string[] = [];
+/** 0-100. Heat and tanginess lose points by distance; oil and garlic are yes/no; any one chosen hero counts in full. */
+export function scoreTaste(preference: TasteProfile, attributes: ResolvedTasteAttributes) {
+  let points = 0;
+  const matched: string[] = [];
+  const differences: string[] = [];
 
   if (attributes.spiceLevel) {
-    const spiceMatch =
-      1 -
-      Math.abs(HEAT_RANK[preference.heatLevel] - HEAT_RANK[attributes.spiceLevel]) /
-        (Object.keys(HEAT_RANK).length - 1);
-    weightedPoints += spiceMatch * TASTE_WEIGHTS.spice;
-    availableWeight += TASTE_WEIGHTS.spice;
-    totalChecked += 1;
-    if (spiceMatch === 1) matchedAttributes += 1;
-    reasons.push(
-      spiceMatch === 1
-        ? 'Your preferred heat level'
-        : spiceMatch > 0
-          ? 'A similar heat level'
-          : `A ${attributes.spiceLevel.toLowerCase()} heat level`
-    );
-  }
+    const gap = Math.abs(HEAT_RANK[preference.heatLevel] - HEAT_RANK[attributes.spiceLevel]);
+    points += (1 - gap / 3) * TASTE_WEIGHTS.heat;
+    if (gap === 0) matched.push(`${attributes.spiceLevel} heat`);
+    else differences.push(`${attributes.spiceLevel} heat`);
+  } else differences.push('Heat level not listed');
 
   if (attributes.tanginess) {
-    const preferredTanginess =
-      preference.tanginess === 'Mildly tangy'
-        ? 'Mild'
-        : preference.tanginess === 'Sharp & sour'
-          ? 'Sharp'
-          : 'Balanced';
-    const tanginessMatch =
-      1 -
-      Math.abs(TANG_RANK[preferredTanginess] - TANG_RANK[attributes.tanginess]) /
-        (Object.keys(TANG_RANK).length - 1);
-    weightedPoints += tanginessMatch * TASTE_WEIGHTS.tanginess;
-    availableWeight += TASTE_WEIGHTS.tanginess;
-    totalChecked += 1;
-    if (tanginessMatch === 1) matchedAttributes += 1;
-    reasons.push(
-      tanginessMatch === 1
-        ? 'Your preferred tanginess'
-        : tanginessMatch > 0
-          ? 'A similar tanginess'
-          : `${attributes.tanginess.toLowerCase()} tanginess`
-    );
-  }
+    const wanted = preference.tanginess === 'Mildly tangy' ? 'Mild' : preference.tanginess === 'Sharp & sour' ? 'Sharp' : 'Balanced';
+    const gap = Math.abs(TANG_RANK[wanted] - TANG_RANK[attributes.tanginess]);
+    points += (1 - gap / 2) * TASTE_WEIGHTS.tanginess;
+    const words = { Mild: 'Mildly tangy', Balanced: 'Balanced tang', Sharp: 'Sharp & sour' }[attributes.tanginess];
+    if (gap === 0) matched.push(words);
+    else differences.push(words);
+  } else differences.push('Tanginess not listed');
 
   if (attributes.oilBase) {
-    const preferredOil = preference.oilBase.replace(' oil', '');
-    const oilMatch = preferredOil === attributes.oilBase ? 1 : 0;
-    weightedPoints += oilMatch * TASTE_WEIGHTS.oil;
-    availableWeight += TASTE_WEIGHTS.oil;
-    totalChecked += 1;
-    if (oilMatch === 1) matchedAttributes += 1;
-    reasons.push(
-      oilMatch === 1 ? `${attributes.oilBase} oil` : `${attributes.oilBase} oil instead`
-    );
-  }
+    if (preference.oilBase === `${attributes.oilBase} oil`) {
+      points += TASTE_WEIGHTS.oil;
+      matched.push(`${attributes.oilBase} oil`);
+    } else differences.push(`${attributes.oilBase} oil`);
+  } else differences.push('Oil not listed');
 
-  if (attributes.heroIngredients && attributes.heroIngredients.length > 0) {
-    const preferredIngredients = profileIngredients(preference);
-    const availableIngredients = attributeIngredients(attributes);
-    const ingredientMatches = preferredIngredients.filter((ingredient) =>
-      availableIngredients.includes(ingredient)
-    ).length;
-    const ingredientMatch =
-      preferredIngredients.length === 0 ? 0 : ingredientMatches / preferredIngredients.length;
-    weightedPoints += ingredientMatch * TASTE_WEIGHTS.ingredients;
-    availableWeight += TASTE_WEIGHTS.ingredients;
-    totalChecked += 1;
-    if (ingredientMatch === 1) matchedAttributes += 1;
-    reasons.push(
-      ingredientMatch > 0
-        ? `${attributes.heroIngredients.join(', ')} ingredient match`
-        : `${attributes.heroIngredients.join(', ')} as a different ingredient`
-    );
-  }
+  const heroes = preference.favouriteBase.filter((hero) => attributes.heroIngredients.includes(hero));
+  if (heroes.length > 0) {
+    points += TASTE_WEIGHTS.ingredients;
+    matched.push(...heroes);
+  } else if (attributes.heroUnknown) differences.push('Ingredients not listed');
+  else differences.push('Different hero ingredient');
 
-  if (typeof attributes.containsGarlic === 'boolean') {
-    const garlicMatch =
-      (preference.garlicPreference === 'With garlic') === attributes.containsGarlic ? 1 : 0;
-    weightedPoints += garlicMatch * TASTE_WEIGHTS.garlic;
-    availableWeight += TASTE_WEIGHTS.garlic;
-    totalChecked += 1;
-    if (garlicMatch === 1) matchedAttributes += 1;
-    reasons.push(
-      garlicMatch === 1
-        ? attributes.containsGarlic
-          ? 'Contains garlic, as preferred'
-          : 'Garlic-free, as preferred'
-        : attributes.containsGarlic
-          ? 'Contains garlic'
-          : 'Garlic-free'
-    );
-  }
+  if (attributes.containsGarlic === undefined) differences.push('Garlic not confirmed');
+  else if (attributes.containsGarlic === (preference.garlicPreference === 'With garlic')) {
+    points += TASTE_WEIGHTS.garlic;
+    matched.push(attributes.containsGarlic ? 'With garlic' : 'Garlic-free');
+  } else differences.push(attributes.containsGarlic ? 'Contains garlic' : 'No garlic');
 
-  if (derived) {
-    reasons.push('Matched using available catalogue details');
-  }
-
-  const normalizedPoints =
-    availableWeight > 0 ? Math.round((weightedPoints / availableWeight) * 100) : 0;
-
-  return {
-    points: normalizedPoints,
-    reasons,
-    allAttributesMatched: totalChecked === 5 && matchedAttributes === 5 && !derived,
-  };
+  return { score: Math.round(points), matched, differences, heroCount: heroes.length };
 }
 
 export function rankTasteProducts(
@@ -484,13 +294,8 @@ export function rankTasteProducts(
   }
 
   const requireGarlicFree = preference.garlicPreference === 'No garlic / Jain';
-  const excludedReasons: TasteExcludedReasons = {
-    garlicExcluded: 0,
-    missingPrice: 0,
-    unverifiableGarlic: 0,
-  };
-  const ranked: Array<TasteRecommendation & { allAttributesMatched: boolean }> = [];
-  let derivedProfileCount = 0;
+  const excludedReasons: TasteExcludedReasons = { garlicExcluded: 0, missingPrice: 0, unverifiableGarlic: 0 };
+  const ranked: Array<TasteRecommendation & { heroCount: number }> = [];
 
   for (const product of products) {
     const sizes = productSizes(product);
@@ -498,80 +303,51 @@ export function rankTasteProducts(
       excludedReasons.missingPrice += 1;
       continue;
     }
-
-    const { attributes, derived } = resolvePartialAttributes(product);
-
-    // Hard dietary exclusion: never recommend garlic-containing or unverifiable products
-    // when the customer explicitly selects "No garlic / Jain".
-    if (requireGarlicFree) {
-      if (attributes.containsGarlic === true) {
-        excludedReasons.garlicExcluded += 1;
-        continue;
-      }
-      if (attributes.containsGarlic === undefined) {
-        excludedReasons.unverifiableGarlic += 1;
-        continue;
-      }
-    }
-
-    const matchedSize = matchingSize(sizes, preference.jarSize);
-    const selectedSize = matchedSize ?? closestSize(sizes, preference.jarSize);
-    if (!selectedSize) {
-      excludedReasons.missingPrice += 1;
+    const attributes = resolveTasteAttributes(product);
+    // Dietary rule, not a score: "No garlic / Jain" never shows garlic, or a product that cannot be confirmed free of it.
+    if (requireGarlicFree && attributes.containsGarlic !== false) {
+      if (attributes.containsGarlic) excludedReasons.garlicExcluded += 1;
+      else excludedReasons.unverifiableGarlic += 1;
       continue;
     }
 
-    if (derived) {
-      derivedProfileCount += 1;
-    }
-
-    const { points, reasons, allAttributesMatched } = getScore(preference, attributes, derived);
-    const isAvailable = product.isAvailable !== false && product.manualOutOfStock !== true;
+    const sellable = pickPurchasableSize({ ...product, sizes });
+    const selectedSize =
+      sizes.find((size) => size.label === sellable?.label) ??
+      sizes.find((size) => size.label === product.weightLabel) ??
+      sizes[0];
+    const { score, matched, differences, heroCount } = scoreTaste(preference, attributes);
 
     ranked.push({
       product,
-      matchPercentage: points,
-      reasons,
-      selectedSize,
-      preferredSizeAvailable: Boolean(matchedSize),
-      isAvailable,
-      usesDerivedAttributes: derived,
-      allAttributesMatched,
+      matchPercentage: score,
+      tier: getTasteMatchTier(score),
+      matched,
+      differences,
+      attributes,
+      sizes,
+      selectedSize: sellable ? { ...selectedSize, label: sellable.label, price: sellable.cartPrice } : selectedSize,
+      // Stock never changes the score; it only decides whether the product can be bought.
+      isAvailable: product.isAvailable !== false && product.manualOutOfStock !== true && sellable !== null,
+      heroCount,
     });
   }
 
-  const exactSizeMatches = ranked.filter((item) => item.preferredSizeAvailable);
-  const pool = exactSizeMatches.length > 0 ? exactSizeMatches : ranked;
-
-  pool.sort(
+  ranked.sort(
     (first, second) =>
       second.matchPercentage - first.matchPercentage ||
+      second.heroCount - first.heroCount ||
       Number(second.isAvailable) - Number(first.isAvailable) ||
       first.product.name.localeCompare(second.product.name)
   );
-
-  const hasPerfectTasteMatch = pool.some(
-    (item) => item.matchPercentage === 100 && item.allAttributesMatched
-  );
-  const recommendations: TasteRecommendation[] = pool.map(
-    ({ allAttributesMatched: _ignored, ...rest }) => rest
-  );
-  const excludedCount =
-    excludedReasons.garlicExcluded +
-    excludedReasons.missingPrice +
-    excludedReasons.unverifiableGarlic;
-  const outOfStockCount = recommendations.filter((item) => !item.isAvailable).length;
+  const recommendations: TasteRecommendation[] = ranked.map(({ heroCount: _ignored, ...rest }) => rest);
 
   return {
     recommendations,
-    preferredSizeAvailable: exactSizeMatches.length > 0,
-    hasPerfectTasteMatch,
-    isCloseMatchFallback: !hasPerfectTasteMatch && recommendations.length > 0,
     consideredCount: products.length,
     eligibleCount: recommendations.length,
-    excludedCount,
-    outOfStockCount,
-    derivedProfileCount,
+    excludedCount: excludedReasons.garlicExcluded + excludedReasons.missingPrice + excludedReasons.unverifiableGarlic,
+    outOfStockCount: recommendations.filter((item) => !item.isAvailable).length,
     excludedReasons,
   };
 }

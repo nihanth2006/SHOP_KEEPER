@@ -53,7 +53,8 @@ export default function NewBatchPricingPanel({ batchId }: { batchId: string }) {
     const f = forms[z.grams] ?? { packing: '', price: '' };
     const c = sizeCost(sharedTotal, d!.producedKg, z.grams, parseMoney(f.packing) ?? 0);
     const suggested = sharedTotal > 0 ? suggestedPrice(c.costPerJar, marginPct) : null;
-    const price = f.price !== '' ? Number(f.price) : suggested ?? 0;
+    // a size that was not packed keeps its current price unless one is typed
+    const price = f.price !== '' ? Number(f.price) : z.jars > 0 ? suggested ?? 0 : 0;
     return { ...z, ...c, form: f, suggested, price, ...priceWarning(sharedTotal > 0 ? c.costPerJar : 0, price) };
   });
   const missing = rows.filter((r) => r.jars > 0 && !(r.price >= 1));
@@ -114,9 +115,10 @@ export default function NewBatchPricingPanel({ batchId }: { batchId: string }) {
               <Field label="Jar, lid, label and packing per jar (₹)" value={r.form.packing} onChange={(v) => edit(r.grams, { packing: v })} keyboardType="decimal-pad" />
               <Row label="Share of batch cost" value={money(r.sharedPerJar)} />
               <Row label="Total cost per jar" value={sharedTotal > 0 ? money(r.costPerJar) : '—'} bold />
-              <Field label={`Selling price (₹) · now ${money(r.currentPrice)}`} value={r.form.price !== '' ? r.form.price : r.suggested ? String(r.suggested) : ''}
+              <Field label={`Selling price (₹) · now ${money(r.currentPrice)}`} value={r.form.price !== '' ? r.form.price : r.price ? String(r.price) : ''}
                 onChange={(v) => edit(r.grams, { price: v.replace(/[^0-9]/g, '') })} keyboardType="numeric" />
-              {r.margin != null ? <Pill label={r.belowCost ? `Below cost · margin ${r.margin.toFixed(1)}%` : `Gross margin ${r.margin.toFixed(1)}%`} tone={r.belowCost ? 'bad' : r.margin < 15 ? 'warn' : 'good'} /> : null}
+              {r.jars === 0 && !r.price ? <Text style={st.muted}>Not packed: the price stays {money(r.currentPrice)} unless you enter one{r.suggested ? ` (${margin === 'custom' ? custom : margin}% margin would be ${money(r.suggested)})` : ''}.</Text> : null}
+              {r.margin != null && r.price > 0 ? <Pill label={r.belowCost ? `Below cost · margin ${r.margin.toFixed(1)}%` : `Gross margin ${r.margin.toFixed(1)}%`} tone={r.belowCost ? 'bad' : r.margin < 15 ? 'warn' : 'good'} /> : null}
             </Card>
           ))}
 

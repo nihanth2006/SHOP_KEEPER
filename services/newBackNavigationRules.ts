@@ -114,6 +114,7 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
   ...childrenOf('/manufacturer/newCustomerOrders', '/manufacturer/newCustomerOrderDetails'),
   ...childrenOf('/manufacturer/newCustomerHomeManagement', '/manufacturer/newOutStockManagement'),
   ...childrenOf('/manufacturer/newPricePublish', '/manufacturer/newProductCostInputs'),
+  ...childrenOf('/manufacturer/newCustomerExploreStock', '/manufacturer/newProductPricing'),
   ...childrenOf('/manufacturer/newShopOutletStock', '/manufacturer/newPacketCalculator'),
   ...childrenOf(
     '/manufacturer/newPickleOutletSales',

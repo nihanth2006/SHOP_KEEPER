@@ -23,6 +23,7 @@ import { openRazorpayMobileCheckout } from '@/services/newRazorpayMobileSdk';
 import { getComboOffer } from '@/data/mock/comboOffers';
 import { newOutOfStockService } from '@/services/newOutOfStockService';
 import { placeCustomerOrderApi } from '@/services/newCustomerOrderService';
+import { repriceCart, priceChangeMessage } from '@/services/newCartPriceSync';
 import { parseCheckoutIntent, resolveCheckoutItems } from '@/services/newCheckoutIntent';
 
 type CachedPendingOrder = {
@@ -356,6 +357,18 @@ export default function CustomerPaymentScreen() {
           manualOutOfStock: p.manualOutOfStock,
         }))
       );
+    }
+    // a price the manufacturer changed since the items were added is shown first, never charged silently
+    const livePrices = await newOutOfStockService.fetchLiveSizesAndStock(Array.from(new Set(getCheckoutItems().map((i) => i.productId))));
+    const priced = repriceCart(getCheckoutItems(), livePrices);
+    if (priced.changes.length > 0) {
+      useAppStore.getState().syncLiveCatalog(livePrices);
+      const msg = `${priceChangeMessage(priced.changes)} Check the new total and pay again.`;
+      setProcessing(false);
+      setProcessingLabel(null);
+      setFailureState({ title: 'Price changed', message: msg, code: 'PRICE_CHANGED' });
+      showToast(msg);
+      return;
     }
     if (!stockRes.validation.valid) {
       const msg =

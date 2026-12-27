@@ -84,8 +84,10 @@ export default function NewMakeAvailableScreen() {
                     <Text style={styles.blockTitle}>Cannot be pushed to customer stock yet:</Text>
                     {c.blockers.map((m, i) => <Text key={i} style={styles.blockItem}>• {m}</Text>)}
                     {!b.packing ? <Button title="Packaging Calculator →" compact variant="secondary" onPress={() => router.push('/manufacturer/newJarPackaging' as any)} /> : null}
+                    {b.packing && c.blockers.some((m) => m.includes('Cost Simulator')) ? <Button title="Cost Simulator: set prices →" compact onPress={() => router.push({ pathname: '/manufacturer/tools/cost-simulator', params: { batchId: b.id } } as any)} testID={`price-${b.id}`} /> : null}
                   </View>
                 ) : null}
+                {c?.ready ? <Button title="Review prices" compact variant="secondary" onPress={() => router.push({ pathname: '/manufacturer/tools/cost-simulator', params: { batchId: b.id } } as any)} /> : null}
                 {c?.needsBestBefore && c.ready ? (
                   <View style={{ gap: 4 }}>
                     <Text style={styles.meta}>Best-before period for the customer label (days)</Text>

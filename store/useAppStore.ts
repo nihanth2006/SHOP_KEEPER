@@ -1053,6 +1053,11 @@ export const useAppStore = create<AppState>()(
           };
         });
         const { cart, changes } = repriceCart(get().cart, rows);
+        const buyNow = get().buyNowItem;
+        if (buyNow) {
+          const fresh = repriceCart([buyNow], rows);
+          if (fresh.changes.length > 0) set({ buyNowItem: fresh.cart[0], toastMessage: priceChangeMessage(fresh.changes) });
+        }
         set(changes.length > 0 ? { customerProducts: merged, cart, toastMessage: priceChangeMessage(changes) } : { customerProducts: merged });
         for (const c of changes) {
           const line = cart.find((l) => l.productId === c.productId && l.sizeLabel === c.sizeLabel);

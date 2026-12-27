@@ -10,7 +10,8 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import NewBatchPricingPanel from '@/components/manufacturer/newBatchPricingPanel';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { BurgundyCanvas } from '@/components/common/BurgundyCanvas';
@@ -76,7 +77,13 @@ interface CostHistoryRow {
 
 const QUICK_MARGINS = [10, 20, 25, 30, 35, 40, 45, 50];
 
+/** With a batch: price that batch's packed jar sizes. Without: the free scenario simulator. */
 export default function CostSimulatorScreen() {
+  const { batchId } = useLocalSearchParams<{ batchId?: string }>();
+  return batchId ? <NewBatchPricingPanel batchId={String(batchId)} /> : <ScenarioSimulator />;
+}
+
+function ScenarioSimulator() {
   const router = useRouter();
   const { t } = useTranslation();
   const showToast = useAppStore((s) => s.showToast);
@@ -378,6 +385,7 @@ export default function CostSimulatorScreen() {
                 </Pressable>
               ))
             )}
+            {costBatchId ? <Button title="Price the jar sizes of this batch →" compact testID="price-selected-batch" onPress={() => router.push({ pathname: '/manufacturer/tools/cost-simulator', params: { batchId: costBatchId } } as any)} /> : null}
             <Text style={{ color: Burgundy.creamMuted, fontSize: 11 }}>
               Expenses below are added to the material cost taken from the lots this batch actually consumed. Enter an optional selling price/kg to compute gross margin %.
             </Text>

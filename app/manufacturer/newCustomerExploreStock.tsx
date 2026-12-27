@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
-import { useFocusEffect } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -14,6 +14,7 @@ import { formatINR } from '@/utils/format';
 import { supabase } from '@/lib/supabase';
 
 export default function NewCustomerExploreStockScreen() {
+  const router = useRouter();
   const [products, setProducts] = useState<any[]>([]);
   const [releasedJarsByProduct, setReleasedJarsByProduct] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -127,7 +128,8 @@ export default function NewCustomerExploreStockScreen() {
               const isAvailable = Boolean(p.is_available);
               const myReleasedJars = releasedJarsByProduct[String(p.id)] ?? 0;
               return (
-                <View key={p.id} style={[styles.card, WebGlassStyle.card(20)]}>
+                <Pressable key={p.id} style={[styles.card, WebGlassStyle.card(20)]} testID={`stock-card-${p.id}`} accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/manufacturer/newProductPricing', params: { productId: String(p.id) } } as any)}>
                   <FrostedBackdrop intensity={24} variant="default" highlightOpacity={0.18} />
                   <View style={styles.row}>
                     {p.image ? (
@@ -147,12 +149,14 @@ export default function NewCustomerExploreStockScreen() {
                         {myReleasedJars > 0 ? ` · ${myReleasedJars} QA jars released` : ''}
                       </Text>
                       <View style={styles.priceRow}>
-                        <Text style={styles.price}>{formatINR(p.price)}</Text>
-                        <Text style={styles.weight}>{p.weight_label || '500 g'}</Text>
+                        {(Array.isArray(p.sizes) ? p.sizes : []).map((s: any) => (
+                          <Text key={s.label} style={styles.weight}>{s.label} <Text style={styles.price}>{formatINR(Number(s.price))}</Text></Text>
+                        ))}
                       </View>
+                      <Text style={styles.subtitle}>Tap to manage prices and batches</Text>
                     </View>
                   </View>
-                </View>
+                </Pressable>
               );
             })}
           </View>
@@ -198,7 +202,7 @@ const styles = StyleSheet.create({
   topInfoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   name: { fontFamily: Fonts.serif, fontSize: 16, color: Burgundy.cream, flex: 1, marginRight: 8 },
   subtitle: { fontFamily: Fonts.sans, fontSize: 11, color: Burgundy.creamSoft },
-  priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, marginTop: 2 },
   price: { fontFamily: Fonts.serif, fontSize: 16, color: Burgundy.goldLight },
   weight: { fontFamily: Fonts.sans, fontSize: 11, color: Burgundy.creamMuted },
 });

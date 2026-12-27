@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
 import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { TopBar } from '@/components/common/TopBar';
+import NewResponsiveSheet from '@/components/common/newResponsiveSheet';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
 import { Button } from '@/components/common/Button';
 import NewBatchBanner from '@/components/manufacturer/newBatchBanner';
@@ -252,23 +253,17 @@ export default function NewStartProductionScreen() {
         {!draft && error ? <Text style={styles.bad}>{error}</Text> : null}
       </ScrollView>
 
-      <Modal visible={pickerOpen} animationType="slide" transparent onRequestClose={() => setPickerOpen(false)}>
-        <View style={styles.modalWrap}>
-          <View style={styles.modal}>
-            <Text style={styles.step}>SELECT PICKLE</Text>
-            <TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder="Search pickles" placeholderTextColor="#4F6A57" />
-            <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
-              {filtered.map((p) => (
-                <Pressable key={p.id} style={styles.pickRow} onPress={() => selectPickle(p.id)} testID={`pickle-${p.id}`}>
-                  <Text style={styles.value}>{p.name}</Text>
-                </Pressable>
-              ))}
-              {filtered.length === 0 ? <Text style={styles.meta}>No pickle matches your search.</Text> : null}
-            </ScrollView>
-            <Button title="Close" variant="secondary" compact onPress={() => setPickerOpen(false)} />
-          </View>
-        </View>
-      </Modal>
+      <NewResponsiveSheet visible={pickerOpen} title="Select Pickle" onClose={() => setPickerOpen(false)} testID="pickle-sheet">
+        <TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder="Search pickles" placeholderTextColor="#4F6A57" returnKeyType="search" testID="pickle-search" />
+        <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+          {filtered.map((p) => (
+            <Pressable key={p.id} style={styles.pickRow} onPress={() => selectPickle(p.id)} testID={`pickle-${p.id}`}>
+              <Text style={styles.pickName}>{p.name}</Text>
+            </Pressable>
+          ))}
+          {filtered.length === 0 ? <Text style={styles.meta}>No pickle matches your search.</Text> : null}
+        </ScrollView>
+      </NewResponsiveSheet>
     </BurgundyCanvas>
   );
 }
@@ -297,7 +292,6 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
   sumRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   resume: { padding: 10, borderRadius: Radii.md, borderWidth: 1, borderColor: Burgundy.glassBorder, gap: 2 },
-  modalWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
-  modal: { backgroundColor: Burgundy.glassElevated, borderTopLeftRadius: Radii.xl, borderTopRightRadius: Radii.xl, padding: 16, gap: 10 },
-  pickRow: { paddingVertical: 12, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: Burgundy.glassBorder },
+  pickRow: { minHeight: 48, justifyContent: 'center', paddingVertical: 10, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: Burgundy.glassBorder },
+  pickName: { fontFamily: Fonts.sansMedium, fontSize: 15, color: Burgundy.cream },
 });

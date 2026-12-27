@@ -2,7 +2,7 @@
 -- -> packaging -> publish to customer stock -> Customer Dashboard (catalogue + order) -> data consistency.
 -- Run in the Supabase SQL editor. ONE transaction that is ROLLED BACK by the final RAISE: the report is in the error text ("RESULT ..."). Nothing persists.
 -- Uses the real manufacturer / supplier / customer / admin accounts under RLS (role authenticated + jwt sub). TEST MODE payment bypass is done only inside this rolled-back transaction.
--- Prerequisite migrations: new_mfg14_01_material_alias_and_price_sync.sql, new_mfg14_02_publish_links_manufacturer.sql.
+-- Prerequisite migrations: new_mfg14_01_material_alias_and_price_sync.sql, new_mfg14_02_publish_links_manufacturer.sql, new_pricing_01_batch_size_pricing.sql.
 create temp table t_res (seq serial primary key, id text, module text, scenario text, expected text, actual text, passed boolean) on commit drop;
 grant all on t_res to authenticated; grant all on t_res_seq_seq to authenticated;
 create function pg_temp.t_as(p uuid) returns void language plpgsql as $$ begin execute 'reset role'; perform set_config('request.jwt.claims', json_build_object('sub', p, 'role','authenticated')::text, true); perform set_config('request.jwt.claim.sub', p::text, true); execute 'set local role authenticated'; end $$;
@@ -144,6 +144,7 @@ begin
   v := public.new_batch_packing_save(bid, 18, '{"250":20,"500":16,"1000":2}'::jsonb);
   perform pg_temp.t_ok('MFG-063','Finished Goods','Packaging saved: 20x250 g + 16x500 g + 2x1 kg = 15 kg of 18 kg','packed 15, remaining 3', format('packed=%s remaining=%s', v->>'packedKg', v->>'remainingKg'), (v->>'packedKg')::numeric = 15 and (v->>'remainingKg')::numeric = 3);
   select coalesce(available_jars,0) into jb from public.customer_products where id = 'prod-gongura';
+  perform public.new_batch_pricing_save(bid, jsonb_build_array(jsonb_build_object('grams',250,'price',round(pr40*0.25)::int), jsonb_build_object('grams',500,'price',round(pr40*0.5)::int), jsonb_build_object('grams',1000,'price',round(pr40)::int)), 0, '[{"name":"Labour","amount":300}]'::jsonb, 40, true);   -- since new_pricing_01 a batch is priced before it is pushed
   chk := public.new_batch_publish_check(bid);
   begin v := public.new_batch_publish(bid, 365);
     perform pg_temp.t_ok('MFG-064','Finished Goods','Publish the finished batch to customer stock','3 sizes, 38 jars', v::text, (v->>'sizesPublished')::int = 3 and (v->>'jarsPublished')::int = 38);

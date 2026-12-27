@@ -424,13 +424,14 @@ export default function CustomerExploreScreen() {
         ) : (
           <>
             <View style={styles.carouselStageZone} testID="explore-carousel-stage">
-              {/* Stage backdrop: white-to-soft-orange glass (the legacy red curtain image is no longer used). */}
-              <LinearGradient
-                colors={['#F1FBEA', '#FFFFFF']}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
+              {/* Stage backdrop: the supplied red artwork, cropped to fill (never stretched). */}
+              <Image
+                source={require('@/assets/newbrand/newCarouselRedBackground.webp')}
                 style={styles.carouselStageBgImage}
+                contentFit="cover"
                 pointerEvents="none"
+                accessible={false}
+                testID="explore-carousel-background"
               />
               <HangingRopeCarousel
                 products={orderedProducts}

@@ -34,6 +34,42 @@ begin
   d := replace(d, '  if length(coalesce(p_terms', '  if p_expected_preparation is not null and p_expected_preparation < current_date then raise exception ''Expected preparation date cannot be in the past.'' using errcode = ''22023''; end if;
   if p_expected_preparation is not null and p_expected_dispatch is not null and p_expected_dispatch < p_expected_preparation then raise exception ''Dispatch cannot be before the preparation is finished.'' using errcode = ''22023''; end if;
   if length(coalesce(p_terms');
+  -- without "I will produce", a quotation cannot exceed the stock that is ready and saleable now
+  if position($x$'Quote at least one packet.' using errcode = '22023'; end if;$x$ in d) = 0 or position($x$status in ('DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED') for update;$x$ in d) = 0 then raise exception 'new_shopbiz_quote_save is not the expected version'; end if;
+  d := replace(d, $x$'Quote at least one packet.' using errcode = '22023'; end if;$x$, $x$'Quote at least one packet.' using errcode = '22023'; end if;
+  if not coalesce(p_allow_production, false) then
+    select t.listing_id::text, t.kg into v_rid, v_kg
+      from (select ri.listing_id, sum((a ->> 'packets')::integer * ri.packet_grams) / 1000.0 as kg
+              from jsonb_array_elements(p_lines) a join public.new_shop_request_items ri on ri.id = (a ->> 'requestItemId')::uuid and ri.request_id = r.id group by ri.listing_id) t
+      join public.new_outlet_stock_listings z on z.id = t.listing_id
+     where t.kg > 0 and (z.status <> 'ACTIVE' or z.expiry_date <= current_date or t.kg > z.remaining_kg
+           or not exists (select 1 from public.new_finished_batch_stock s where s.id = z.finished_stock_id and s.status = 'ELIGIBLE'))
+     limit 1;
+    if found then
+      select * into l from public.new_outlet_stock_listings where id = v_rid::uuid;
+      if l.status <> 'ACTIVE' or l.expiry_date <= current_date or not exists (select 1 from public.new_finished_batch_stock s where s.id = l.finished_stock_id and s.status = 'ELIGIBLE') then
+        raise exception 'The ready stock of % is no longer available. Tick "I will produce what my ready stock does not cover", or reject the request.', l.product_name using errcode = 'P0001';
+      end if;
+      raise exception 'Only % kg of % is ready and this quotation needs % kg. Quote less, or tick "I will produce what my ready stock does not cover".', l.remaining_kg, l.product_name, round(v_kg, 3) using errcode = 'P0001';
+    end if;
+  end if;$x$);
+  -- pressing Send again with nothing changed (a lost reply, a double tap) returns the quotation that was already sent
+  d := replace(d, $x$status in ('DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED') for update;$x$, $x$status in ('DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED') for update;
+  if coalesce(p_send, true) and prev.status in ('SENT', 'VIEWED') and prev.valid_until > now() then
+    if prev.final_payable = v_final and prev.subtotal = v_sub and prev.discount_amount = v_disc and prev.delivery_charge = v_del and prev.tax_percent = coalesce(p_tax_percent, 0)
+       and prev.total_kg = v_totkg and prev.validity_days = coalesce(p_validity_days, 7) and prev.allow_production = coalesce(p_allow_production, false)
+       and prev.expected_preparation_date is not distinct from p_expected_preparation and prev.expected_dispatch_date is not distinct from p_expected_dispatch
+       and prev.expected_delivery_date is not distinct from p_expected_delivery and prev.terms is not distinct from nullif(btrim(coalesce(p_terms, '')), '')
+       and prev.notes is not distinct from nullif(btrim(coalesce(p_notes, '')), '')
+       and (select count(*) from public.new_shopbiz_quotation_items where quotation_id = prev.id) = v_n
+       and not exists (
+         select (a ->> 'requestItemId')::uuid, (a ->> 'packets')::integer, round(coalesce(nullif(a ->> 'pricePerKg', '')::numeric, ri.price_per_kg), 2)
+           from jsonb_array_elements(p_lines) a join public.new_shop_request_items ri on ri.id = (a ->> 'requestItemId')::uuid and ri.request_id = r.id
+          where coalesce((a ->> 'packets')::integer, 0) > 0
+         except select request_item_id, packets, unit_price_per_kg from public.new_shopbiz_quotation_items where quotation_id = prev.id) then
+      return jsonb_build_object('ok', true, 'duplicate', true, 'quotationId', prev.id, 'quoteNo', prev.quote_no, 'version', prev.version_no, 'status', prev.status, 'finalPayable', prev.final_payable, 'subtotal', prev.subtotal, 'tax', prev.tax_amount);
+    end if;
+  end if;$x$);
   execute 'drop function ' || o;   -- same function with two more optional arguments; existing callers use named arguments
   execute d;
 end $$;
@@ -63,7 +99,8 @@ $b$    if v_res > 0 then
       values (r.manufacturer_user_id, l.id, r.id, 'ALLOCATED', v_kg, l.remaining_kg, 'Allocated to ' || r.request_no || ' on acceptance of ' || q.quote_no || ' (' || v_res || ' x ' || i.packet_grams || ' g)', v_uid);
       insert into public.new_shop_order_allocations (request_id, request_item_id, manufacturer_user_id, shop_owner_id, product_id, source, listing_id, batch_id, batch_code, expiry_date, packet_grams, packets, status, created_by)
       values (r.id, i.id, r.manufacturer_user_id, r.shop_owner_id, i.product_id, 'LISTING', l.id, l.batch_id, l.batch_code, l.expiry_date, i.packet_grams, v_res, 'HELD', v_uid);
-    end if;$b$);
+    end if;
+    if v_res < qi.packets then update public.new_shop_request_items set made_to_order = true where id = i.id; end if;$b$);
 
 -- ---------- cancelling: allocations are the record of what was reserved, so they are what is given back ----------
 select pg_temp.patch('new_shop_cancel_request', $a$  if r.status = 'APPROVED' then$a$, $b$  if r.status = 'APPROVED' then

@@ -73,7 +73,7 @@ async function rpc<T = any>(fn: string, args: Record<string, unknown> = {}): Pro
 export function friendlyError(message?: string | null, code?: string | null): string {
   const m = String(message ?? '').trim();
   if (!m) return 'Something went wrong. Please try again.';
-  if (code === 'PGRST202' || /could not find the function/i.test(m)) return 'This feature is not available on the server yet.';
+  if (code === 'PGRST202' || /could not find the function/i.test(m)) return 'Nothing was saved: the server has not been updated for this version of the app yet. Your entries are kept. Try again after the database update.';
   if (/failed to fetch|network request failed|networkerror/i.test(m)) return 'No internet connection. Please try again.';
   if (/JWT|not authenticated/i.test(m)) return 'Your session has expired. Please sign in again.';
   return m;
@@ -126,7 +126,7 @@ class NewShopBusinessService {
   }
 
   // ---------------------------------------------------------------- quotations
-  async saveQuotation(i: QuoteSaveInput): Promise<{ quotationId: string; status: string; quoteNo: string; version: number; finalPayable: number }> {
+  async saveQuotation(i: QuoteSaveInput): Promise<{ quotationId: string; status: string; quoteNo: string; version: number; finalPayable: number; duplicate?: boolean }> {
     return rpc('new_shopbiz_quote_save', {
       p_request_id: i.requestId, p_lines: i.lines, p_delivery_charge: i.deliveryCharge, p_discount: i.discount, p_tax_percent: i.taxPercent,
       p_expected_dispatch: i.expectedDispatch || null, p_expected_delivery: i.expectedDelivery || null, p_validity_days: i.validityDays,

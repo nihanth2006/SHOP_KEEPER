@@ -50,7 +50,8 @@ export function QuotationBuilderModal({ visible, items, previous, busy, error, o
     setReadyOn(previous?.expected_preparation_date ?? addDays(1)); setProduce(previous?.allow_production ?? usable.some((i) => i.made_to_order));
     setDispatchOn(previous?.expected_dispatch_date ?? addDays(2)); setDeliverOn(previous?.expected_delivery_date ?? addDays(5));
     setValidity(String(previous?.validity_days ?? 7)); setTerms(previous?.terms ?? 'Payment before dispatch.'); setNotes(previous?.notes ?? ''); setTouched(false);
-  }, [visible, usable, previous]);
+    // Refill only when the form is opened or the quotation behind it changes: a chat message or a refresh must not wipe what is being typed.
+  }, [visible, usable.map((i) => i.id).join(), previous?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lineInputs = usable.map((i) => ({ packets: Number(packets[i.id] || 0), packetGrams: i.packet_grams, pricePerKg: Number(price[i.id] || 0) }));
   const preview = previewQuotation(lineInputs, delivery, discount, tax);

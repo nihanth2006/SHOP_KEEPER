@@ -60,7 +60,7 @@ export default function NewShopOrderFulfilmentScreen() {
               <Card>
                 <View style={fs.head}><Text style={fs.title}>Products</Text><StagePill stage={stage} delivery={d.dispatch?.status} /></View>
                 {lines.map((i) => <Row key={i.id} label={`${i.product_name} · ${count(i)} × ${packetLabel(i.packet_grams)}`} value={`${fmtQty(kgOf(count(i), i.packet_grams), 'kg')} · ${money(i.line_amount)}`} />)}
-                {lines.some((i) => i.made_to_order) ? <Text style={fs.muted}>The shop asked for more than the ready stock and accepts production for it.</Text> : null}
+                {lines.some((i) => i.made_to_order) ? <Text style={fs.muted}>Part of this order is more than the ready stock and is to be produced.</Text> : null}
                 <Row label={d.quotation ? `Payable · ${d.quotation.quote_no}` : 'Expected amount'} value={money(Number(d.quotation?.final_payable ?? o.total_amount))} bold />
                 <Row label="Payment" value={d.payment ? paymentLabel(d.payment.status) : 'Not requested yet'} />
                 {d.payment?.razorpay_payment_id && d.payment.paid_at ? <Row label="Payment reference" value={d.payment.razorpay_payment_id} /> : null}

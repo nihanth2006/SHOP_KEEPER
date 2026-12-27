@@ -1,7 +1,8 @@
 /** Themed '@expo/vector-icons': icons without an explicit colour default to black (the theme's text colour; light in dark mode). */
 import React from 'react';
 import * as V from '@expo/vector-icons';
-import { useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
+import { DarkTheme, LightTheme } from '@/constants/newThemePalette';
+import { useInsideDisabled, useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
 import { mapColor, mapStyle, onAccentColor } from '@/services/newThemeColorMapping';
 
 export * from '@expo/vector-icons';
@@ -10,9 +11,11 @@ function themeIcon(Icon: any) {
   const T = React.forwardRef<any, Record<string, any>>((props, ref) => {
     const mode = useThemeMapping();
     const onAccent = useOnAccent();
+    const disabled = useInsideDisabled();
     if (!mode) return <Icon ref={ref} {...props} />;
     let color = mapColor(typeof props.color === 'string' ? props.color : '#000000', 'icon', mode);
     if (onAccent) color = onAccentColor(color, mode);
+    if (disabled) color = (mode === 'dark' ? DarkTheme : LightTheme).disabledText;
     return <Icon ref={ref} {...props} color={color} style={mapStyle(props.style, mode, onAccent)} />;
   });
   for (const k of Object.getOwnPropertyNames(Icon)) {

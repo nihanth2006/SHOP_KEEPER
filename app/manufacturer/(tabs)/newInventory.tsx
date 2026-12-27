@@ -87,7 +87,7 @@ export default function ManufacturerInventoryTabScreen() {
   const totals = useMemo(() => (fin.data ?? []).reduce((a, r) => ({ avail: a.avail + r.availableJars, res: a.res + r.reservedJars, out: a.out + r.outletJars, sold: a.sold + r.soldJars, dmg: a.dmg + r.damagedJars }), { avail: 0, res: 0, out: 0, sold: 0, dmg: 0 }), [fin.data]);
 
   return (
-    <MfgPage title="Inventory" showBack={false} state={state} testID="manufacturer-inventory-screen">
+    <MfgPage title="Inventory" state={state} testID="manufacturer-inventory-screen">
       <Hero kicker="INVENTORY" title="Stock you can trust" sub="Raw stock, finished stock and the six ledgers. Every change has an auditable record." />
       <Chips value={segment} onChange={(v) => { setSegment(v); setQ(''); }} options={[{ value: 'raw', label: 'Raw Stock' }, { value: 'finished', label: 'Finished Stock' }, { value: 'ledger', label: 'Ledgers' }]} />
 

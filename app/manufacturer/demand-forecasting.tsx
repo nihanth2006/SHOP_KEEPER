@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { newMfgBackend } from '@/services/newMfgBackendService';
 import {
@@ -572,7 +573,7 @@ export default function ManufacturerDemandForecastingScreen() {
                 </Pressable>
               )}
 
-              {isExpanded && (
+              <NewReveal open={isExpanded}>{isExpanded && (
                 <View style={styles.traceList}>
                   {productSampleLines.map((line) => (
                     <View key={line.id} style={styles.traceItem}>
@@ -589,7 +590,7 @@ export default function ManufacturerDemandForecastingScreen() {
                     </View>
                   ))}
                 </View>
-              )}
+              )}</NewReveal>
 
               {/* Prefill Create Production Batch CTA */}
               {item.approvedRecipeId && (

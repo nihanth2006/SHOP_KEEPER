@@ -419,7 +419,7 @@ export function RoleSelectionCarousel({
               pressed && styles.stageArrowPressed,
             ]}
           >
-            <Ionicons name="chevron-back" size={16} color="#F1FBEA" />
+            <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
           </Pressable>
 
           <Pressable
@@ -434,7 +434,7 @@ export function RoleSelectionCarousel({
               pressed && styles.stageArrowPressed,
             ]}
           >
-            <Ionicons name="chevron-forward" size={16} color="#F1FBEA" />
+            <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
           </Pressable>
         </View>
       </GestureDetector>
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(8, 123, 46, 0.88)',
+    backgroundColor: '#087B2E',
     borderWidth: 1.3,
     borderColor: '#087B2E',
     alignItems: 'center',

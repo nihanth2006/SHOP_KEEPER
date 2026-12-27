@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { BurgundyCanvas } from '@/components/common/BurgundyCanvas';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
@@ -55,7 +56,7 @@ export function OpsStat({ label, value, sub }: { label: string; value: string; s
   return (
     <View style={styles.stat}>
       <Text style={styles.statK}>{label}</Text>
-      <Text style={styles.statV}>{value}</Text>
+      <NewAnimatedNumber value={value} style={styles.statV} />
       {sub ? <Text style={styles.muted}>{sub}</Text> : null}
     </View>
   );

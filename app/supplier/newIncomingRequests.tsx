@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import { Modal, Pressable, StillPressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewArrivals from '@/components/motion/newArrivals';
+import NewFreshItem from '@/components/motion/newFreshItem';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -239,7 +241,7 @@ export default function NewIncomingRequestsScreen() {
           <>
             <SectionTitle title={`Private Supplier Hub Requests (${filteredPrivateRequests.length})`} />
             <View style={styles.list}>
-              {filteredPrivateRequests.map((req) => {
+              <NewArrivals ids={privateRequests.map((r) => r.id)} ready={!loading}>{(fresh) => filteredPrivateRequests.map((req) => {
                 const tone =
                   req.status === 'confirmed' || req.status === 'fulfilled'
                     ? 'green'
@@ -247,7 +249,7 @@ export default function NewIncomingRequestsScreen() {
                     ? 'red'
                     : 'amber';
                 return (
-                  <View key={req.id} style={[styles.card, WebGlassStyle.card(20)]}>
+                  <NewFreshItem key={req.id} fresh={fresh.has(req.id)} from="above" style={[styles.card, WebGlassStyle.card(20)]}>
                     <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
                     <View style={styles.cardHeader}>
                       <View style={{ flex: 1 }}>
@@ -330,9 +332,9 @@ export default function NewIncomingRequestsScreen() {
                         }
                       />
                     </View>
-                  </View>
+                  </NewFreshItem>
                 );
-              })}
+              })}</NewArrivals>
             </View>
           </>
         )}
@@ -354,7 +356,7 @@ export default function NewIncomingRequestsScreen() {
           </View>
         ) : filteredRequests.length === 0 ? null : (
           <View style={styles.list}>
-            {filteredRequests.map((req) => {
+            <NewArrivals ids={requests.map((r) => r.id)} ready={!loading}>{(fresh) => filteredRequests.map((req) => {
               const tone =
                 req.status === 'accepted'
                   ? 'green'
@@ -362,7 +364,7 @@ export default function NewIncomingRequestsScreen() {
                   ? 'blue'
                   : 'amber';
               return (
-                <View key={req.id} style={[styles.card, WebGlassStyle.card(20)]}>
+                <NewFreshItem key={req.id} fresh={fresh.has(req.id)} from="above" style={[styles.card, WebGlassStyle.card(20)]}>
                   <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
                   
                   <View style={styles.cardHeader}>
@@ -428,9 +430,9 @@ export default function NewIncomingRequestsScreen() {
                       />
                     </View>
                   </View>
-                </View>
+                </NewFreshItem>
               );
-            })}
+            })}</NewArrivals>
           </View>
         )}
 
@@ -442,7 +444,7 @@ export default function NewIncomingRequestsScreen() {
           onRequestClose={() => setSelectedRequest(null)}
         >
           <Pressable style={styles.backdrop} onPress={() => setSelectedRequest(null)}>
-            <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
               <FrostedBackdrop variant="elevated" intensity={38} />
               {selectedRequest ? (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
@@ -561,7 +563,7 @@ export default function NewIncomingRequestsScreen() {
                   </View>
                 </ScrollView>
               ) : null}
-            </Pressable>
+            </StillPressable>
           </Pressable>
         </Modal>
       </ScrollView>

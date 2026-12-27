@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useThemedColor } from '@/theme/newUseThemedColor';
 import NewPreLoginBulbOverlay from '@/components/brand/newPreLoginBulbOverlay';
 import NewThemeTransitionVeil from '@/components/brand/newThemeTransitionVeil';
@@ -21,6 +21,8 @@ import {
 import { BrandPalette, Colors, injectNewGlassStyles } from '@/constants/theme';
 import { ToastBanner } from '@/components/common/ToastBanner';
 import NewOfflineOverlay from '@/components/common/newOfflineOverlay';
+import GrandCurtainIntro from '@/components/intro/GrandCurtainIntro';
+import { APP_COLUMN_WIDTH, shouldPlayLaunchIntro } from '@/services/newCurtainIntroRules';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { loadSavedLanguage } from '@/lib/i18n';
 import '@/lib/i18n';
@@ -28,6 +30,13 @@ import { b2bSupabaseRepository } from '@/data/repositories/b2bSupabaseRepository
 import { useAppStore } from '@/store/useAppStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Decided once per launch, before the router changes the address. Outside React, so no re-render or remount replays it.
+let launchIntroPending = shouldPlayLaunchIntro(
+  Platform.OS === 'web' && typeof window !== 'undefined'
+    ? { web: true, pathname: window.location.pathname, search: window.location.search, hash: window.location.hash }
+    : { web: Platform.OS === 'web' }
+);
 
 export default function RootLayout() {
   const router = useRouter();
@@ -44,6 +53,12 @@ export default function RootLayout() {
     DMSerifDisplay_400Regular,
     DMSerifDisplay_400Regular_Italic,
   });
+
+  const [introOpen, setIntroOpen] = useState(launchIntroPending);
+  const closeIntro = useCallback(() => {
+    launchIntroPending = false;
+    setIntroOpen(false);
+  }, []);
 
   useEffect(() => {
     injectNewGlassStyles();
@@ -156,18 +171,18 @@ export default function RootLayout() {
     };
   }, [customerUser?.id, customerUser?.role, customerUser?.isAdmin, role]);
 
-  if (!fontsLoaded && !fontError) {
-    return <View style={styles.loadingBg} />;
-  }
-
-  return (
+  const ready = fontsLoaded || Boolean(fontError);
+  const app = !ready ? (
+    <View style={styles.root}>
+      <View style={styles.frame} />
+    </View>
+  ) : (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <StatusBar style="light" />
         <View style={styles.frame}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: stackBg } }}>
             <Stack.Screen name="index" />
-            <Stack.Screen name="newBrandIntro" options={{ animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="onboarding/splash" />
             <Stack.Screen name="onboarding/index" />
             <Stack.Screen name="onboarding/language" />
@@ -191,22 +206,30 @@ export default function RootLayout() {
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+
+  // The launch intro lies over the running app: session restore and role routing carry on underneath it.
+  // On phones it becomes visible when the native splash screen goes away (fonts ready); on web straight away.
+  return (
+    <View style={styles.launch}>
+      {app}
+      {introOpen ? <GrandCurtainIntro visible={ready || Platform.OS === 'web'} onFinished={closeIntro} /> : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  launch: {
+    flex: 1,
+  },
   root: {
     flex: 1,
     backgroundColor: '#D5EBCB',
     position: 'relative',
   },
-  loadingBg: {
-    flex: 1,
-    backgroundColor: BrandPalette.warmCream,
-  },
   frame: {
     flex: 1,
     width: '100%',
-    maxWidth: 460,
+    maxWidth: APP_COLUMN_WIDTH,
     alignSelf: 'center',
     backgroundColor: BrandPalette.warmCream,
     overflow: 'hidden',

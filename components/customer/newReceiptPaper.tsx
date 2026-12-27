@@ -1,6 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Line, Path } from 'react-native-svg';
 import { NewNoTheme } from '@/theme/newNoTheme';
 import {
   formatReceiptDateTime,
@@ -22,7 +23,16 @@ const MONO = Platform.select({
   default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace',
 }) as string;
 
-function Dashes() {
+function Dashes({ copy }: { copy?: boolean }) {
+  if (copy) {
+    return (
+      <View style={styles.dashes}>
+        <Svg width={576} height={1.4}>
+          <Line x1={0} y1={0.7} x2={576} y2={0.7} stroke={INK_SOFT} strokeWidth={1.4} strokeDasharray="5 4" />
+        </Svg>
+      </View>
+    );
+  }
   // Drawn as small bars (not text) so the line is identical on web, iOS and Android and is never ellipsised.
   return (
     <View style={styles.dashes} accessibilityElementsHidden importantForAccessibility="no">
@@ -44,9 +54,31 @@ function Jar() {
   );
 }
 
-function ZigZagEdge({ width }: { width: number }) {
+/** The barcode as one shape, with the same bars and gaps as the views below. */
+function BarcodeCopy({ bars }: { bars: number[] }) {
+  let x = 0;
+  let d = '';
+  bars.forEach((w, i) => {
+    d += `M${x.toFixed(2)} 0h${(w * 1.6).toFixed(2)}v42h${(-w * 1.6).toFixed(2)}z`;
+    x += w * 1.6 + (i % 2 === 0 ? 1.4 : 1);
+  });
+  return (
+    <Svg width={x} height={42}>
+      <Path d={d} fill={INK} />
+    </Svg>
+  );
+}
+
+function ZigZagEdge({ width, copy }: { width: number; copy?: boolean }) {
   const tooth = 12;
   const count = Math.ceil(width / tooth) + 1;
+  if (copy) {
+    return (
+      <Svg width={width} height={8}>
+        <Path d={`M0 0${'l6 8l6 -8'.repeat(count)}z`} fill={RECEIPT_PAPER_COLOR} />
+      </Svg>
+    );
+  }
   return (
     <View style={styles.zigzag} accessibilityElementsHidden importantForAccessibility="no">
       {Array.from({ length: count }).map((_, i) => (
@@ -59,15 +91,16 @@ function ZigZagEdge({ width }: { width: number }) {
 /**
  * The printed bill. Everything on it comes from the receipt object; nothing is hardcoded.
  * Wrapped in NewNoTheme: paper stays white in dark mode, like a real receipt.
+ * `copy` draws the same receipt with far fewer views, for the short-lived pieces of the tearing animation.
  */
-function NewReceiptPaperImpl({ receipt, width }: { receipt: ReceiptData; width: number }) {
+function NewReceiptPaperImpl({ receipt, width, copy }: { receipt: ReceiptData; width: number; copy?: boolean }) {
   const bars = receiptBarcodeBars(receipt.orderNumber);
   const when = formatReceiptDateTime(receipt.orderDate);
   const method = receiptPaymentMethodLabel(receipt.paymentMethod);
 
   return (
     <NewNoTheme>
-      <View style={{ width }} testID="receipt-paper">
+      <View style={{ width }} testID={copy ? undefined : 'receipt-paper'}>
         <View style={styles.paper}>
           <View style={styles.header}>
             <Jar />
@@ -81,7 +114,7 @@ function NewReceiptPaperImpl({ receipt, width }: { receipt: ReceiptData; width: 
             </View>
           </View>
 
-          <Dashes />
+          <Dashes copy={copy} />
           <View style={styles.metaRow}>
             <Text style={styles.meta}>ORDER ID: {receipt.orderNumber}</Text>
           </View>
@@ -90,14 +123,14 @@ function NewReceiptPaperImpl({ receipt, width }: { receipt: ReceiptData; width: 
               <Text style={styles.meta}>DATE: {when}</Text>
             </View>
           ) : null}
-          <Dashes />
+          <Dashes copy={copy} />
 
           <View style={styles.tableHead}>
             <Text style={[styles.th, styles.colItem]}>ITEM</Text>
             <Text style={[styles.th, styles.colQty]}>QTY</Text>
             <Text style={[styles.th, styles.colPrice]}>PRICE</Text>
           </View>
-          <Dashes />
+          <Dashes copy={copy} />
 
           {receipt.items.map((item, index) => (
             <View key={`${item.name}-${item.sizeLabel}-${index}`} style={styles.itemRow}>
@@ -107,20 +140,20 @@ function NewReceiptPaperImpl({ receipt, width }: { receipt: ReceiptData; width: 
             </View>
           ))}
 
-          <Dashes />
+          <Dashes copy={copy} />
           {receiptSummaryRows(receipt).map((row) => (
             <View key={row.key} style={styles.sumRow}>
               <Text style={styles.sumLabel}>{row.label}</Text>
               <Text style={styles.sumValue}>{row.value}</Text>
             </View>
           ))}
-          <Dashes />
+          <Dashes copy={copy} />
 
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>TOTAL</Text>
             <Text style={styles.totalValue}>{formatReceiptMoney(receipt.total)}</Text>
           </View>
-          <Dashes />
+          <Dashes copy={copy} />
 
           {method ? (
             <View style={styles.payRow}>
@@ -133,14 +166,16 @@ function NewReceiptPaperImpl({ receipt, width }: { receipt: ReceiptData; width: 
               <Text style={styles.paidText}>PAID</Text>
             </View>
           </View>
-          <Text style={styles.txn} selectable>
+          <Text style={styles.txn} selectable={!copy}>
             TRANSACTION ID: {receipt.transactionId}
           </Text>
 
           <View style={styles.barcode} accessibilityElementsHidden importantForAccessibility="no">
-            {bars.map((w, i) => (
-              <View key={i} style={[styles.bar, { width: w * 1.6, marginRight: i % 2 === 0 ? 1.4 : 1 }]} />
-            ))}
+            {copy ? (
+              <BarcodeCopy bars={bars} />
+            ) : (
+              bars.map((w, i) => <View key={i} style={[styles.bar, { width: w * 1.6, marginRight: i % 2 === 0 ? 1.4 : 1 }]} />)
+            )}
           </View>
           <Text style={styles.barcodeNumber}>{receipt.orderNumber}</Text>
 
@@ -151,7 +186,7 @@ function NewReceiptPaperImpl({ receipt, width }: { receipt: ReceiptData; width: 
           </View>
           <Text style={styles.thanksBrand}>MA INTI PACHALLU</Text>
         </View>
-        <ZigZagEdge width={width} />
+        <ZigZagEdge width={width} copy={copy} />
       </View>
     </NewNoTheme>
   );

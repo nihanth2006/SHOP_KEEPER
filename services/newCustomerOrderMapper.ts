@@ -87,6 +87,7 @@ export function mapRawOrderRowToManaged(
       name: String(it.name ?? it.product_name ?? oi?.product_name ?? 'Pickle Jar'),
       maker: String(it.maker ?? oi?.maker ?? 'MA INTI PACHALLU'),
       sizeLabel,
+      comboTitle: it.comboTitle ?? it.combo_title ?? null,
       weightGrams,
       unitPrice,
       quantity: qty,

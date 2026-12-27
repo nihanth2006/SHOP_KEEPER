@@ -5,13 +5,17 @@
  * services/newThemeColorMapping.ts) at render time. Only components whose mode changes re-render (no remount,
  * navigation and form state are kept).
  */
-import React from 'react';
+import React, { useState } from 'react';
 import * as RN from 'react-native';
-import { InsideTextProvider, OnAccentProvider, useInsideText, useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
+import { DisabledProvider, InsideTextProvider, OnAccentProvider, useInsideDisabled, useInsideText, useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
 import { DarkTheme, LightTheme } from '@/constants/newThemePalette';
 import { LeafLoadingIndicator } from '@/theme/newThemedLeafLoadingIndicator';
+import { MotionPressable } from '@/theme/newMotionPressable';
+import { fieldTone, focusedFieldStyle, injectFieldFocusCss } from '@/theme/newFieldFocus';
 import { legacyLeafSize, pickLeafTone } from '@/services/newLeafLoaderRules';
 import {
+  disabledLook,
+  disabledStyle,
   isAccentSurface,
   mapColor,
   mapStyleProp,
@@ -23,6 +27,7 @@ import {
 export * from 'react-native';
 
 type AnyProps = Record<string, any>;
+const WEB = RN.Platform.OS === 'web';
 
 /**
  * Wraps a React Native component so its colours follow the active theme (light OR dark).
@@ -38,7 +43,7 @@ function themed(
   styleProps: string[],
   colorProps: string[] = [],
   name = 'Themed',
-  opts: { container?: boolean; colorRole?: ColorRole } = {}
+  opts: { container?: boolean; pressable?: boolean; colorRole?: ColorRole } = {}
 ) {
   const colorRole: ColorRole = opts.colorRole ?? 'text';
   const C = React.forwardRef<any, AnyProps>((props, ref) => {
@@ -57,9 +62,19 @@ function themed(
       if (typeof v === 'string') next[k] = one(v);
       else if (Array.isArray(v)) next[k] = v.map((c) => (typeof c === 'string' ? one(c) : c));
     }
-    const node = <Base ref={ref} {...next} />;
+    const look = opts.pressable && props.disabled ? disabledLook(props.style) : null;
+    if (look) {
+      const mapped = next.style;
+      const extra = disabledStyle(look, mode);
+      next.style = typeof mapped === 'function' ? (state: unknown) => [mapped(state), extra] : [mapped, extra];
+    }
+    let node = <Base ref={ref} {...next} />;
+    // Always present on pressables, so enabling / disabling a control never remounts its children.
+    if (opts.pressable) node = <DisabledProvider value={look === 'fill'}>{node}</DisabledProvider>;
     if (opts.container && paintsOpaqueBackground(props.style)) {
-      return <OnAccentProvider value={isAccentSurface(props.style, mode)}>{node}</OnAccentProvider>;
+      const surface = <OnAccentProvider value={look !== 'fill' && isAccentSurface(props.style, mode)}>{node}</OnAccentProvider>;
+      // A badge or tile with its own background inside a disabled control keeps its own label colours.
+      return opts.pressable ? surface : <DisabledProvider value={false}>{surface}</DisabledProvider>;
     }
     return node;
   });
@@ -78,18 +93,52 @@ const BaseThemedText: any = themed(RN.Text, ['style']);
 export const Text: typeof RN.Text = React.forwardRef<any, AnyProps>((props, ref) => {
   const mode = useThemeMapping();
   const inside = useInsideText();
+  const disabled = useInsideDisabled();
   if (!mode) return <BaseThemedText ref={ref} {...props} />;
-  const base = inside ? props.style : [{ color: mode === 'dark' ? DarkTheme.text : LightTheme.text }, props.style];
+  const T = mode === 'dark' ? DarkTheme : LightTheme;
+  const base = disabled
+    ? [props.style, { color: T.disabledText }]
+    : inside
+    ? props.style
+    : [{ color: T.text }, props.style];
   return (
     <InsideTextProvider>
       <BaseThemedText ref={ref} {...props} style={base} />
     </InsideTextProvider>
   );
 }) as any;
-export const TextInput: typeof RN.TextInput = themed(RN.TextInput, ['style'], ['placeholderTextColor']);
-export const Pressable: typeof RN.Pressable = themed(RN.Pressable, ['style'], [], 'Themed', { container: true });
-export const TouchableOpacity: typeof RN.TouchableOpacity = themed(RN.TouchableOpacity, ['style'], [], 'Themed', { container: true });
-export const TouchableHighlight: typeof RN.TouchableHighlight = themed(RN.TouchableHighlight, ['style'], [], 'Themed', { container: true });
+const BaseThemedTextInput: any = themed(RN.TextInput, ['style'], ['placeholderTextColor']);
+/** Inputs that do not set their own colours still get readable typed text and a visible, secondary placeholder. */
+export const TextInput: typeof RN.TextInput = React.forwardRef<any, AnyProps>((props, ref) => {
+  const mode = useThemeMapping();
+  const [focused, setFocused] = useState(false);
+  if (!mode) return <BaseThemedTextInput ref={ref} {...props} />;
+  const T = mode === 'dark' ? DarkTheme : LightTheme;
+  const tone = fieldTone(props.style, mode);
+  if (tone) injectFieldFocusCss();
+  const native = tone && !WEB;
+  return (
+    <BaseThemedTextInput
+      ref={ref}
+      {...props}
+      {...(tone && WEB ? { dataSet: { ...props.dataSet, motionField: tone } } : null)}
+      {...(native
+        ? {
+            onFocus: (e: unknown) => { setFocused(true); props.onFocus?.(e); },
+            onBlur: (e: unknown) => { setFocused(false); props.onBlur?.(e); },
+          }
+        : null)}
+      placeholderTextColor={props.placeholderTextColor ?? T.textSecondary}
+      style={[{ color: T.text }, props.style, native && focused ? focusedFieldStyle(tone) : null]}
+    />
+  );
+}) as any;
+/** Every Pressable gives press feedback (theme/newMotionPressable.tsx). */
+export const Pressable: typeof RN.Pressable = themed(MotionPressable, ['style'], [], 'Themed', { container: true, pressable: true });
+/** For cards that only stop a tap from reaching the backdrop behind them: no press feedback. */
+export const StillPressable: typeof RN.Pressable = themed(RN.Pressable, ['style'], [], 'Themed', { container: true, pressable: true });
+export const TouchableOpacity: typeof RN.TouchableOpacity = themed(RN.TouchableOpacity, ['style'], [], 'Themed', { container: true, pressable: true });
+export const TouchableHighlight: typeof RN.TouchableHighlight = themed(RN.TouchableHighlight, ['style'], [], 'Themed', { container: true, pressable: true });
 export const ScrollView: typeof RN.ScrollView = themed(RN.ScrollView, ['style', 'contentContainerStyle']);
 export const FlatList: typeof RN.FlatList = themed(RN.FlatList, LIST_STYLES);
 export const SectionList: typeof RN.SectionList = themed(RN.SectionList, LIST_STYLES);
@@ -104,12 +153,13 @@ export const KeyboardAvoidingView: typeof RN.KeyboardAvoidingView = themed(RN.Ke
 export const ActivityIndicator: typeof RN.ActivityIndicator = React.forwardRef<any, AnyProps>((props, _ref) => {
   const mode = useThemeMapping();
   const onAccent = useOnAccent();
+  const disabled = useInsideDisabled();
   const { size, color, animating = true, hidesWhenStopped = true, style, testID, accessibilityLabel } = props;
   const mappedStyle = mode && style != null ? mapStyleProp(style, mode, onAccent) : style;
   return (
     <LeafLoadingIndicator
       size={legacyLeafSize(size)}
-      tone={pickLeafTone({ legacyColor: color, onAccent })}
+      tone={pickLeafTone({ legacyColor: disabled ? undefined : color, onAccent })}
       animating={animating}
       hidesWhenStopped={hidesWhenStopped}
       style={mappedStyle}

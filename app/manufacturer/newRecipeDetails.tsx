@@ -11,9 +11,11 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionTitle } from '@/components/common/SectionTitle';
 import { Button } from '@/components/common/Button';
 import { useNewRecipes } from '@/services/newRecipeBackendService';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 export default function NewRecipeDetailsScreen() {
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const params = useLocalSearchParams();
   const productId = typeof params.productId === 'string' ? params.productId : '';
 
@@ -39,7 +41,7 @@ export default function NewRecipeDetailsScreen() {
           {!recipesLoading && productId ? (
             <Button title="Create recipe" onPress={() => router.push(`/manufacturer/newRecipeForm?productId=${productId}` as any)} />
           ) : null}
-          <Button title="Back to library" variant="secondary" onPress={() => router.back()} />
+          <Button title="Back to library" variant="secondary" onPress={goBack} />
         </View>
       </BurgundyCanvas>
     );

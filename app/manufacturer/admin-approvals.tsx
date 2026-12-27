@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -47,6 +48,7 @@ import {
 } from '@/types';
 import { translateCategory, translateStatus, useTranslation } from '@/lib/i18n';
 import { useRootBackProtection } from '@/services/newAuthSecurityGuard';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 const STATUS_FILTERS: (ManufacturerApplicationStatus | 'All')[] = [
   'All',
@@ -96,6 +98,7 @@ function formatDateTime(iso?: string): string {
 export default function AdminManufacturerApprovalsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const customerUser = useAppStore((s) => s.customerUser);
   const showToast = useAppStore((s) => s.showToast);
   const signOut = useAppStore((s) => s.signOut);
@@ -275,7 +278,7 @@ export default function AdminManufacturerApprovalsScreen() {
             <Text style={styles.lockSub}>
               {t('register.adminNotice')}
             </Text>
-            <Button title={t('actions.goBack')} onPress={() => router.back()} />
+            <Button title={t('actions.goBack')} onPress={goBack} />
           </View>
         </View>
       </BurgundyCanvas>
@@ -366,8 +369,8 @@ export default function AdminManufacturerApprovalsScreen() {
                   .filter(Boolean)
                   .join(' · ');
                 return (
+                  <NewListRow key={app.id}>
                   <NewAdminApplicationCard
-                    key={app.id}
                     businessName={app.companyName || app.fullName || 'Unnamed Applicant'}
                     applicantLine={applicantLine || 'Manufacturer Applicant'}
                     location={location}
@@ -379,6 +382,7 @@ export default function AdminManufacturerApprovalsScreen() {
                     actionLabel="View Details"
                     onPress={() => openApplication(app.id)}
                   />
+                  </NewListRow>
                 );
               })}
             </View>

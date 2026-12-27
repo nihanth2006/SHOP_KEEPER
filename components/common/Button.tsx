@@ -5,8 +5,10 @@ import {
   StyleProp,
   StyleSheet,
   Text,
+  View,
   ViewStyle,
 } from '@/theme/newThemedReactNative';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BrandPalette,
@@ -16,6 +18,7 @@ import {
   Shadows,
   UltraGlass,
 } from '@/constants/theme';
+import NewSwapView from '@/components/motion/newSwapView';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'turmeric' | 'chilli';
 
@@ -32,6 +35,8 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
   testID?: string;
+  /** Set for a moment AFTER the action really succeeded: the label turns into a check mark with this text. */
+  doneLabel?: string | null;
 }
 
 export function Button({
@@ -47,6 +52,7 @@ export function Button({
   style,
   compact = false,
   testID,
+  doneLabel,
 }: ButtonProps) {
   const isPrimary = variant === 'primary';
   const isSecondary = variant === 'secondary';
@@ -58,6 +64,10 @@ export function Button({
   const hasDarkLabel = isSecondary || isGhost || isTurmeric;
   const hasOrangeLabel = isSecondary;
   const isSolidColor = isPrimary || isChilli;
+  const labelColor = hasOrangeLabel ? '#075B25' : hasDarkLabel ? BrandPalette.darkText : '#FFFFFF';
+  // Icons follow the label, so an icon authored for a green button stays visible on a light one (and vice versa).
+  const tint = (icon: React.ReactNode) =>
+    React.isValidElement<{ color?: string }>(icon) && icon.props.color ? React.cloneElement(icon, { color: labelColor }) : icon;
 
   return (
     <Pressable
@@ -107,15 +117,19 @@ export function Button({
       )}
 
 
-      {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={hasOrangeLabel ? '#075B25' : hasDarkLabel ? BrandPalette.darkText : '#FFFFFF'}
-        />
-      ) : (
-        <>
-          {leftIcon}
-          {title ? (
+      {/* The label keeps its place while loading, so the button does not change size. */}
+      <NewSwapView
+        id={loading ? 'busy' : doneLabel ? 'done' : 'label'}
+        style={[styles.content, compact && styles.contentCompact, !title && !doneLabel && styles.contentFree]}
+      >
+        {loading ? (
+          <View style={styles.busy} pointerEvents="none">
+            <ActivityIndicator size="small" color={labelColor} />
+          </View>
+        ) : null}
+        <View style={[styles.content, compact && styles.contentCompact, !title && !doneLabel && styles.contentFree, loading && styles.hiddenLabel]}>
+          {doneLabel ? <Ionicons name="checkmark-circle" size={compact ? 14 : 18} color={labelColor} /> : tint(leftIcon)}
+          {title || doneLabel ? (
             <Text
               numberOfLines={compact ? 1 : undefined}
               style={[
@@ -124,14 +138,14 @@ export function Button({
                 hasOrangeLabel ? styles.labelOrange : hasDarkLabel ? styles.labelDark : styles.labelLight,
               ]}
             >
-              {title}
+              {doneLabel || title}
             </Text>
           ) : (
             children
           )}
-          {rightIcon}
-        </>
-      )}
+          {doneLabel ? null : tint(rightIcon)}
+        </View>
+      </NewSwapView>
     </Pressable>
   );
 }
@@ -150,6 +164,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  contentCompact: { gap: 5 },
+  /** Free-form children keep the whole width they had when they sat directly in the button. */
+  contentFree: { flexGrow: 1 },
+  hiddenLabel: { opacity: 0 },
+  busy: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
   compact: {
     minHeight: 38,
     paddingHorizontal: 10,

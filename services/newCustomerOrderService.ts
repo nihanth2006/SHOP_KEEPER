@@ -174,7 +174,7 @@ export async function placeCustomerOrderApi(payload: PlaceCustomerOrderPayload):
     const productIds = Array.from(new Set(payload.items.map((i) => i.productId).filter(Boolean)));
     const { data: catalogRows } = await supabase
       .from('customer_products')
-      .select('id, name, maker, weight_label, price, image, is_available, manual_out_of_stock')
+      .select('id, name, maker, weight_label, price, sizes, image, is_available, manual_out_of_stock')
       .in('id', productIds);
 
     const catMap = new Map<string, any>();
@@ -185,15 +185,8 @@ export async function placeCustomerOrderApi(payload: PlaceCustomerOrderPayload):
       if (cat && (cat.is_available === false || cat.manual_out_of_stock)) {
         throw new Error(`${cat.name || item.name} is currently Out of Stock.`);
       }
-      let unitPrice = Math.round(Number(item.unitPrice));
-      if (cat && Number(cat.price) > 0) {
-        const baseGrams = parseSizeWeightGrams(cat.weight_label || '500 g');
-        const reqGrams = parseSizeWeightGrams(item.sizeLabel);
-        unitPrice =
-          baseGrams > 0 && reqGrams > 0 && reqGrams !== baseGrams
-            ? Math.max(1, Math.round((Number(cat.price) * reqGrams) / baseGrams))
-            : Math.round(Number(cat.price));
-      }
+      const listed = Array.isArray(cat?.sizes) ? cat.sizes.find((z: any) => z.label === item.sizeLabel) : null;
+      const unitPrice = Math.round(Number(listed?.price ?? item.unitPrice));
       return {
         productId: item.productId,
         name: String(cat?.name || item.name),

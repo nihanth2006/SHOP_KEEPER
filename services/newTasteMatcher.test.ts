@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'bun:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { describe, it } from 'node:test';
 import type { CustomerProduct, TasteProfile } from '@/types';
 import {
+  TASTE_WEIGHTS,
+  getTasteMatchTier,
   parseProductTasteAttributes,
   parseTasteProfile,
   rankTasteProducts,
+  resolveTasteAttributes,
+  scoreTaste,
   validateTasteProfile,
 } from '@/services/tasteMatcher';
 
@@ -96,274 +101,120 @@ function loadRealCatalogProducts(): CustomerProduct[] {
   });
 }
 
-const ALL_56_PRODUCTS = loadRealCatalogProducts();
+const ALL = loadRealCatalogProducts().map((p) => ({ ...p, isAvailable: true }));
+const byId = (id: string) => ALL.find((p) => p.id === id)!;
 
-const BASE_PROFILE: TasteProfile = {
-  heatLevel: 'Spicy',
-  tanginess: 'Sharp & sour',
-  oilBase: 'Sesame oil',
-  favouriteBase: ['Mango'],
-  garlicPreference: 'No garlic / Jain',
-  jarSize: '500 g',
-};
+const prefs = (
+  heatLevel: TasteProfile['heatLevel'],
+  tanginess: TasteProfile['tanginess'],
+  oilBase: TasteProfile['oilBase'],
+  favouriteBase: TasteProfile['favouriteBase'],
+  garlic: boolean
+): TasteProfile => ({ heatLevel, tanginess, oilBase, favouriteBase, garlicPreference: garlic ? 'With garlic' : 'No garlic / Jain' });
 
-describe('Taste Matcher — real 56-product catalog', () => {
-  it('loads all 56 catalogue products with valid taste attributes', () => {
-    expect(ALL_56_PRODUCTS.length).toBe(56);
-    expect(ALL_56_PRODUCTS.every((p) => Boolean(p.tasteAttributes))).toBe(true);
-    // All products start unstocked (isAvailable: false) before manufacturer release
-    expect(ALL_56_PRODUCTS.every((p) => p.isAvailable === false)).toBe(true);
+/** The four combinations from the brief. */
+const COMBOS = [
+  prefs('Mild', 'Mildly tangy', 'Sesame oil', ['Mango'], true),
+  prefs('Spicy', 'Sharp & sour', 'Groundnut oil', ['Gongura'], false),
+  prefs('Medium', 'Balanced', 'Mustard oil', ['Lemon', 'Amla'], true),
+  prefs('Extra spicy', 'Sharp & sour', 'Sesame oil', ['Mango', 'Chilli', 'Gongura'], false),
+];
+
+describe('Taste Matcher scoring', () => {
+  it('weights are 20 / 20 / 20 / 25 / 15 and add to 100', () => {
+    assert.deepEqual({ ...TASTE_WEIGHTS }, { heat: 20, tanginess: 20, oil: 20, ingredients: 25, garlic: 15 });
   });
 
-  it('1. High spice + garlic-free (original bug: all 56 products unstocked)', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Extra spicy',
-      favouriteBase: ['Chilli'],
-      garlicPreference: 'No garlic / Jain',
+  it('gold tiers start at 85 and 70', () => {
+    assert.deepEqual([100, 85, 84, 70, 69, 0].map(getTasteMatchTier), ['strong', 'strong', 'good', 'good', 'normal', 'normal']);
+  });
+
+  it('asks five questions: no jar size in validation or in a saved profile', () => {
+    assert.deepEqual(validateTasteProfile(undefined).missing, ['heatLevel', 'tanginess', 'oilBase', 'favouriteBase', 'garlicPreference']);
+    assert.equal(validateTasteProfile(COMBOS[0]).ok, true);
+    // A profile saved by the six-question version still loads; only the old jar size is dropped.
+    assert.deepEqual(parseTasteProfile({ ...COMBOS[0], jarSize: '1 kg' }), COMBOS[0]);
+  });
+
+  it('adds up the score by hand', () => {
+    // Avakaya: Spicy, Sharp, sesame oil, mango, no garlic.
+    const a = resolveTasteAttributes(byId('prod-avakaya'));
+    assert.equal(scoreTaste(prefs('Spicy', 'Sharp & sour', 'Sesame oil', ['Mango'], false), a).score, 100);
+    // Heat one step off (13.33) + tang (20) + wrong oil (0) + mango (25) + garlic wrong (0) = 58.
+    assert.equal(scoreTaste(prefs('Medium', 'Sharp & sour', 'Mustard oil', ['Mango'], true), a).score, 58);
+  });
+
+  it('gives nothing for missing attributes', () => {
+    // Lime lists no oil, so even the right heat, tang, hero and garlic stop at 80.
+    const lime = resolveTasteAttributes(byId('prod-lime'));
+    assert.equal(lime.oilBase, undefined);
+    for (const oil of ['Sesame oil', 'Groundnut oil', 'Mustard oil'] as const) {
+      assert.equal(scoreTaste(prefs('Medium', 'Sharp & sour', oil, ['Lemon'], false), lime).score, 80);
+    }
+    const mixed = resolveTasteAttributes(byId('prod-mixed-fruit'));
+    assert.equal(mixed.containsGarlic, undefined);
+  });
+
+  it('reads heroes from main ingredients only', () => {
+    const heroes = (id: string) => resolveTasteAttributes(byId(id)).heroIngredients;
+    assert.deepEqual(heroes('prod-avakaya'), ['Mango']);
+    assert.deepEqual(heroes('prod-mixed-fruit'), ['Mango', 'Amla']);
+    assert.deepEqual(heroes('prod-gongura-mango'), ['Mango', 'Gongura']);
+    for (const id of ['prod-coriander', 'prod-orange-peel', 'prod-ginger', 'prod-tamarind', 'prod-mint']) assert.deepEqual(heroes(id), []);
+  });
+
+  it('uses manufacturer-verified attributes when there are any', () => {
+    const verified = parseProductTasteAttributes({
+      spiceLevel: 'Mild', tanginess: 'Mild', oilBase: 'Mustard', heroIngredients: ['Tomato'], containsGarlic: true, verificationStatus: 'verified',
     });
-    expect(res.consideredCount).toBe(56);
-    expect(res.recommendations.length).toBeGreaterThan(0);
-    expect(res.outOfStockCount).toBe(res.recommendations.length);
-    expect(res.recommendations.every((r) => !r.product.tasteAttributes?.containsGarlic)).toBe(true);
-    expect(res.excludedReasons.garlicExcluded).toBe(15);
+    const a = resolveTasteAttributes({ ...byId('prod-lime'), tasteAttributes: verified });
+    assert.equal(a.oilBase, 'Mustard');
+    assert.deepEqual(a.heroIngredients, ['Tomato']);
   });
+});
 
-  it('2. Medium spice preference', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Medium',
-      tanginess: 'Balanced',
-      favouriteBase: ['Mango'],
-      garlicPreference: 'With garlic',
-    });
-    expect(res.recommendations.length).toBe(56);
-    expect(res.recommendations[0].matchPercentage).toBeGreaterThanOrEqual(80);
-  });
-
-  it('3. Mild spice preference', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Mild',
-      tanginess: 'Balanced',
-      favouriteBase: ['Amla'],
-      garlicPreference: 'No garlic / Jain',
-    });
-    expect(res.recommendations.length).toBe(41);
-    expect(res.recommendations[0].matchPercentage).toBeGreaterThanOrEqual(75);
-  });
-
-  it('4. High sour / Sharp & sour preference', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      tanginess: 'Sharp & sour',
-      favouriteBase: ['Lemon'],
-      garlicPreference: 'No garlic / Jain',
-    });
-    expect(res.recommendations.length).toBe(41);
-    expect(res.recommendations[0].product.tasteAttributes?.tanginess).toBe('Sharp');
-  });
-
-  it('5. Low sour / Mildly tangy triggers close-match fallback cleanly', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Mild',
-      tanginess: 'Mildly tangy',
-      oilBase: 'Groundnut oil',
-      favouriteBase: ['Tomato'],
-      garlicPreference: 'With garlic',
-    });
-    expect(res.recommendations.length).toBe(56);
-    expect(res.hasPerfectTasteMatch).toBe(false);
-    expect(res.isCloseMatchFallback).toBe(true);
-  });
-
-  it('6. Vegetable / Amla & Lemon category-like preferences', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      favouriteBase: ['Amla', 'Lemon'],
-      oilBase: 'Sesame oil',
-    });
-    expect(res.recommendations.length).toBe(41);
-    expect(
-      res.recommendations
-        .slice(0, 10)
-        .some((r) => ['Amla', 'Lemon', 'Lime', 'Citron'].some((k) => r.product.name.includes(k)))
-    ).toBe(true);
-  });
-
-  it('7. Mango & Gongura mixed preference with garlic allowed', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Spicy',
-      tanginess: 'Sharp & sour',
-      oilBase: 'Sesame oil',
-      favouriteBase: ['Mango', 'Gongura'],
-      garlicPreference: 'With garlic',
-    });
-    expect(res.recommendations.length).toBe(56);
-    expect(res.recommendations[0].matchPercentage).toBeGreaterThanOrEqual(80);
-  });
-
-  it('8. Tomato preference', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Medium',
-      tanginess: 'Sharp & sour',
-      oilBase: 'Sesame oil',
-      favouriteBase: ['Tomato'],
-      garlicPreference: 'With garlic',
-    });
-    expect(res.recommendations.length).toBe(56);
-    expect(res.recommendations[0].product.name.toLowerCase()).toContain('tomato');
-  });
-
-  it('9. Exact 100% perfect match when catalog matches all 5 criteria', () => {
-    const productsWithStock = ALL_56_PRODUCTS.map((p) =>
-      p.id === 'prod-avakaya' ? { ...p, isAvailable: true } : p
-    );
-    const avakaya = productsWithStock.find((p) => p.id === 'prod-avakaya')!;
-    const attrs = avakaya.tasteAttributes!;
-    const res = rankTasteProducts(productsWithStock, {
-      heatLevel: attrs.spiceLevel,
-      tanginess:
-        attrs.tanginess === 'Sharp'
-          ? 'Sharp & sour'
-          : attrs.tanginess === 'Mild'
-            ? 'Mildly tangy'
-            : 'Balanced',
-      oilBase: `${attrs.oilBase} oil` as TasteProfile['oilBase'],
-      favouriteBase: ['Mango'],
-      garlicPreference: attrs.containsGarlic ? 'With garlic' : 'No garlic / Jain',
-      jarSize: '500 g',
-    });
-    expect(res.hasPerfectTasteMatch).toBe(true);
-    expect(res.isCloseMatchFallback).toBe(false);
-    expect(res.recommendations[0].matchPercentage).toBe(100);
-    expect(res.recommendations[0].isAvailable).toBe(true);
-  });
-
-  it('10. Rejects missing required answers cleanly via validateTasteProfile & rankTasteProducts', () => {
-    expect(validateTasteProfile({ ...BASE_PROFILE, favouriteBase: [] }).ok).toBe(false);
-    expect(validateTasteProfile({ ...BASE_PROFILE, heatLevel: undefined }).ok).toBe(false);
-    expect(() =>
-      rankTasteProducts(ALL_56_PRODUCTS, { ...BASE_PROFILE, favouriteBase: [] })
-    ).toThrow(/Please complete all taste preferences/);
-  });
-
-  it('11. Rejects non-canonical translated labels in parseTasteProfile', () => {
-    expect(
-      parseTasteProfile({
-        ...BASE_PROFILE,
-        heatLevel: 'तीखा',
-      })
-    ).toBeUndefined();
-    expect(parseTasteProfile(BASE_PROFILE)).toEqual(BASE_PROFILE);
-  });
-
-  it('12. Re-submitting with different preferences updates ranking immediately', () => {
-    const mangoRes = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      favouriteBase: ['Mango'],
-      oilBase: 'Sesame oil',
-    });
-    const gonguraRes = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      heatLevel: 'Spicy',
-      tanginess: 'Sharp & sour',
-      oilBase: 'Groundnut oil',
-      favouriteBase: ['Gongura'],
-      garlicPreference: 'With garlic',
-    });
-    expect(mangoRes.recommendations[0].product.id).not.toBe(
-      gonguraRes.recommendations[0].product.id
-    );
-  });
-
-  it('13. Incomplete taste metadata on some products does NOT crash or hide all 56 products', () => {
-    const mixed = ALL_56_PRODUCTS.map((p, idx) =>
-      idx === 0 || idx === 5
-        ? { ...p, tasteAttributes: undefined, sizes: [] }
-        : p
-    );
-    const res = rankTasteProducts(mixed, {
-      ...BASE_PROFILE,
-      garlicPreference: 'With garlic',
-    });
-    expect(res.recommendations.length).toBe(56);
-    expect(res.derivedProfileCount).toBe(2);
-    expect(
-      res.recommendations.filter((r) => r.usesDerivedAttributes).length
-    ).toBe(2);
-  });
-
-  it('14. Unverifiable garlic metadata is excluded for No garlic / Jain', () => {
-    const products: CustomerProduct[] = [
-      {
-        ...ALL_56_PRODUCTS[0],
-        id: 'unknown-garlic',
-        name: 'Mystery Pickle',
-        ingredients: '',
-        tasteAttributes: undefined,
-      },
-      ALL_56_PRODUCTS.find((p) => !p.tasteAttributes?.containsGarlic)!,
-    ];
-    const res = rankTasteProducts(products, {
-      ...BASE_PROFILE,
-      garlicPreference: 'No garlic / Jain',
-    });
-    expect(res.recommendations.length).toBe(1);
-    expect(res.excludedReasons.unverifiableGarlic).toBe(1);
-  });
-
-  it('15. Empty catalog returns 0 recommendations without throwing', () => {
-    const res = rankTasteProducts([], BASE_PROFILE);
-    expect(res.recommendations).toEqual([]);
-    expect(res.consideredCount).toBe(0);
-    expect(res.hasPerfectTasteMatch).toBe(false);
-    expect(res.isCloseMatchFallback).toBe(false);
-  });
-
-  it('16. Missing preferred jar size falls back gracefully to closest size', () => {
-    const singleSizeProducts = ALL_56_PRODUCTS.slice(0, 5).map((p) => ({
-      ...p,
-      sizes: [{ label: '250 g', grams: 250, price: 120 }],
-    }));
-    const res = rankTasteProducts(singleSizeProducts, {
-      ...BASE_PROFILE,
-      jarSize: '1 kg',
-      garlicPreference: 'With garlic',
-    });
-    expect(res.preferredSizeAvailable).toBe(false);
-    expect(res.recommendations.length).toBe(5);
-    expect(res.recommendations[0].selectedSize.label).toBe('250 g');
-  });
-
-  it('17. Hard dietary filter excludes every garlic product when No garlic / Jain selected', () => {
-    const res = rankTasteProducts(ALL_56_PRODUCTS, {
-      ...BASE_PROFILE,
-      garlicPreference: 'No garlic / Jain',
-    });
-    for (const rec of res.recommendations) {
-      expect(rec.product.tasteAttributes?.containsGarlic).toBe(false);
-      expect(/garlic|vellulli/i.test(rec.product.ingredients)).toBe(false);
+describe('Taste Matcher ranking — 56-product catalogue', () => {
+  it('evaluates all 56 for each combination and orders by score', () => {
+    for (const p of COMBOS) {
+      const r = rankTasteProducts(ALL, p);
+      assert.equal(r.consideredCount, 56);
+      assert.equal(r.eligibleCount + r.excludedCount, 56);
+      const scores = r.recommendations.map((x) => x.matchPercentage);
+      assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+      for (const x of r.recommendations) assert.equal(x.tier, getTasteMatchTier(x.matchPercentage));
+      assert.deepEqual(rankTasteProducts([...ALL].reverse(), p), r, 'order of the input does not matter');
     }
   });
 
-  it('18. Tie-breaker places in-stock products ahead of out-of-stock products with equal score', () => {
-    const a = { ...ALL_56_PRODUCTS[0], isAvailable: false, name: 'A Pickle' };
-    const b = {
-      ...ALL_56_PRODUCTS[0],
-      id: 'prod-b-clone',
-      isAvailable: true,
-      name: 'Z Pickle',
-    };
-    const res = rankTasteProducts([a, b], {
-      ...BASE_PROFILE,
-      garlicPreference: 'With garlic',
-    });
-    expect(res.recommendations[0].product.id).toBe('prod-b-clone');
-    expect(res.recommendations[0].isAvailable).toBe(true);
-    expect(res.recommendations[1].isAvailable).toBe(false);
+  it('rankings change with the preferences', () => {
+    const tops = COMBOS.map((p) => rankTasteProducts(ALL, p).recommendations.slice(0, 5).map((x) => x.product.id).join());
+    assert.equal(new Set(tops).size, 4);
+  });
+
+  it('No garlic / Jain never shows garlic or unconfirmed products', () => {
+    const r = rankTasteProducts(ALL, COMBOS[1]);
+    assert.equal(r.excludedReasons.garlicExcluded, 15);
+    assert.equal(r.excludedReasons.unverifiableGarlic, 2);
+    assert.equal(r.eligibleCount, 39);
+    assert.ok(r.recommendations.every((x) => x.attributes.containsGarlic === false));
+  });
+
+  it('keeps all 56 when garlic is wanted, ranking garlic-free ones lower', () => {
+    assert.equal(rankTasteProducts(ALL, COMBOS[0]).eligibleCount, 56);
+  });
+
+  it('stock changes what can be bought, never the score', () => {
+    const scoreMap = (list: CustomerProduct[]) =>
+      Object.fromEntries(rankTasteProducts(list, COMBOS[0]).recommendations.map((x) => [x.product.id, x.matchPercentage]));
+    const soldOut = ALL.map((p) => ({ ...p, isAvailable: false }));
+    assert.deepEqual(scoreMap(soldOut), scoreMap(ALL));
+    assert.equal(rankTasteProducts(soldOut, COMBOS[0]).outOfStockCount, 56);
+    const oneSize = { ...byId('prod-amla'), sizeStockMap: { '1 kg': 0, '250 g': 0, '500 g': 0 } };
+    assert.equal(rankTasteProducts([oneSize], COMBOS[0]).recommendations[0].isAvailable, false);
+  });
+
+  it('refuses incomplete preferences and copes with an empty catalogue', () => {
+    assert.throws(() => rankTasteProducts(ALL, { ...COMBOS[0], favouriteBase: [] }), /Please complete all taste preferences/);
+    assert.equal(rankTasteProducts([], COMBOS[0]).eligibleCount, 0);
   });
 });

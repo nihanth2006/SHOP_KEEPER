@@ -29,7 +29,7 @@ export default function SupplierMoreScreen() {
   const status = String(supplierProfile?.verificationStatus ?? '');
   const initials = org.split(/\s+/).slice(0, 2).map((w: string) => w[0]?.toUpperCase() ?? '').join('') || 'SP';
   return (
-    <OpsScreen title="More" showBack={false} avatarText={initials} bottomPad={116}>
+    <OpsScreen title="More" avatarText={initials} bottomPad={116}>
       <OpsCard onPress={() => router.push('/supplier/profile' as any)}>
         <View style={opsStyles.rowGap}>
           <View style={{ flex: 1 }}>

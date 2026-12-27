@@ -31,8 +31,7 @@ import { TopBar } from '@/components/common/TopBar';
 import { NewUserProfileAvatar } from '@/components/common/newUserProfileAvatar';
 import { SectionTitle } from '@/components/common/SectionTitle';
 import { ProductTile } from '@/components/cards/ProductTile';
-import { ComboOfferTile } from '@/components/cards/ComboOfferTile';
-import { COMBO_OFFERS } from '@/data/mock/comboOffers';
+import NewComboEntryCard from '@/components/customer/newComboEntryCard';
 import { projectCustomerProductAvailability } from '@/services/productionBatchEngine';
 import { useAppStore } from '@/store/useAppStore';
 import { useTranslation, translateCategory } from '@/lib/i18n';
@@ -357,26 +356,7 @@ export default function CustomerHomeScreen() {
           style={[styles.purpleZone, WebGlassStyle.card(22)]}
           testID="customer-home-purple-zone"
         >
-          {/* Combo Offers */}
-          <SectionTitle
-            title={tI18n('customer.home.comboOffers', t.comboOffers)}
-            actionLabel={tI18n('navigation.explore', t.explore)}
-            onActionPress={() => router.push('/customer/(tabs)/explore')}
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.featuredRow}
-          >
-            {COMBO_OFFERS.map((offer) => (
-              <ComboOfferTile
-                key={offer.id}
-                offer={offer}
-                products={products}
-                width={300}
-              />
-            ))}
-          </ScrollView>
+          <NewComboEntryCard />
 
           {/* Andhra Avakaya Story Banner */}
           <Pressable
@@ -716,7 +696,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: 'rgba(7, 91, 37, 0.84)',
+    backgroundColor: 'rgba(7, 91, 37, 0.92)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

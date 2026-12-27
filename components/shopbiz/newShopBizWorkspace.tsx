@@ -1,9 +1,13 @@
 // Manufacturer <-> Shop Owner business chat · one conversation per outlet stock request.
 // Same screen for both roles (role comes from the server's viewer_role): realtime chat, attachments, quotation cards,
-// payment card with Razorpay Pay Now, and the packing / dispatch / receipt progress of the order.
+// payment card with Razorpay Pay Now, and a link to the order screen where batches, packaging, dispatch and receipt are handled.
 // All business changes are database RPCs or the new-shop-payments Edge Function; this screen only asks and then shows what the server confirms.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import NewMessageJump from '@/components/motion/newMessageJump';
+import { useFreshIds } from '@/components/motion/newMotionHooks';
+import { isNearEnd } from '@/services/newMotionRules';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
@@ -12,13 +16,14 @@ import { Button } from '@/components/common/Button';
 import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
 import { ErrorBox, ReasonDialog, Row, fmtDate, money } from '@/components/manufacturer/newMfgUi';
 import { ChatBubble, Composer, OrderPill, PaymentCard, PaymentPill, QuotationCard, QuotationPill } from '@/components/shopbiz/newShopBizUi';
-import { DispatchDialog, QuotationBuilderModal, type QuoteDraftValues } from '@/components/shopbiz/newShopBizManufacturerDialogs';
+import { QuotationBuilderModal, type QuoteDraftValues } from '@/components/shopbiz/newShopBizManufacturerDialogs';
 import { pickChatAttachment } from '@/services/newChatFilePicker';
 import { newShopBusinessService, type ShopBizDetail, type ShopBizMessage, type ShopBizPaymentRequest } from '@/services/newShopBusinessService';
-import { deriveStage, nextFulfilmentStep, stageLabel, type ShopBizRole } from '@/services/newShopBusinessRules';
+import { deriveStage, stageLabel, type ShopBizRole } from '@/services/newShopBusinessRules';
+import { fulfilLabel } from '@/services/newShopFulfilmentRules';
 import { useAppStore } from '@/store/useAppStore';
 
-type Dialog = null | 'reject_quote' | 'revision' | 'withdraw' | 'cancel_order' | 'reject_request' | 'quote_builder' | 'dispatch';
+type Dialog = null | 'reject_quote' | 'revision' | 'withdraw' | 'cancel_order' | 'reject_request' | 'quote_builder';
 
 export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -37,7 +42,10 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
   const [payError, setPayError] = useState<string | null>(null);
   const scroller = useRef<any>(null);
   const initial = useRef(true);
-  const knownIds = useRef<Set<string>>(new Set());
+  // Set once the history has loaded: only messages that arrive after that slide in.
+  const [historyReady, setHistoryReady] = useState(false);
+  const nearEnd = useRef(true);
+  const [unseen, setUnseen] = useState(0);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -61,7 +69,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
 
   const loadMessages = useCallback(async () => {
     if (!id) return;
-    try { const list = await newShopBusinessService.messages(id); if (alive.current) setMessages(list); } catch (e: any) { if (alive.current) setError(e?.message ?? 'Could not load messages.'); }
+    try { const list = await newShopBusinessService.messages(id); if (alive.current) { setMessages(list); setHistoryReady(true); } } catch (e: any) { if (alive.current) setError(e?.message ?? 'Could not load messages.'); }
   }, [id]);
 
   // first load + realtime
@@ -88,14 +96,23 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     if (role === 'shop_owner' && latestQ?.status === 'SENT') void newShopBusinessService.markQuotationViewed(latestQ.id).then(() => loadDetail()).catch(() => undefined);
   }, [role, latestQ?.id, latestQ?.status, loadDetail]);
 
-  // scroll to the newest message
+  const fresh = useFreshIds(useMemo(() => messages.map((m) => m.id), [messages]), historyReady, true);
+  // A quotation or payment card is drawn a moment after its message, once the server has returned its details.
+  const arrived = useRef(new Set<string>());
+  fresh.forEach((m) => arrived.current.add(m));
+  // Scroll to the newest message, unless the reader is further up: then a chip offers to jump down.
+  const lastCount = useRef(0);
   useEffect(() => {
     if (!messages.length) return;
+    const added = messages.length - lastCount.current;
+    lastCount.current = messages.length;
+    const mine = messages[messages.length - 1]?.sender_role === role;
+    if (!initial.current && added > 0 && !nearEnd.current && !mine) { setUnseen((n) => n + added); return; }
     const t = setTimeout(() => scroller.current?.scrollToEnd?.({ animated: !initial.current }), 60);
     initial.current = false;
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, quotations.length]);
-  useEffect(() => { for (const m of messages) knownIds.current.add(m.id); }, [messages]);
 
   const payments = detail?.payment_requests ?? [];
   const livePayment: ShopBizPaymentRequest | null = useMemo(() => [...payments].reverse().find((p) => !['PAYMENT_EXPIRED', 'PAYMENT_REFUNDED'].includes(p.status)) ?? payments[payments.length - 1] ?? null, [payments]);
@@ -105,7 +122,10 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
   const acceptedQ = quotations.find((q) => q.status === 'ACCEPTED') ?? null;
   const payStatus = livePayment?.status ?? 'PAYMENT_NOT_CREATED';
   const stage = detail ? deriveStage({ order_status: orderStatus, quotation_status: (latestQ?.status as any) ?? 'NONE', payment_status: payStatus as any, commerce_mode: order.commerce_mode ?? 'QUOTED' }) : null;
-  const step = nextFulfilmentStep(orderStatus, payStatus);
+  // The detailed stage lives on the order; the chat only names it and links to the screen where the work happens.
+  const fulfilStage = order.fulfilment_status ? String(order.fulfilment_status) : null;
+  const paid = payStatus === 'PAYMENT_PAID_VERIFIED';
+  const openOrder = () => router.push({ pathname: role === 'manufacturer' ? '/manufacturer/newShopOrderFulfilment' : '/shop-owner/newShopOrderTracking', params: { id: String(order.id) } } as any);
 
   const run = async (key: string, fn: () => Promise<any>, ok?: string): Promise<boolean> => {
     setBusy(key);
@@ -141,7 +161,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     if (!requestId) return;
     setBusy('quote'); setDialogError(null);
     try {
-      await newShopBusinessService.saveQuotation({ requestId, lines: v.lines, deliveryCharge: v.deliveryCharge, discount: v.discount, taxPercent: v.taxPercent, expectedDispatch: v.expectedDispatch, expectedDelivery: v.expectedDelivery, validityDays: v.validityDays, terms: v.terms, notes: v.notes, send });
+      await newShopBusinessService.saveQuotation({ requestId, lines: v.lines, deliveryCharge: v.deliveryCharge, discount: v.discount, taxPercent: v.taxPercent, expectedPreparation: v.expectedPreparation, allowProduction: v.allowProduction, expectedDispatch: v.expectedDispatch, expectedDelivery: v.expectedDelivery, validityDays: v.validityDays, terms: v.terms, notes: v.notes, send });
       setDialog(null); showToast(send ? 'Quotation sent to the shop owner.' : 'Draft saved.', 'success'); await loadDetail(); await loadMessages();
     } catch (e: any) { setDialogError(e?.message ?? 'The quotation could not be saved.'); } finally { if (alive.current) setBusy(null); }
   };
@@ -152,7 +172,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     setBusy('pay'); setPayError(null);
     try {
       const r = await newShopBusinessService.payNow(latestQ.id, { name: customerUser?.fullName || undefined, email: customerUser?.email || undefined, contact: customerUser?.mobile || undefined });
-      if (r.paid) showToast(r.alreadyPaid ? 'This payment was already made.' : 'Payment verified. The manufacturer can now pack your order.', 'success');
+      if (r.paid) showToast(r.alreadyPaid ? 'This payment was already made.' : 'Payment verified. The manufacturer can now prepare your order.', 'success');
       else if (r.cancelled) showToast(r.error || 'Payment cancelled. You were not charged.');
       else { setPayError(r.error || 'The payment was not completed.'); showToast(r.error || 'The payment was not completed.', r.pending ? undefined : 'error'); }
     } finally { if (alive.current) setBusy(null); await loadDetail(); await loadMessages(); }
@@ -172,14 +192,6 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
       if (!r.ok) setPayError(r.error || 'The refund could not be processed.');
       else showToast(r.refunded ? 'Refund processed.' : r.message || 'Refund started.', r.refunded ? 'success' : undefined);
     } finally { if (alive.current) setBusy(null); await loadDetail(); await loadMessages(); }
-  };
-
-  // ---- fulfilment
-  const startPacking = () => run('pack', () => newShopBusinessService.advance(requestId!, 'PREPARING'), 'Packing started. The shop owner has been told.');
-  const dispatch = async (payload: { courierPartner: string; trackingReference: string; dispatched: Record<string, number> }) => {
-    setBusy('dispatch'); setDialogError(null);
-    try { await newShopBusinessService.advance(requestId!, 'DISPATCHED', payload); setDialog(null); showToast('Dispatched. The shop owner has been told.', 'success'); await loadDetail(); await loadMessages(); }
-    catch (e: any) { setDialogError(e?.message ?? 'The order could not be dispatched.'); } finally { if (alive.current) setBusy(null); }
   };
 
   const conv = detail?.conversation;
@@ -209,7 +221,14 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
     <View style={st.root} testID={`shopbiz-${role}-conversation`}>
       <TopBar title={counterName} showBack />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroller} contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        <View style={{ flex: 1 }}>
+        <ScrollView ref={scroller} scrollEventThrottle={100}
+          onScroll={(e) => {
+            const n = e.nativeEvent;
+            nearEnd.current = isNearEnd(n.contentOffset.y, n.layoutMeasurement.height, n.contentSize.height);
+            if (nearEnd.current) setUnseen(0);
+          }}
+          contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void loadDetail(true); void loadMessages(); }} tintColor="#148A3A" colors={['#148A3A']} />}>
           {error ? <ErrorBox message={error} onRetry={() => { void loadDetail(); void loadMessages(); }} /> : null}
           {loading && !detail ? <View style={st.center}><ActivityIndicator color="#148A3A" /><Text style={st.muted}>Opening conversation…</Text></View> : null}
@@ -219,7 +238,7 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
                 <View style={st.panelHead}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={st.panelKicker}>{role === 'manufacturer' ? 'SHOP ORDER' : 'WHOLESALE ORDER'} · {order.request_no}</Text>
-                    <Text style={st.panelTitle}>{stage ? stageLabel(stage) : ''}</Text>
+                    <Text style={st.panelTitle}>{fulfilStage && (paid || acceptedQ) ? fulfilLabel(fulfilStage) : stage ? stageLabel(stage) : ''}</Text>
                     <Text style={st.muted}>{subtitle}</Text>
                   </View>
                   <View style={{ gap: 6, alignItems: 'flex-end' }}>
@@ -246,14 +265,13 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
                 {order.decision_reason && closed ? <Text style={st.warn}>Reason: {order.decision_reason}</Text> : null}
                 <View style={st.actions}>
                   {mfgCanQuote && !draftQ ? <Button title={latestQ && ['REVISION_REQUESTED', 'EXPIRED', 'REJECTED', 'WITHDRAWN'].includes(latestQ.status) ? 'Send a new quotation' : 'Prepare quotation'} compact onPress={() => { setDialogError(null); setDialog('quote_builder'); }} testID="shopbiz-prepare-quote-btn" /> : null}
-                  {role === 'manufacturer' && step === 'PREPARING' ? <Button title="Start packing" compact loading={busy === 'pack'} disabled={!!busy} onPress={startPacking} testID="shopbiz-start-packing-btn" /> : null}
-                  {role === 'manufacturer' && step === 'DISPATCHED' ? <Button title="Mark dispatched" compact disabled={!!busy} onPress={() => { setDialogError(null); setDialog('dispatch'); }} testID="shopbiz-dispatch-btn" /> : null}
-                  {role === 'manufacturer' && orderStatus === 'APPROVED' && payStatus !== 'PAYMENT_PAID_VERIFIED' && acceptedQ ? <Text style={st.muted}>Waiting for the shop owner's verified payment before packing can start.</Text> : null}
+                  {fulfilStage && acceptedQ ? <Button title={role === 'manufacturer' ? (paid ? 'Prepare this order' : 'Open order') : ['DISPATCHED', 'IN_TRANSIT'].includes(fulfilStage) ? 'Track and confirm receipt' : 'Track order'} compact onPress={openOrder} testID="shopbiz-open-order-btn" /> : null}
+                  {role === 'manufacturer' && orderStatus === 'APPROVED' && payStatus !== 'PAYMENT_PAID_VERIFIED' && acceptedQ ? <Text style={st.muted}>Waiting for the shop owner's verified payment before preparation can start.</Text> : null}
                   {role === 'manufacturer' && ['APPROVED', 'PREPARING'].includes(orderStatus) ? <Button title="Cancel order" compact variant="danger" disabled={!!busy} onPress={() => setDialog('cancel_order')} testID="shopbiz-cancel-order-btn" /> : null}
                   {role === 'manufacturer' && requestOpen ? <Button title="Reject request" compact variant="secondary" disabled={!!busy} onPress={() => setDialog('reject_request')} testID="shopbiz-reject-request-btn" /> : null}
-                  {role === 'shop_owner' && orderStatus === 'DISPATCHED' ? <Button title="Confirm stock received" compact onPress={() => router.push({ pathname: '/shop-owner/newShopReceiveStock', params: { id: requestId! } } as any)} testID="shopbiz-confirm-receipt-btn" /> : null}
+                  {role === 'shop_owner' && orderStatus === 'DISPATCHED' && !fulfilStage ? <Button title="Confirm stock received" compact onPress={() => router.push({ pathname: '/shop-owner/newShopReceiveStock', params: { id: requestId! } } as any)} testID="shopbiz-confirm-receipt-btn" /> : null}
                   {role === 'shop_owner' && ['FULFILLED', 'DELIVERED'].includes(orderStatus) ? <Button title="View in My Stock" compact variant="secondary" onPress={() => router.push('/shop-owner/newShopStock' as any)} /> : null}
-                  <Button title="Request details" compact variant="secondary" onPress={() => router.push(role === 'manufacturer' ? ({ pathname: '/manufacturer/newShopRequests' } as any) : ({ pathname: '/shop-owner/newShopRequestDetails', params: { id: requestId! } } as any))} />
+                  <Button title="Request details" compact variant="secondary" onPress={() => router.push(role === 'manufacturer' ? (fulfilStage ? { pathname: '/manufacturer/newShopOrderFulfilment', params: { id: requestId! } } as any : { pathname: '/manufacturer/newShopRequests' } as any) : ({ pathname: '/shop-owner/newShopRequestDetails', params: { id: requestId! } } as any))} />
                 </View>
                 {draftQ ? (
                   <View style={{ gap: 6 }}>
@@ -264,22 +282,26 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
               </View>
 
               {messages.map((m) => {
-                if (m.message_type === 'quotation' && m.quotation_id) return <View key={m.id}>{quoteCard(m.quotation_id)}</View>;
+                if (m.message_type === 'quotation' && m.quotation_id) { const card = quoteCard(m.quotation_id); return card ? <NewFreshItem key={m.id} fresh={arrived.current.has(m.id)}>{card}</NewFreshItem> : null; }
                 if (m.message_type === 'payment_request' && m.payment_request_id) {
                   const p = payments.find((x) => x.id === m.payment_request_id);
                   if (!p) return null;
                   const isLive = livePayment?.id === p.id;
                   return (
-                    <PaymentCard key={m.id} p={p} role={role} quotationStatus={acceptedQ ? 'ACCEPTED' : latestQ?.status ?? 'NONE'} orderStatus={isLive ? orderStatus : 'CLOSED'} paying={busy === 'pay' && isLive} checking={busy === 'check' && isLive} refunding={busy === 'refund' && isLive}
+                    <NewFreshItem key={m.id} fresh={arrived.current.has(m.id)}>
+                    <PaymentCard p={p} role={role} quotationStatus={acceptedQ ? 'ACCEPTED' : latestQ?.status ?? 'NONE'} orderStatus={isLive ? orderStatus : 'CLOSED'} paying={busy === 'pay' && isLive} checking={busy === 'check' && isLive} refunding={busy === 'refund' && isLive}
                       error={isLive ? payError : null} onPay={pay} onCheck={() => checkPayment(p.id)} onRefund={() => refund(p.id)} />
+                    </NewFreshItem>
                   );
                 }
-                return <ChatBubble key={m.id} m={m} mine={m.sender_role === role} animate={!initial.current && !knownIds.current.has(m.id)} />;
+                return <ChatBubble key={m.id} m={m} mine={m.sender_role === role} animate={fresh.has(m.id)} />;
               })}
               {!messages.length && !loading ? <View style={st.center}><Ionicons name="chatbubbles-outline" size={28} color={T.mutedText} /><Text style={st.muted}>No messages yet. Say hello or discuss quantities and price.</Text></View> : null}
             </>
           ) : null}
         </ScrollView>
+        <NewMessageJump count={unseen} onPress={() => { setUnseen(0); scroller.current?.scrollToEnd?.({ animated: true }); }} />
+        </View>
         {detail ? <Composer onSend={sendText} onAttach={attach} sending={sending} disabled={!detail} /> : null}
       </KeyboardAvoidingView>
 
@@ -295,7 +317,6 @@ export function NewShopBizWorkspace({ role }: { role: ShopBizRole }) {
         onConfirm={(reason) => { setDialog(null); void run('reject', () => newShopBusinessService.rejectRequest(requestId!, reason), 'Request rejected.'); }} />
       <QuotationBuilderModal visible={dialog === 'quote_builder'} items={items} previous={latestQ && ['DRAFT', 'SENT', 'VIEWED', 'REVISION_REQUESTED', 'EXPIRED', 'REJECTED', 'WITHDRAWN'].includes(latestQ.status) ? latestQ : null}
         busy={busy === 'quote'} error={dialogError} onClose={() => setDialog(null)} onSubmit={submitQuote} />
-      <DispatchDialog visible={dialog === 'dispatch'} items={items} busy={busy === 'dispatch'} error={dialogError} onClose={() => setDialog(null)} onSubmit={dispatch} />
     </View>
   );
 }

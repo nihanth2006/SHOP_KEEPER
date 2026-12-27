@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -475,11 +476,7 @@ export default function CustomerReturnsScreen() {
                       <Text style={styles.itemName}>{item.name}</Text>
                       <Text style={styles.itemSub}>{item.sizeLabel} · Qty: {item.quantity}</Text>
                     </View>
-                    <Ionicons
-                      name={active ? 'radio-button-on' : 'radio-button-off'}
-                      size={18}
-                      color={active ? Burgundy.goldLight : Burgundy.creamMuted}
-                    />
+                    <NewCheckIcon checked={active} on="radio-button-on" off="radio-button-off" size={18} color={Burgundy.goldLight} offColor={Burgundy.creamMuted} />
                   </Pressable>
                 );
               })}

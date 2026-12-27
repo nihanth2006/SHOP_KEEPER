@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Fonts } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
@@ -10,7 +11,9 @@ import { browseShopListings, fetchMyShopProfile, submitShopRequest } from '@/ser
 import { calculateSelection, maxPackets, newIdempotencyKey, offeredPacketSizes, pricePerPacket } from '@/services/newShopOwnerRules';
 import { packetLabel, usedGrams } from '@/services/newPacketConversion';
 import { useRealtimeReload } from '@/components/shopowner/newShopUi';
+import { MAX_REQUEST_KG } from '@/services/newShopFulfilmentRules';
 import { useAppStore } from '@/store/useAppStore';
+import { useShopBasket } from '@/store/newShopBasketStore';
 
 /** Pickle details + packet calculator + stock request. Prices are the manufacturer's price per kg; nothing is invented. */
 export default function ShopPickleDetailsScreen() {
@@ -26,11 +29,17 @@ export default function ShopPickleDetailsScreen() {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const key = useRef(newIdempotencyKey());
+  const [produce, setProduce] = useState(false);
+  const basket = useShopBasket((s) => s.entries); const putBasket = useShopBasket((s) => s.put);
+  const saved = basket.find((e) => e.listingId === id);
+  useEffect(() => { if (saved) { setQty(Object.fromEntries(saved.packets.map((p) => [p.grams, String(p.packets)]))); setProduce(saved.madeToOrder); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
 
   const sizes = useMemo(() => offeredPacketSizes(l?.allowedPacketGrams), [l]);
   const lines = sizes.map((g) => ({ grams: g, packets: Number(qty[g] || 0) }));
-  const calc = l ? calculateSelection(lines, l.remainingKg, l.pricePerKg, l.allowedPacketGrams) : null;
+  const calc = l ? calculateSelection(lines, produce ? MAX_REQUEST_KG : l.remainingKg, l.pricePerKg, l.allowedPacketGrams) : null;
   const deliveryAddress = address ?? (profile ? `${profile.address}, ${profile.city}${profile.pincode ? ' ' + profile.pincode : ''}` : '');
+  const chosen = !!l && !!calc && calc.ok && calc.totalPackets > 0;
+  const otherMaker = !!l && basket.length > 0 && basket[0].manufacturerId !== l.manufacturerUserId;
   const canSubmit = !!l && !!calc && calc.ok && calc.totalPackets > 0 && deliveryAddress.trim().length >= 5 && !busy;
 
   const setPackets = (g: number, v: string) => { key.current = newIdempotencyKey(); setQty((q) => ({ ...q, [g]: v.replace(/[^0-9]/g, '') })); };
@@ -43,10 +52,16 @@ export default function ShopPickleDetailsScreen() {
     if (!l || !calc?.ok) return;
     setBusy(true);
     try {
-      const r = await submitShopRequest(calc.lines.map((x) => ({ listingId: l.listingId, packetGrams: x.grams, packets: x.packets })), deliveryAddress.trim(), notes.trim(), key.current);
+      const r = await submitShopRequest(calc.lines.map((x) => ({ listingId: l.listingId, packetGrams: x.grams, packets: x.packets, ...(produce ? { madeToOrder: true } : {}) })), deliveryAddress.trim(), notes.trim(), key.current);
       showToast(r?.duplicate ? 'This request was already sent.' : `Request ${r?.requestNo ?? ''} sent to ${l.manufacturerName}.`, 'success');
       router.replace({ pathname: '/shop-owner/newShopRequestDetails', params: { id: r.requestId } } as any);
     } catch (e: any) { showToast(e?.message ?? 'Could not send the request.', 'error'); await data.reload(false); } finally { setBusy(false); }
+  };
+
+  const addToBasket = () => {
+    if (!l || !calc?.ok) return;
+    putBasket({ listingId: l.listingId, manufacturerId: l.manufacturerUserId, manufacturerName: l.manufacturerName, productName: l.productName, packets: calc.lines.map((x) => ({ grams: x.grams, packets: x.packets })), madeToOrder: produce });
+    router.push('/shop-owner/newShopRequestBasket' as any);
   };
 
   return (
@@ -69,7 +84,7 @@ export default function ShopPickleDetailsScreen() {
           </Card>
           <SectionTitle>Choose packets</SectionTitle>
           <Card>
-            <Text style={st.muted}>Enter how many packets of each size you want. You can mix sizes; the total can never exceed the available {fmtQty(l.remainingKg, 'kg')}.</Text>
+            <Text style={st.muted}>Enter how many packets of each size you want. You can mix sizes. {produce ? 'The manufacturer produces what is not ready yet.' : `The total can never exceed the available ${fmtQty(l.remainingKg, 'kg')}.`}</Text>
             {sizes.map((g) => (
               <View key={g} style={st.sizeRow}>
                 <View style={{ flex: 1 }}>
@@ -80,6 +95,10 @@ export default function ShopPickleDetailsScreen() {
                 <Pressable onPress={() => fillMax(g)} accessibilityRole="button" accessibilityLabel={`Fill the maximum ${packetLabel(g)} packets`} hitSlop={6}><Text style={st.max}>Max</Text></Pressable>
               </View>
             ))}
+            <Pressable onPress={() => { key.current = newIdempotencyKey(); setProduce(!produce); }} style={st.sizeRow} accessibilityRole="checkbox" accessibilityState={{ checked: produce }} aria-checked={produce} testID="shop-made-to-order">
+              <Ionicons name={produce ? 'checkbox' : 'square-outline'} size={20} color="#148A3A" />
+              <View style={{ flex: 1 }}><Text style={st.size}>I need more than is ready</Text><Text style={st.muted}>Ask the manufacturer to produce the rest. Their quotation tells you when it is ready.</Text></View>
+            </Pressable>
           </Card>
           {calc ? (
             <Card testID="shop-calc-summary">
@@ -89,16 +108,20 @@ export default function ShopPickleDetailsScreen() {
               <Row label="Total weight" value={fmtQty(calc.totalKg, 'kg')} bold />
               <Row label="Total packets" value={String(calc.totalPackets)} bold />
               <Row label="Expected amount" value={money(calc.totalAmount)} bold />
-              <Row label="Left with the manufacturer" value={fmtQty(Math.max(0, calc.remainingKg), 'kg')} />
+              {calc.totalKg > l.remainingKg && produce ? <Row label="To be produced" value={fmtQty(calc.totalKg - l.remainingKg, 'kg')} /> : <Row label="Left with the manufacturer" value={fmtQty(Math.max(0, l.remainingKg - calc.totalKg), 'kg')} />}
               {calc.error ? <Pill label={calc.error} tone="bad" /> : null}
-              <Text style={st.muted}>Sending a request does not reserve stock. The manufacturer reviews it, and stock is reserved only when they approve.</Text>
+              <Text style={st.muted}>Sending a request does not reserve stock. The manufacturer answers with a quotation, and stock is reserved when you accept it.</Text>
             </Card>
           ) : null}
           <Card>
+            <Text style={st.muted}>{otherMaker ? `Your open request is for ${basket[0].manufacturerName}. Adding this pickle starts a new one.` : `Want more pickles from ${l.manufacturerName}? Put them all in one request.`}</Text>
+            <Button title={saved ? 'Update my request' : 'Add and choose more pickles'} variant="secondary" disabled={!chosen || busy} onPress={addToBasket} testID="shop-add-to-basket" />
+          </Card>
+          {basket.length > 0 && !otherMaker ? null : <Card>
             <Field label="Delivery address" value={deliveryAddress} onChange={setAddress} multiline />
             <Field label="Notes for the manufacturer (optional)" value={notes} onChange={setNotes} multiline />
             <Button title={busy ? 'Sending…' : 'Send stock request'} loading={busy} disabled={!canSubmit} onPress={submit} testID="shop-send-request-btn" />
-          </Card>
+          </Card>}
         </>
       ) : null}
     </MfgPage>

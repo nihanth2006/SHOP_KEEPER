@@ -1,0 +1,638 @@
+{
+ "amla-heritage": {
+  "front": [
+   "p4/a_realistic_highly_detailed_product_jar_label_in.png",
+   0,
+   1
+  ],
+  "back": [
+   "p1/a_close_up_product_jar_back_label_image_pickle_ja.png",
+   0,
+   1
+  ]
+ },
+ "andhra-avakaya": {
+  "front": [
+   "p1/a_close_up_product_jar_front_label_a_glossy_glass.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_crisp_high_detail_label_design_matching_the_ref.png",
+   0,
+   1
+  ]
+ },
+ "andhra-tomato": {
+  "front": [
+   "p1/a_close_up_product_jar_shot_a_glass_jar_of_red_to.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_highly_detailed_photorealistic_product_label_im.png",
+   0,
+   1
+  ]
+ },
+ "beetroot": {
+  "front": [
+   "p2/a_crisp_high_detail_product_jar_label_close_up_a.png",
+   0,
+   1
+  ],
+  "back": [
+   "p4/a_realistic_product_label_back_side_jar_image_in_t.png",
+   0,
+   1
+  ]
+ },
+ "boneless-chicken": {
+  "front": [
+   "p1/a_close_up_product_jar_label_scene_a_glossy_glass.png",
+   0,
+   1
+  ],
+  "back": [
+   "p1/a_close_up_product_jar_back_label_image_a_glass_j.png",
+   0,
+   1
+  ]
+ },
+ "carrot": {
+  "front": [
+   "p2/a_close_up_product_photo_of_a_glass_jar_of_pickle.png",
+   0,
+   1
+  ],
+  "back": [
+   "p1/a_close_up_photo_like_product_label_back_side_on_a.png",
+   0,
+   1
+  ]
+ },
+ "cauliflower": {
+  "front": [
+   "p3/a_photorealistic_high_quality_product_jar_label.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_product_label_back_side_jar_image_a_re.png",
+   0,
+   1
+  ]
+ },
+ "chicken": {
+  "front": [
+   "p4/jar_label_design_front_view_of_a_glass_pickle_ja.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_back_view_for_chicken_pi.png",
+   0,
+   1
+  ]
+ },
+ "citron": {
+  "front": [
+   "p2/a_crisp_photorealistic_product_jar_label_a_close.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_product_label_back_side_for_citron_pic.png",
+   0,
+   1
+  ]
+ },
+ "classic-lemon": {
+  "front": [
+   "p4/a_square_tightly_framed_commercial_product_photog.png",
+   0,
+   1
+  ],
+  "back": [
+   "p4/uncluttered_product_label_back_of_jar_close_up_a.png",
+   0,
+   1
+  ]
+ },
+ "coriander": {
+  "front": [
+   "p2/a_crisp_studio_style_product_label_photo_of_a_pic.png",
+   0,
+   1
+  ],
+  "back": [
+   "p4/back_label_of_the_same_jar_green_and_cream_with.png",
+   0,
+   1
+  ]
+ },
+ "cucumber": {
+  "front": [
+   "p4/a_realistic_product_jar_label_a_glass_jar_with_go.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_backside_design_of_the_sa.png",
+   0,
+   1
+  ]
+ },
+ "curd-chilli": {
+  "front": [
+   "p2/a_crisp_studio_style_product_label_close_up_a_gl.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_high_resolution_product_label_back_label_for.png",
+   0,
+   1
+  ]
+ },
+ "curry-leaves": {
+  "front": [
+   "p2/a_crisp_glossy_product_jar_label_a_glass_jar_wit.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_photorealistic_product_label_back_side.png",
+   0,
+   1
+  ]
+ },
+ "cut-mango": {
+  "front": [
+   "p3/a_detailed_product_label_jar_a_close_up_front_fac.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_rear_back_side_jar_image.png",
+   0,
+   1
+  ]
+ },
+ "dosakaya": {
+  "front": [
+   "p4/a_realistic_product_jar_label_front_view_glass_p.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_close_up_product_label_back_of_a_glass_jar_of_p.png",
+   0,
+   1
+  ]
+ },
+ "drumstick": {
+  "front": [
+   "p2/a_crisp_high_detail_product_label_jar_closeup_gl.png",
+   0,
+   1
+  ],
+  "back": [
+   "p4/a_sharp_photorealistic_product_label_back_side_j.png",
+   0,
+   1
+  ]
+ },
+ "fish": {
+  "front": [
+   "p2/a_crisp_detailed_product_label_jar_front_glass_j.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_back_side_of_a_jar_same.png",
+   0,
+   1
+  ]
+ },
+ "garlic": {
+  "front": [
+   "p3/a_high_quality_product_label_close_up_a_jar_of_re.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_jar_back_side_same_golde.png",
+   0,
+   1
+  ]
+ },
+ "garlic-mango": {
+  "front": [
+   "p1/a_close_up_product_jar_label_of_pickle_a_glossy_g.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_highly_detailed_product_label_back_of_a_jar_sam.png",
+   0,
+   1
+  ]
+ },
+ "ginger": {
+  "front": [
+   "p4/a_product_label_jar_close_up_glass_jar_with_gold.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_backside_image_for_ginge.png",
+   0,
+   1
+  ]
+ },
+ "gongura": {
+  "front": [
+   "p4/a_realistic_product_label_close_up_a_jar_of_green.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_jar_back_label_for_gongura_pickle_w.png",
+   0,
+   1
+  ]
+ },
+ "gongura-chicken": {
+  "front": [
+   "p1/a_close_up_product_jar_label_photograph_in_a_warm.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_photo_realistic_label_back_side_design.png",
+   0,
+   1
+  ]
+ },
+ "gongura-garlic": {
+  "front": [
+   "p2/a_crisp_detailed_product_label_close_up_of_a_glas.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_crisp_realistic_product_label_back_side_for_a.png",
+   0,
+   1
+  ]
+ },
+ "gongura-mango": {
+  "front": [
+   "p2/a_crisp_photorealistic_product_label_jar_front_g.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_product_label_back_side_jar_design_for.png",
+   0,
+   1
+  ]
+ },
+ "gooseberry": {
+  "front": [
+   "p4/a_realistic_high_detail_product_jar_label_a_glas.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_high_detail_product_label_photo_of_the_back_of_a.png",
+   0,
+   1
+  ]
+ },
+ "green-chilli": {
+  "front": [
+   "p3/a_high_resolution_product_label_jar_close_up_a_gl.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_back_view_for_a_jar_of_gr.png",
+   0,
+   1
+  ]
+ },
+ "green-mango-thokku": {
+  "front": [
+   "p1/a_close_up_product_jar_label_like_earlier_but_for.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_backside_for_green_mango.png",
+   0,
+   1
+  ]
+ },
+ "indian-olive": {
+  "front": [
+   "p3/a_detailed_product_label_jar_a_glass_jar_with_go.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_crisp_product_label_backside_photo_of.png",
+   0,
+   1
+  ]
+ },
+ "jackfruit": {
+  "front": [
+   "p4/a_sharp_high_detail_product_label_photo_illustrat.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_highly_detailed_label_back_side_image_of_a_jar_o.png",
+   0,
+   1
+  ]
+ },
+ "kakarakaya": {
+  "front": [
+   "p2/a_crisp_highly_detailed_product_label_close_up_of.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_highly_detailed_photorealistic_product_label_ba.png",
+   0,
+   1
+  ]
+ },
+ "lime": {
+  "front": [
+   "p1/a_clean_high_resolution_product_label_front_view.png",
+   0,
+   1
+  ],
+  "back": [
+   "p2/a_detailed_product_label_back_side_image_for_lime.png",
+   0,
+   1
+  ]
+ },
+ "magaya": {
+  "front": [
+   "p4/a_photorealistic_highly_detailed_product_jar_labe.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_detailed_product_label_back_view_of_a_pickle_jar.png",
+   0,
+   1
+  ]
+ },
+ "mango-ginger": {
+  "front": [
+   "p3/a_high_quality_realistic_product_label_mockup_of.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_high_resolution_bright_clean_product_label_bac.png",
+   0,
+   1
+  ]
+ },
+ "mango-thokku": {
+  "front": [
+   "p2/a_close_up_product_label_jar_front_a_photorealist.png",
+   0,
+   1
+  ],
+  "back": [
+   "p3/a_high_resolution_product_label_image_of_a_pickle.png",
+   0,
+   1
+  ]
+ },
+ "mint": {
+  "front": [
+   "p1/a_clean_marketing_product_label_scene_with_two_sid.png",
+   0,
+   2
+  ],
+  "back": [
+   "p1/a_clean_marketing_product_label_scene_with_two_sid.png",
+   1,
+   2
+  ]
+ },
+ "mixed-fruit": {
+  "front": [
+   "p3/a_high_resolution_product_label_mockup_showing_bot.png",
+   0,
+   2
+  ],
+  "back": [
+   "p3/a_high_resolution_product_label_mockup_showing_bot.png",
+   1,
+   2
+  ]
+ },
+ "mixed-vegetable": {
+  "front": [
+   "p1/a_bright_high_detail_product_label_mockup_scene_s.png",
+   0,
+   2
+  ],
+  "back": [
+   "p1/a_bright_high_detail_product_label_mockup_scene_s.png",
+   1,
+   2
+  ]
+ },
+ "mutton": {
+  "front": [
+   "p3/a_highly_detailed_product_label_mockup_scene_two.png",
+   0,
+   2
+  ],
+  "back": [
+   "p3/a_highly_detailed_product_label_mockup_scene_two.png",
+   1,
+   2
+  ]
+ },
+ "nalla-karam": {
+  "front": [
+   "p2/a_crisp_high_detail_product_label_mockup_with_two.png",
+   0,
+   2
+  ],
+  "back": [
+   "p2/a_crisp_high_detail_product_label_mockup_with_two.png",
+   1,
+   2
+  ]
+ },
+ "onion": {
+  "front": [
+   "p3/a_high_detail_product_label_design_image_showing_f.png",
+   0,
+   2
+  ],
+  "back": [
+   "p3/a_high_detail_product_label_design_image_showing_f.png",
+   1,
+   2
+  ]
+ },
+ "orange-peel": {
+  "front": [
+   "p4/a_wide_composite_product_label_image_showing_two_p.png",
+   0,
+   4
+  ],
+  "back": [
+   "p4/a_wide_composite_product_label_image_showing_two_p.png",
+   1,
+   4
+  ]
+ },
+ "pandu-mirchi": {
+  "front": [
+   "p4/a_wide_composite_product_label_image_showing_two_p.png",
+   2,
+   4
+  ],
+  "back": [
+   "p4/a_wide_composite_product_label_image_showing_two_p.png",
+   3,
+   4
+  ]
+ },
+ "prawn": {
+  "front": [
+   "p4/a_wide_composite_product_label_image_with_two_pick.png",
+   0,
+   4
+  ],
+  "back": [
+   "p4/a_wide_composite_product_label_image_with_two_pick.png",
+   1,
+   4
+  ]
+ },
+ "pulihora-gongura": {
+  "front": [
+   "p4/a_wide_composite_product_label_image_with_two_pick.png",
+   2,
+   4
+  ],
+  "back": [
+   "p4/a_wide_composite_product_label_image_with_two_pick.png",
+   3,
+   4
+  ]
+ },
+ "ripe-mango": {
+  "front": [
+   "p1/a_clean_commercial_product_label_packaging_collage.png",
+   0,
+   4
+  ],
+  "back": [
+   "p1/a_clean_commercial_product_label_packaging_collage.png",
+   1,
+   4
+  ]
+ },
+ "spicy-lemon": {
+  "front": [
+   "p1/a_clean_commercial_product_label_packaging_collage.png",
+   2,
+   4
+  ],
+  "back": [
+   "p1/a_clean_commercial_product_label_packaging_collage.png",
+   3,
+   4
+  ]
+ },
+ "stuffed-chilli": {
+  "front": [
+   "p3/a_high_detail_photorealistic_product_packaging_mo.png",
+   0,
+   2
+  ],
+  "back": [
+   "p3/a_high_detail_photorealistic_product_packaging_mo.png",
+   1,
+   2
+  ]
+ },
+ "sweet-lemon": {
+  "front": [
+   "p4/a_realistic_product_packaging_label_mockup_scene.png",
+   0,
+   2
+  ],
+  "back": [
+   "p4/a_realistic_product_packaging_label_mockup_scene.png",
+   1,
+   2
+  ]
+ },
+ "sweet-mango": {
+  "front": [
+   "p1/a_bright_high_resolution_product_label_mockup_ima.png",
+   0,
+   4
+  ],
+  "back": [
+   "p1/a_bright_high_resolution_product_label_mockup_ima.png",
+   1,
+   4
+  ]
+ },
+ "tamarind": {
+  "front": [
+   "p1/a_bright_high_resolution_product_label_mockup_ima.png",
+   2,
+   4
+  ],
+  "back": [
+   "p1/a_bright_high_resolution_product_label_mockup_ima.png",
+   3,
+   4
+  ]
+ },
+ "usirikaya-niluva": {
+  "front": [
+   "p2/a_detailed_highly_realistic_product_label_mockup.png",
+   0,
+   4
+  ],
+  "back": [
+   "p2/a_detailed_highly_realistic_product_label_mockup.png",
+   1,
+   4
+  ]
+ },
+ "wood-apple": {
+  "front": [
+   "p2/a_detailed_highly_realistic_product_label_mockup.png",
+   2,
+   4
+  ],
+  "back": [
+   "p2/a_detailed_highly_realistic_product_label_mockup.png",
+   3,
+   4
+  ]
+ }
+}

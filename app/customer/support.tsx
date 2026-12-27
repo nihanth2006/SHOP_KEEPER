@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -107,7 +108,7 @@ export default function CustomerSupportScreen() {
                     color={Burgundy.goldLight}
                   />
                 </View>
-                {open && <Text style={styles.faqA}>{item.a}</Text>}
+                <NewReveal open={open}>{open && <Text style={styles.faqA}>{item.a}</Text>}</NewReveal>
               </Pressable>
             );
           })}

@@ -197,24 +197,27 @@ begin
   o := pg_temp.ck(o, '67 payment history keeps the whole trail (created, initiated, failed, cancelled, paid)', (select count(distinct payment_status) from public.new_shopbiz_payment_history where payment_request_id = pid) >= 5);
 
   -- ===== 10. fulfilment: packing, partial dispatch, receipt with discrepancy, inventory =====
-  perform pg_temp.act(mfg); v := public.new_mfg_shop_request_advance(r1, 'PREPARING', '{}'::jsonb); reset role;
-  o := pg_temp.ck(o, '68 after verified payment the manufacturer can start packing', v ->> 'status' = 'PREPARING');
-  perform pg_temp.act(mfg); begin v := public.new_mfg_shop_request_advance(r1, 'DISPATCHED', jsonb_build_object('trackingReference', 'T1')); reset role; o := pg_temp.ck(o, '69 dispatch without courier accepted', false);
+  -- (since new_fulfil_*: quoted orders go through allocation -> packaging -> ready -> dispatch -> receipt instead of the one-step functions)
+  perform pg_temp.act(mfg); perform public.new_mfg_fulfil_release((select id from public.new_shop_order_allocations where request_item_id = i250 and status = 'HELD'), 1, 'one packet damaged in packing');
+  perform public.new_mfg_fulfil_set_short(r1, i250, 1, 'one packet damaged in packing'); v := public.new_mfg_fulfil_use_reserved(r1); reset role;
+  o := pg_temp.ck(o, '68 after verified payment the manufacturer can prepare the order', v ->> 'stage' = 'BATCH_ALLOCATED' and (select status from public.new_shop_requests where id = r1) = 'PREPARING');
+  perform pg_temp.act(mfg); perform public.new_mfg_fulfil_pack(r1, (select jsonb_agg(jsonb_build_object('allocationId', id, 'packets', packets)) from public.new_shop_order_allocations where request_id = r1 and status = 'ALLOCATED')); perform public.new_mfg_fulfil_ready(r1); reset role;
+  perform pg_temp.act(mfg); begin v := public.new_mfg_fulfil_dispatch(r1, jsonb_build_object('method', 'COURIER', 'tracking', 'T1')); reset role; o := pg_temp.ck(o, '69 dispatch without courier accepted', false);
   exception when others then reset role; o := pg_temp.ck(o, '69 dispatch needs transport details: ' || left(sqlerrm, 40), true); end;
-  perform pg_temp.act(mfg); v := public.new_mfg_shop_request_advance(r1, 'DISPATCHED', jsonb_build_object('courierPartner', 'DTDC', 'trackingReference', 'T123', 'dispatched', jsonb_build_object(i50::text, 40, i250::text, 15, i500::text, 8))); reset role;
-  o := pg_temp.ck(o, '70 dispatched with courier/tracking; a shortfall (15 of 16 packets) is recorded as an audit event', v ->> 'status' = 'DISPATCHED' and (v ->> 'partial')::boolean and (select count(*) from public.new_shopbiz_events where shop_request_id = r1 and event_type = 'DISPATCH_SHORTFALL') = 1);
-  o := pg_temp.ck(o, '71 shop owner notified of the dispatch; conversation shows packing and dispatch messages',
-    (select count(*) from public.notifications where user_id = sa and event_key = 'shopreq:' || r1 || ':DISPATCHED') = 1
-    and (select count(*) from public.new_shopbiz_messages where conversation_id = conv and sender_role = 'system' and (content like '%being packed%' or content like '%was dispatched via DTDC%')) = 2);
+  perform pg_temp.act(mfg); v := public.new_mfg_fulfil_dispatch(r1, jsonb_build_object('method', 'COURIER', 'partner', 'DTDC', 'tracking', 'T123')); reset role;
+  o := pg_temp.ck(o, '70 dispatched with courier/tracking; a shortfall (15 of 16 packets) is recorded as an audit event', v ->> 'stage' = 'DISPATCHED' and (select shortfall_packets from public.new_shop_order_dispatches where request_id = r1) = 1 and (select count(*) from public.new_shopbiz_events where shop_request_id = r1 and event_type = 'DISPATCH_SHORTFALL') = 1);
+  o := pg_temp.ck(o, '71 shop owner notified of the dispatch; conversation shows preparation and dispatch messages',
+    (select count(*) from public.notifications where user_id = sa and event_key = 'fulfil:' || r1 || ':DISPATCHED') = 1
+    and (select count(*) from public.new_shopbiz_messages where conversation_id = conv and sender_role = 'system' and (content like '%being prepared%' or content like '%was dispatched via DTDC%')) = 2);
   select count(*) into n from public.new_shop_inventory where request_id = r1;
   o := pg_temp.ck(o, '72 NO shop inventory exists before the shop confirms receipt (dispatch is not receipt)', n = 0);
-  perform pg_temp.act(sa); v := public.new_shop_confirm_receipt(r1, jsonb_build_array(jsonb_build_object('itemId', i50, 'packetsReceived', 40), jsonb_build_object('itemId', i250, 'packetsReceived', 13, 'note', 'two packets damaged'), jsonb_build_object('itemId', i500, 'packetsReceived', 8)), 'checked at the shop'); reset role;
+  perform pg_temp.act(sa); v := public.new_shop_fulfil_receive(r1, (select jsonb_agg(jsonb_build_object('lineId', id, 'received', case when request_item_id = i250 then 13 else packets_dispatched end, 'damaged', case when request_item_id = i250 then 2 else 0 end, 'remarks', 'two packets damaged')) from public.new_shop_order_dispatch_lines where request_id = r1), 'checked at the shop'); reset role;
   select count(*), coalesce(sum(received_packets), 0), count(*) filter (where batch_code = bc) into n, x, paise from public.new_shop_inventory where request_id = r1;
   o := pg_temp.ck(o, '73 only the ACTUAL received quantity entered inventory: 40 + 13 + 8 = 61 packets', n = 3 and x = 61 and (v ->> 'discrepancy')::boolean);
   o := pg_temp.ck(o, '74 the manufacturer batch code is attached to every received stock row', paise = 3);
   perform pg_temp.act(sa); v := public.new_shop_confirm_receipt(r1, jsonb_build_array(jsonb_build_object('itemId', i50, 'packetsReceived', 40)), null); reset role;
   o := pg_temp.ck(o, '75 repeating the receipt creates no duplicate stock', v ->> 'duplicate' = 'true' and (select coalesce(sum(received_packets), 0) from public.new_shop_inventory where request_id = r1) = 61);
-  o := pg_temp.ck(o, '76 receipt with discrepancy is reported to the manufacturer (notification + conversation message)', (select count(*) from public.notifications where user_id = mfg and event_key = 'shopreq:' || r1 || ':RECEIVED') = 1
+  o := pg_temp.ck(o, '76 receipt with discrepancy is reported to the manufacturer (notification + conversation message)', (select count(*) from public.notifications where user_id = mfg and event_key = 'fulfil:' || r1 || ':RECEIVED:M') = 1
     and (select count(*) from public.new_shopbiz_messages where conversation_id = conv and content like '%confirmed receipt with a discrepancy%') = 1);
 
   -- ===== 11. closing a PAID order -> refund pending -> refunded; closing an UNPAID order cancels its payment request =====

@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { NewNoTheme } from '@/theme/newNoTheme';
 import { NewReceiptPaper, RECEIPT_PAPER_COLOR } from '@/components/customer/newReceiptPaper';
 import { thermalFeedSchedule } from '@/services/newReceiptPrintRules';
 import type { ReceiptData } from '@/services/newReceiptRules';
 
 export type ThermalPrinterStatus = 'loading' | 'printing' | 'done';
+/** ready: on the printer. torn: the tearing layer has taken over. fading: reduced motion. gone: the space closes. */
+export type ReceiptPaperState = 'ready' | 'torn' | 'fading' | 'gone';
 
 interface Props {
   /** The real receipt. Until it is available the printer sits idle with an amber light. */
@@ -16,9 +18,16 @@ interface Props {
   /** Changing this value prints the receipt again (intentional replay). */
   runId: number;
   onStatusChange: (status: ThermalPrinterStatus) => void;
+  paperState?: ReceiptPaperState;
+  /** Tap on the finished paper itself. The printer body does not react. */
+  onPaperPress?: () => void;
+  /** The paper as laid out on screen, for measuring. */
+  paperRef?: React.RefObject<any>;
 }
 
-const BODY_H = 58;
+export const PRINTER_BODY_H = 58;
+/** The top of the paper is hidden behind the printer's lower lip. */
+export const PAPER_TUCK = 8;
 /** Blank paper that leads the printed text by roughly one line, like paper pushed out ahead of the head. */
 const LEAD = 20;
 const JS = { useNativeDriver: false } as const;
@@ -28,7 +37,7 @@ const JS = { useNativeDriver: false } as const;
  * downward one printed line at a time, and the ink (the actual receipt) appears just behind the edge. The printer
  * itself never moves. Everything shown on the paper is the real NewReceiptPaper built from the Supabase receipt.
  */
-export default function NewThermalPrinter({ receipt, printerWidth, animate, runId, onStatusChange }: Props) {
+export default function NewThermalPrinter({ receipt, printerWidth, animate, runId, onStatusChange, paperState = 'ready', onPaperPress, paperRef }: Props) {
   const paperW = printerWidth - 24;
   const [naturalH, setNaturalH] = useState(0);
   const [status, setStatus] = useState<ThermalPrinterStatus>('loading');
@@ -40,6 +49,9 @@ export default function NewThermalPrinter({ receipt, printerWidth, animate, runI
   const sheen = useRef(new Animated.Value(0)).current;
   const blink = useRef(new Animated.Value(1)).current;
   const glow = useRef(new Animated.Value(0.4)).current;
+  const space = useRef(new Animated.Value(1)).current;
+  const fade = useRef(new Animated.Value(1)).current;
+  const lift = useRef(new Animated.Value(0)).current;
   const onStatus = useRef(onStatusChange);
   onStatus.current = onStatusChange;
 
@@ -136,6 +148,27 @@ export default function NewThermalPrinter({ receipt, printerWidth, animate, runI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receipt?.orderId, naturalH, animate, runId]);
 
+  // The paper left the printer: close the space it took. Printing or showing it again starts from a full sheet.
+  useEffect(() => {
+    if (paperState === 'ready') {
+      space.setValue(1);
+      fade.setValue(1);
+      return;
+    }
+    lift.setValue(0);
+    if (paperState === 'fading') {
+      Animated.timing(fade, { toValue: 0, duration: 200, ...JS }).start();
+    } else if (paperState === 'gone') {
+      const close = Animated.timing(space, { toValue: 0, duration: 460, easing: Easing.inOut(Easing.cubic), ...JS });
+      close.start();
+      return () => close.stop();
+    }
+  }, [paperState, space, fade, lift]);
+
+  // Hover (web) or touch: the sheet eases a little further out of the slot, so it is clear that it can be pulled.
+  const hint = (on: boolean) => Animated.timing(lift, { toValue: on ? 1 : 0, duration: 140, easing: Easing.out(Easing.quad), ...JS }).start();
+  const canTear = status === 'done' && paperState === 'ready' && !!onPaperPress;
+
   const full = Math.max(naturalH, 1);
   const windowH = useMemo(
     () =>
@@ -149,6 +182,9 @@ export default function NewThermalPrinter({ receipt, printerWidth, animate, runI
   const sheenX = sheen.interpolate({ inputRange: [0, 1], outputRange: [-90, paperW + 60] });
   const sheenOpacity = sheen.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 0.34, 0.34, 0] });
   const settleScale = settle.interpolate({ inputRange: [0, 1], outputRange: [1, 1.012] });
+
+  const liftY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, 3] });
+  const liftTilt = lift.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '0.35deg'] });
 
   const ledColor = status === 'loading' ? '#FFB347' : '#4DFF88';
 
@@ -169,12 +205,16 @@ export default function NewThermalPrinter({ receipt, printerWidth, animate, runI
         </View>
 
         {/* Paper: tucked under the printer's lower lip so it comes out of the slot. */}
-        <Animated.View style={{ marginTop: -8, transform: [{ translateX: quiver }, { scale: settleScale }], zIndex: 1 }}>
+        <Animated.View style={{
+            marginTop: -PAPER_TUCK,
+            opacity: paperState === 'torn' || paperState === 'gone' ? 0 : fade,
+            transform: [{ translateX: quiver }, { translateY: liftY }, { rotate: liftTilt }, { scale: settleScale }],
+            zIndex: 1,
+          }}>
           <Animated.View
-            style={[styles.paperShadow, { width: paperW, height: naturalH > 0 && receipt ? windowH : 0 }]}
-            pointerEvents="none"
+            style={[styles.paperShadow, { width: paperW, height: naturalH > 0 && receipt ? Animated.multiply(windowH, space) : 0 }]}
           >
-            <View style={styles.paperClip}>
+            <View ref={paperRef} collapsable={false} pointerEvents="none" style={styles.paperClip}>
               {/* Ink: the receipt, revealed top to bottom as it is printed. */}
               <Animated.View style={[styles.inkClip, { width: paperW, height: ink }]}>
                 {receipt ? (
@@ -197,6 +237,20 @@ export default function NewThermalPrinter({ receipt, printerWidth, animate, runI
                 style={[styles.sheenBand, { opacity: sheenOpacity, transform: [{ translateX: sheenX }, { skewX: '-18deg' }] }]}
               />
             </View>
+            {canTear ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Receipt paper"
+                accessibilityHint="Tears the paper off the printer. Your order and receipt are not changed."
+                onPress={onPaperPress}
+                onPressIn={() => hint(true)}
+                onPressOut={() => hint(false)}
+                onHoverIn={() => hint(true)}
+                onHoverOut={() => hint(false)}
+                style={StyleSheet.absoluteFill}
+                testID="receipt-paper-touch"
+              />
+            ) : null}
           </Animated.View>
         </Animated.View>
       </View>
@@ -206,7 +260,7 @@ export default function NewThermalPrinter({ receipt, printerWidth, animate, runI
 
 const styles = StyleSheet.create({
   body: {
-    height: BODY_H,
+    height: PRINTER_BODY_H,
     borderRadius: 16,
     backgroundColor: '#0A0A0B',
     borderWidth: 1,

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
 import { useFocusEffect } from 'expo-router';
 import { Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
 import { BrandPalette } from '@/constants/newTheme';
@@ -164,7 +165,7 @@ export default function NewAdminRecipeReviewScreen() {
                         Shelf life: {r.shelfLifeDays == null ? 'PENDING VALIDATION' : `${r.shelfLifeDays} days`} · Maturation: {r.maturationDays == null ? 'PENDING VALIDATION' : `${r.maturationDays} days`}
                       </Text>
                     </Pressable>
-                    {isOpen ? (
+                    <NewReveal open={isOpen}>{isOpen ? (
                       <View style={styles.panel}>
                         <Text style={styles.label}>Ingredients per 1 kg finished</Text>
                         {r.ingredients.map((i) => (
@@ -227,7 +228,7 @@ export default function NewAdminRecipeReviewScreen() {
                           </Text>
                         ))}
                       </View>
-                    ) : null}
+                    ) : null}</NewReveal>
                   </View>
                 );
               })}

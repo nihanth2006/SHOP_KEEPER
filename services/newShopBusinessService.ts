@@ -26,7 +26,7 @@ export interface ShopBizQuotationItem {
 export interface ShopBizQuotation {
   id: string; quote_no: string; version_no: number; shop_request_id: string; conversation_id: string; status: string;
   subtotal: number; discount_amount: number; tax_percent: number; tax_amount: number; delivery_charge: number; final_payable: number; total_kg: number;
-  expected_dispatch_date: string | null; expected_delivery_date: string | null; validity_days: number; valid_until: string | null; terms: string | null; notes: string | null;
+  expected_preparation_date?: string | null; allow_production?: boolean; expected_dispatch_date: string | null; expected_delivery_date: string | null; validity_days: number; valid_until: string | null; terms: string | null; notes: string | null;
   revision_note: string | null; reject_reason: string | null; withdraw_reason: string | null; supersedes_id: string | null;
   sent_at: string | null; viewed_at: string | null; accepted_at: string | null; created_at: string; items: ShopBizQuotationItem[];
 }
@@ -39,7 +39,7 @@ export interface ShopBizPaymentRequest {
 export interface ShopBizPaymentHistory { id: number; payment_request_id: string; payment_status: string; event_source: string; failure_reason: string | null; created_at: string; razorpay_payment_id: string | null; amount_inr: number }
 export interface ShopBizRequestItem {
   id: string; product_name: string; batch_code: string; batch_id: string | null; packet_grams: number; packets_requested: number; packets_approved: number;
-  packets_dispatched: number | null; packets_received: number | null; price_per_kg: number; line_amount: number; item_status: string; receipt_note: string | null; listing_id: string; product_id: string;
+  packets_dispatched: number | null; packets_received: number | null; price_per_kg: number; line_amount: number; item_status: string; receipt_note: string | null; listing_id: string; product_id: string; made_to_order?: boolean;
 }
 export interface ShopBizEvent { id: number | null; event_type: string; actor_role: string | null; detail: Record<string, any> | null; created_at: string }
 export interface ShopBizDetail {
@@ -57,7 +57,7 @@ export interface ShopBizDetail {
 export interface QuoteLineInput { requestItemId: string; packets: number; pricePerKg: number }
 export interface QuoteSaveInput {
   requestId: string; lines: QuoteLineInput[]; deliveryCharge: number; discount: number; taxPercent: number;
-  expectedDispatch?: string | null; expectedDelivery?: string | null; validityDays: number; terms?: string; notes?: string; send: boolean;
+  expectedPreparation?: string | null; allowProduction?: boolean; expectedDispatch?: string | null; expectedDelivery?: string | null; validityDays: number; terms?: string; notes?: string; send: boolean;
 }
 
 function client() {
@@ -73,7 +73,7 @@ async function rpc<T = any>(fn: string, args: Record<string, unknown> = {}): Pro
 export function friendlyError(message?: string | null, code?: string | null): string {
   const m = String(message ?? '').trim();
   if (!m) return 'Something went wrong. Please try again.';
-  if (code === 'PGRST202' || /could not find the function/i.test(m)) return 'This feature is not available on the server yet.';
+  if (code === 'PGRST202' || /could not find the function/i.test(m)) return 'Nothing was saved: the server has not been updated for this version of the app yet. Your entries are kept. Try again after the database update.';
   if (/failed to fetch|network request failed|networkerror/i.test(m)) return 'No internet connection. Please try again.';
   if (/JWT|not authenticated/i.test(m)) return 'Your session has expired. Please sign in again.';
   return m;
@@ -126,11 +126,11 @@ class NewShopBusinessService {
   }
 
   // ---------------------------------------------------------------- quotations
-  async saveQuotation(i: QuoteSaveInput): Promise<{ quotationId: string; status: string; quoteNo: string; version: number; finalPayable: number }> {
+  async saveQuotation(i: QuoteSaveInput): Promise<{ quotationId: string; status: string; quoteNo: string; version: number; finalPayable: number; duplicate?: boolean }> {
     return rpc('new_shopbiz_quote_save', {
       p_request_id: i.requestId, p_lines: i.lines, p_delivery_charge: i.deliveryCharge, p_discount: i.discount, p_tax_percent: i.taxPercent,
       p_expected_dispatch: i.expectedDispatch || null, p_expected_delivery: i.expectedDelivery || null, p_validity_days: i.validityDays,
-      p_terms: i.terms?.trim() || null, p_notes: i.notes?.trim() || null, p_send: i.send,
+      p_terms: i.terms?.trim() || null, p_notes: i.notes?.trim() || null, p_send: i.send, p_expected_preparation: i.expectedPreparation || null, p_allow_production: Boolean(i.allowProduction),
     });
   }
   withdrawQuotation(id: string, reason?: string) { return rpc('new_shopbiz_quote_withdraw', { p_quotation_id: id, p_reason: reason?.trim() || null }); }
@@ -176,11 +176,13 @@ class NewShopBusinessService {
       theme: { color: '#148A3A' },
     });
     if (result.status === 'cancelled') {
-      await invokeRazorpayEdgeFunction('new-shop-payments', { action: 'mark_failed', paymentRequestId, cancelledOnly: true, reason: result.message }).catch(() => undefined);
+      const rec = await invokeRazorpayEdgeFunction<any>('new-shop-payments', { action: 'mark_failed', paymentRequestId, cancelledOnly: true, reason: result.message }).catch(() => null);
+      if (rec?.data?.reconciledToPaid) return { ok: true, paid: true };
       return { ok: false, cancelled: true, error: result.message || 'Payment cancelled. You were not charged.' };
     }
     if (result.status === 'failed') {
-      await invokeRazorpayEdgeFunction('new-shop-payments', { action: 'mark_failed', paymentRequestId, reason: result.message }).catch(() => undefined);
+      const rec = await invokeRazorpayEdgeFunction<any>('new-shop-payments', { action: 'mark_failed', paymentRequestId, reason: result.message }).catch(() => null);
+      if (rec?.data?.reconciledToPaid) return { ok: true, paid: true };
       return { ok: false, error: result.message || 'The payment failed. You can try again.' };
     }
     const verify = await invokeRazorpayEdgeFunction<any>('new-shop-payments', {

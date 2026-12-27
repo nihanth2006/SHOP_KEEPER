@@ -10,6 +10,8 @@ import {
   useWindowDimensions,
   View,
 } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewSuccessMark from '@/components/motion/newSuccessMark';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { NewGlossyBackground } from '@/components/common/newGlossyBackground';
@@ -39,6 +41,7 @@ import {
 } from '@/services/roleCarouselEngine';
 import { customerSupabaseRepository } from '@/data/repositories/customerSupabaseRepository';
 import { IMAGES } from '@/data/mock/images';
+import NewHeaderBackButton from '@/components/navigation/newHeaderBackButton';
 
 type PublicRegistrationRole = 'customer' | 'supplier' | 'manufacturer' | 'shop_owner';
 
@@ -382,8 +385,9 @@ export default function RegisterScreen() {
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            {/* 1 & 2. Brand Header + Gold-Ringed Back Button (inside green) */}
+            {/* 1 & 2. Brand Header + Back Button (top-left) */}
             <View style={styles.mobileHeaderRow}>
+              <NewHeaderBackButton tone="surface" accessibilityLabel="Back to Sign In" style={styles.headerBackBtn} />
               <View style={styles.brandLockup}>
                 <View style={styles.brandJarBadge}>
                   <Image
@@ -407,20 +411,6 @@ export default function RegisterScreen() {
                 </View>
               </View>
 
-              <Pressable
-                onPress={() =>
-                  router.canGoBack() ? router.back() : router.replace('/auth/login')
-                }
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Back to Sign In"
-                style={({ pressed }) => [
-                  styles.headerBackBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Ionicons name="arrow-back" size={16} color="#FFFFFF" />
-              </Pressable>
             </View>
 
             {/* 3. Small Cream Pill with Leaf Accents: ROLE-BASED REGISTRATION */}
@@ -1055,8 +1045,8 @@ export default function RegisterScreen() {
                     onPress={() => onChange(!value)}
                     style={styles.checkRow}
                   >
-                    <View style={[styles.checkbox, value && styles.checkboxOn]}>
-                      {value && <Ionicons name="checkmark" size={14} color={Burgundy.cream} />}
+                    <View style={[styles.checkbox, softColour(), value && styles.checkboxOn]}>
+                      <NewSuccessMark confirmed={Boolean(value)} size={14} color="#FFFFFF" icon="checkmark" />
                     </View>
                     <Text style={styles.checkLabel}>
                       I authorize Aadhaar identity verification (only the masked last 4 digits are stored).
@@ -1363,15 +1353,7 @@ const styles = StyleSheet.create({
   },
   headerBackBtn: {
     position: 'absolute',
-    right: 2,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1.3,
-    borderColor: '#087B2E',
-    backgroundColor: 'rgba(8, 123, 46, 0.78)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    left: 0,
   },
   kickerRow: {
     flexDirection: 'row',
@@ -1754,7 +1736,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: Burgundy.glassBorder,
+    borderColor: Burgundy.creamMuted,
     backgroundColor: Burgundy.glassInput,
     alignItems: 'center',
     justifyContent: 'center',

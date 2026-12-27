@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BrandPalette, Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -204,11 +205,7 @@ export default function AdminOrderRoutingResolutionScreen() {
                           }
                           style={[styles.mfgChip, active && styles.mfgChipActive]}
                         >
-                          <Ionicons
-                            name={active ? 'radio-button-on' : 'radio-button-off'}
-                            size={16}
-                            color={active ? BrandPalette.white : BrandPalette.blue}
-                          />
+                          <NewCheckIcon checked={active} on="radio-button-on" off="radio-button-off" size={16} color={BrandPalette.white} offColor={BrandPalette.blue} />
                           <Text
                             style={[styles.mfgChipText, active && styles.mfgChipTextActive]}
                             numberOfLines={1}

@@ -16,11 +16,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NewNoTheme } from '@/theme/newNoTheme';
-import NewThermalPrinter, { type ThermalPrinterStatus } from '@/components/customer/newThermalPrinter';
+import NewThermalPrinter, { PAPER_TUCK, type ReceiptPaperState, type ThermalPrinterStatus } from '@/components/customer/newThermalPrinter';
+import NewReceiptTearOverlay, { type TearGeometry } from '@/components/customer/newReceiptTearOverlay';
 import { fetchReceipt, saveReceipt } from '@/services/newReceiptService';
 import { shouldPlayPrintAnimation } from '@/services/newReceiptPrintRules';
 import { downloadReceiptPdf, printReceipt } from '@/services/newReceiptActions';
 import type { ReceiptData } from '@/services/newReceiptRules';
+import NewHeaderBackButton from '@/components/navigation/newHeaderBackButton';
 
 /** Receipts whose print animation already ran in this session: opening one again shows the finished receipt. */
 const playedReceipts = new Set<string>();
@@ -47,9 +49,16 @@ export default function NewOrderReceiptScreen() {
   const [status, setStatus] = useState<ThermalPrinterStatus>('loading');
   const [busy, setBusy] = useState<Busy>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [paper, setPaper] = useState<ReceiptPaperState>('ready');
+  const [tear, setTear] = useState<TearGeometry | null>(null);
 
   const alive = useRef(true);
   const scrollRef = useRef<any>(null);
+  const rootRef = useRef<any>(null);
+  const paperRef = useRef<any>(null);
+  const scrollY = useRef(0);
+  const tearing = useRef(false);
+  const tearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const decided = useRef(false);
   const actionsIn = useRef(new Animated.Value(0)).current;
@@ -59,6 +68,7 @@ export default function NewOrderReceiptScreen() {
     return () => {
       alive.current = false;
       if (navTimer.current) clearTimeout(navTimer.current);
+      if (tearTimer.current) clearTimeout(tearTimer.current);
     };
   }, []);
 
@@ -122,12 +132,55 @@ export default function NewOrderReceiptScreen() {
   }, [ready, reduceMotion, actionsIn]);
 
   const handleReplay = () => {
-    if (!receipt || busy) return;
+    if (!receipt || busy || tearing.current) return;
     setNotice(null);
+    setPaper('ready');
+    if (reduceMotion) return; // shows the finished receipt again, without printing it
     setAnimate(true);
     setStatus('printing');
     setRunId((n) => n + 1);
     scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+  };
+
+  const handleTorn = useCallback(() => {
+    tearing.current = false;
+    setTear(null);
+    setPaper('gone');
+    AccessibilityInfo.announceForAccessibility?.('The paper was torn off. Your order and receipt are unchanged.');
+  }, []);
+  const handleFalling = useCallback(() => setPaper('gone'), []);
+
+  // Tapping the paper tears it off. Purely visual: the receipt, the order and the payment are not touched.
+  const handleTear = () => {
+    if (!receipt || !ready || tearing.current || paper !== 'ready') return;
+    tearing.current = true;
+    if (reduceMotion) {
+      setPaper('fading');
+      tearTimer.current = setTimeout(handleTorn, 220);
+      return;
+    }
+    const start = () => {
+      if (!alive.current) return;
+      rootRef.current?.measureInWindow?.((rx: number, ry: number, _rw: number, rh: number) => {
+        paperRef.current?.measureInWindow?.((px: number, py: number, pw: number, ph: number) => {
+          if (!alive.current) return;
+          if (!(pw > 0 && ph > 0)) {
+            tearing.current = false;
+            return;
+          }
+          const y = py - ry;
+          setTear({ x: px - rx, y, width: paperW, height: ph, clipTop: y + PAPER_TUCK, screenHeight: rh });
+          setPaper('torn');
+        });
+      });
+    };
+    // The rip starts at the printer, so bring the printer into view first when the page is scrolled down.
+    if (scrollY.current > 4) {
+      scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+      tearTimer.current = setTimeout(start, 380);
+    } else {
+      start();
+    }
   };
 
   const handlePrint = async () => {
@@ -182,38 +235,30 @@ export default function NewOrderReceiptScreen() {
   };
 
   const printerW = Math.min(300, width - 40);
+  const paperW = printerW - 24;
   const topGap = Math.max(14, Math.min(44, Math.round(height * 0.05)));
-  const showReplay = ready && !reduceMotion && !!receipt;
+  const showReplay = ready && !!receipt && (!reduceMotion || paper === 'gone');
 
   return (
     <NewNoTheme>
-      <View style={styles.root} testID="receipt-screen">
+      <View ref={rootRef} collapsable={false} style={styles.root} testID="receipt-screen">
         {/* Soft green glow behind the printer. */}
         <View pointerEvents="none" style={[styles.glowOuter, { top: insets.top + topGap - 80, left: width / 2 - 260 }]} />
         <View pointerEvents="none" style={[styles.glowInner, { top: insets.top + topGap - 40, left: width / 2 - 170 }]} />
 
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/customer/orders'))}
-            hitSlop={10}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-            testID="receipt-back-btn"
-          >
-            <Ionicons name="chevron-back" size={20} color="#E8F5E9" />
-          </Pressable>
+          <NewHeaderBackButton testID="receipt-back-btn" />
           {showReplay ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Replay receipt printing"
+              accessibilityLabel={reduceMotion ? 'Show the receipt again' : 'Replay receipt printing'}
               onPress={handleReplay}
               hitSlop={10}
               style={({ pressed }) => [styles.replay, pressed && styles.pressed]}
               testID="receipt-replay-btn"
             >
               <Ionicons name="refresh" size={14} color={GREEN_SOFT} />
-              <Text style={styles.replayText}>REPLAY</Text>
+              <Text style={styles.replayText}>{reduceMotion ? 'SHOW RECEIPT' : 'REPLAY'}</Text>
             </Pressable>
           ) : (
             <View style={styles.iconBtn} />
@@ -224,6 +269,11 @@ export default function NewOrderReceiptScreen() {
           ref={scrollRef}
           contentContainerStyle={[styles.scroll, { paddingTop: topGap, paddingBottom: Math.max(insets.bottom, 12) + 16 }]}
           showsVerticalScrollIndicator={false}
+          scrollEnabled={!tear}
+          scrollEventThrottle={32}
+          onScroll={(e: any) => {
+            scrollY.current = e?.nativeEvent?.contentOffset?.y ?? 0;
+          }}
         >
           <NewThermalPrinter
             receipt={animate === null ? null : receipt}
@@ -231,7 +281,19 @@ export default function NewOrderReceiptScreen() {
             animate={animate !== false}
             runId={runId}
             onStatusChange={handleStatus}
+            paperState={paper}
+            onPaperPress={handleTear}
+            paperRef={paperRef}
           />
+
+          {ready && receipt ? (
+            <Animated.View style={[styles.hint, paper === 'gone' && styles.hintGone, { opacity: actionsIn }]} testID="receipt-paper-hint">
+              <Ionicons name={paper === 'gone' ? 'checkmark-circle-outline' : 'hand-left-outline'} size={14} color="#B7C9BC" />
+              <Text style={styles.hintText}>
+                {paper === 'gone' ? 'Only the paper is gone. Your receipt is unchanged.' : 'Tap the receipt to tear it off'}
+              </Text>
+            </Animated.View>
+          ) : null}
 
           {loading || (!receipt && !error) ? (
             <View style={styles.caption} accessibilityLiveRegion="polite">
@@ -315,6 +377,8 @@ export default function NewOrderReceiptScreen() {
             </Animated.View>
           ) : null}
         </ScrollView>
+
+        {tear && receipt ? <NewReceiptTearOverlay receipt={receipt} geometry={tear} onFalling={handleFalling} onDone={handleTorn} /> : null}
       </View>
     </NewNoTheme>
   );
@@ -346,6 +410,9 @@ const styles = StyleSheet.create({
   },
   replayText: { color: GREEN_SOFT, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
   scroll: { alignItems: 'center', paddingHorizontal: 20 },
+  hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
+  hintGone: { marginTop: 24 },
+  hintText: { color: '#B7C9BC', fontSize: 12, letterSpacing: 0.2 },
   caption: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 30 },
   captionText: { color: '#B7C9BC', fontSize: 13, letterSpacing: 0.4 },
   errorBox: { alignItems: 'center', gap: 10, marginTop: 28 },

@@ -43,6 +43,8 @@ export interface OrderItemSnapshot {
   batchNumber?: string | null;
   preservationRecordId?: string | null;
   itemStatus?: string | null;
+  /** Set when this line was bought as part of a combo offer (name as it was at purchase). */
+  comboTitle?: string | null;
 }
 
 export interface OrderFulfillmentSegment {

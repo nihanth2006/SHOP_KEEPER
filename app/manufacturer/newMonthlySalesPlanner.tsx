@@ -1,6 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Image } from 'expo-image';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { Modal, Pressable, StillPressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewProgressFill from '@/components/motion/newProgressFill';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -108,16 +110,12 @@ export default function NewMonthlySalesPlannerScreen() {
             <View style={styles.metricTile}>
               <Ionicons name="bar-chart-outline" size={16} color={Burgundy.goldLight} />
               <Text style={styles.metricLbl}>Total Sales</Text>
-              <Text style={styles.metricVal}>
-                {plannerReport?.totalHistoricalSalesKg.toLocaleString('en-IN') ?? '—'} kg
-              </Text>
+              <NewAnimatedNumber value={`${plannerReport?.totalHistoricalSalesKg.toLocaleString('en-IN') ?? '—'}kg`} style={styles.metricVal} />
             </View>
             <View style={styles.metricTile}>
               <Ionicons name="trophy-outline" size={16} color={Burgundy.goldLight} />
               <Text style={styles.metricLbl}>Best-Selling</Text>
-              <Text style={styles.metricVal} numberOfLines={1}>
-                {plannerReport?.bestSellingPickleName || '—'}
-              </Text>
+              <Text style={styles.metricVal} numberOfLines={1}>{plannerReport?.bestSellingPickleName || '—'}</Text>
             </View>
             <View style={styles.metricTile}>
               <Ionicons name="calendar-outline" size={16} color={Burgundy.goldLight} />
@@ -127,7 +125,7 @@ export default function NewMonthlySalesPlannerScreen() {
             <View style={styles.metricTile}>
               <Ionicons name="cube-outline" size={16} color={Burgundy.goldLight} />
               <Text style={styles.metricLbl}>Products Analyzed</Text>
-              <Text style={styles.metricVal}>{plannerReport?.productsAnalyzedCount ?? '—'}</Text>
+              <NewAnimatedNumber value={plannerReport?.productsAnalyzedCount ?? '—'} style={styles.metricVal} />
             </View>
           </View>
         </View>
@@ -257,7 +255,7 @@ export default function NewMonthlySalesPlannerScreen() {
           onRequestClose={() => setSelectedProductSummary(null)}
         >
           <Pressable style={styles.backdrop} onPress={() => setSelectedProductSummary(null)}>
-            <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
               <FrostedBackdrop variant="elevated" intensity={38} />
               {selectedProductSummary ? (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
@@ -301,14 +299,7 @@ export default function NewMonthlySalesPlannerScreen() {
                         <View key={mNum} style={styles.modalMonthRow}>
                           <Text style={styles.modalMonthName}>{mName}</Text>
                           <View style={styles.modalBarContainer}>
-                            <View
-                              style={[
-                                styles.modalBarFill,
-                                {
-                                  width: `${Math.min(100, Math.max(8, (Number(kgVal) / (selectedProductSummary.totalKg || 1)) * 350))}%`,
-                                },
-                              ]}
-                            />
+                            <NewProgressFill percent={Math.min(100, Math.max(8, (Number(kgVal) / (selectedProductSummary.totalKg || 1)) * 350))} style={styles.modalBarFill} />
                             <Text style={styles.modalBarVal}>{Number(kgVal).toLocaleString('en-IN')} kg</Text>
                           </View>
                         </View>
@@ -328,7 +319,7 @@ export default function NewMonthlySalesPlannerScreen() {
                   />
                 </ScrollView>
               ) : null}
-            </Pressable>
+            </StillPressable>
           </Pressable>
         </Modal>
 
@@ -340,7 +331,7 @@ export default function NewMonthlySalesPlannerScreen() {
           onRequestClose={() => setShowDirectoryModal(false)}
         >
           <Pressable style={styles.backdrop} onPress={() => setShowDirectoryModal(false)}>
-            <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
               <FrostedBackdrop variant="elevated" intensity={38} />
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
@@ -374,7 +365,7 @@ export default function NewMonthlySalesPlannerScreen() {
                   </Pressable>
                 ))}
               </ScrollView>
-            </Pressable>
+            </StillPressable>
           </Pressable>
         </Modal>
         </>) : (

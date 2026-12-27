@@ -9,6 +9,7 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { BurgundyCanvas } from '@/components/common/BurgundyCanvas';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ROLE_FLOW_ITEMS, type RolePortalMeta } from '@/services/authRoleRouting';
+import NewHeaderBackButton from '@/components/navigation/newHeaderBackButton';
 
 function badgeToneForRole(roleId: RolePortalMeta['id']) {
   switch (roleId) {
@@ -81,15 +82,7 @@ export default function RoleSelectScreen() {
             style={StyleSheet.absoluteFill}
           />
           <View style={styles.topRow}>
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/auth/login'))}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Back to Sign In"
-              style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-            >
-              <Ionicons name="arrow-back" size={18} color="#173B22" />
-            </Pressable>
+            <NewHeaderBackButton tone="surface" accessibilityLabel="Back to Sign In" />
             <BrandMark light />
             <View style={styles.topSpacer} />
           </View>
@@ -230,16 +223,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 16,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: '#BFE3B2',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   topSpacer: { width: 38 },
   headerBlock: {

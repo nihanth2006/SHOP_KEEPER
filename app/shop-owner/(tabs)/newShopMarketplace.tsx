@@ -9,6 +9,8 @@ import { browseShopListings, type BrowseListing } from '@/services/newMfgRedesig
 import { offeredPacketSizes, pricePerPacket } from '@/services/newShopOwnerRules';
 import { packetLabel } from '@/services/newPacketConversion';
 import { useRealtimeReload } from '@/components/shopowner/newShopUi';
+import { Button } from '@/components/common/Button';
+import { useShopBasket } from '@/store/newShopBasketStore';
 
 const imgOk = (u: string | null) => !!u && (/^https?:/.test(u) || u.startsWith('/'));
 
@@ -17,6 +19,7 @@ export default function ShopMarketplaceScreen() {
   const router = useRouter();
   const data = useAsyncData(browseShopListings);
   useRealtimeReload(['new_outlet_stock_listings'], () => { void data.reload(false); });
+  const basket = useShopBasket((s) => s.entries);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
   const [mfg, setMfg] = useState('all');
@@ -29,8 +32,9 @@ export default function ShopMarketplaceScreen() {
       && (!t || [l.productName, l.manufacturerName, l.batchCode, l.manufacturerCity, l.category ?? ''].some((x) => x.toLowerCase().includes(t)));
   }), [list, q, cat, mfg]);
   return (
-    <MfgPage title="Marketplace" showBack={false} state={data} testID="shop-marketplace-screen">
+    <MfgPage title="Marketplace" state={data} testID="shop-marketplace-screen">
       <Hero kicker="SHOP OWNER" title="Manufacturer leftover stock" sub="Quality-approved finished pickles that manufacturers have published for shops. Quantities update live." />
+      {basket.length ? <Button title={`Open request to ${basket[0].manufacturerName} (${basket.length})`} compact onPress={() => router.push('/shop-owner/newShopRequestBasket' as any)} testID="marketplace-open-basket" /> : null}
       <SearchBox value={q} onChange={setQ} placeholder="Search pickle, manufacturer, batch or city" />
       {cats.length > 0 ? <Chips value={cat} onChange={setCat} options={[{ value: 'all', label: 'All categories' }, ...cats.map((c) => ({ value: c, label: c }))]} /> : null}
       {mfgs.length > 1 ? <Chips value={mfg} onChange={setMfg} options={[{ value: 'all', label: 'All manufacturers' }, ...mfgs.map((m) => ({ value: m, label: m }))]} /> : null}

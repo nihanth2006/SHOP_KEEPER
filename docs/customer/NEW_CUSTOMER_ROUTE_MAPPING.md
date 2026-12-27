@@ -11,7 +11,7 @@ Evidence: **CODE** — route files, `router.push/replace/<Redirect>` calls extra
 | Customer screens (routes) | **27** |
 | Tab screens | 4 (`index`, `explore`, `taste`, `profile`) — tab bar is hidden (`tabBar={() => null}`); navigation is via the floating overlay and in-screen buttons |
 | Dynamic routes | 3 (`product/[id]`, `order/[id]`, `tracking/[id]`) |
-| Shared/auth routes the customer passes through | `/` , `/newBrandIntro`, `/onboarding/{splash,index,language,role-select}`, `/auth/login`, `/auth/register`, `/reset-password` |
+| Shared/auth routes the customer passes through | `/` , `/onboarding/{splash,index,language,role-select}`, `/auth/login`, `/auth/register`, `/reset-password` |
 
 ## 2. Authentication model that applies to all customer routes
 
@@ -58,7 +58,7 @@ Evidence: **CODE** — route files, `router.push/replace/<Redirect>` calls extra
 | Step | Route | File | Behaviour (CODE) |
 |---|---|---|---|
 | 1 | `/` | `app/index.tsx` | `<Redirect>` to `restoredDashboard` (existing session) or `targetRoute` (intro/login) using `newAuthSessionHelper` |
-| 2 | `/newBrandIntro` | `app/newBrandIntro.tsx` | Animated intro; `router.replace(restored ?? targetRoute)` (line 109) |
+| 2 | (overlay, no route) | `components/intro/GrandCurtainIntro.tsx` in `app/_layout.tsx` | 4.5 s curtain intro over the launch; never navigates |
 | 3 | `/onboarding/splash` → `/onboarding` → `/onboarding/language` → `/auth/login` | `app/onboarding/*` | First-run steps; language saved via `lib/i18n` |
 | 4 | `/onboarding/role-select` | `role-select.tsx` | Role picker, pushes to login/register with the role |
 | 5 | `/auth/login` | `login.tsx` | Sign-in; `navigateToRoleWorkspace` / `router.replace(targetRoute)` (lines 170, 210) |

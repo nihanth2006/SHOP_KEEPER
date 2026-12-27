@@ -12,6 +12,11 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import NewMessageJump from '@/components/motion/newMessageJump';
+import NewSwapView from '@/components/motion/newSwapView';
+import { useFreshIds } from '@/components/motion/newMotionHooks';
+import { isNearEnd } from '@/services/newMotionRules';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,6 +64,7 @@ import {
   newSupplierPaymentService,
   type ConversationPurchaseOrderState,
 } from '@/services/newSupplierPaymentService';
+import ScreenHeader from '@/components/common/ScreenHeader';
 
 export interface BusinessChatWorkspaceProps {
   role: ChatParticipantRole;
@@ -146,6 +152,11 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
   const conversationIdRef = useRef<string>(paramConversationId);
   const viewedMarkedRef = useRef<Set<string>>(new Set());
   const initialScrolledRef = useRef(false);
+  const nearEndRef = useRef(true);
+  const tempIdOf = useRef<Map<string, string>>(new Map());
+  const [unseen, setUnseen] = useState(0);
+  const knownIds = useRef<Set<string>>(new Set());
+  useEffect(() => { knownIds.current = new Set(messages.map((m) => m.id)); }, [messages]);
 
   const upsertQuotationsList = useCallback((list: BusinessChatQuotation[]) => {
     if (!list || list.length === 0) return;
@@ -336,9 +347,14 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
             })
             .catch(() => {});
         }
-        setTimeout(() => {
-          scrollRef.current?.scrollToEnd({ animated: true });
-        }, 60);
+        // A read receipt or an edit of a known message moves nothing. Reading older messages is not interrupted either: a chip
+        // offers to jump to the new one.
+        if (knownIds.current.has(incoming.id)) return;
+        if (nearEndRef.current || incoming.senderRole === role) {
+          setTimeout(() => {
+            scrollRef.current?.scrollToEnd({ animated: true });
+          }, 60);
+        } else setUnseen((n) => n + 1);
       },
       onQuotation: (quote) => {
         upsertQuotationsList([quote]);
@@ -346,9 +362,11 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
       },
       onPaymentRequest: (payReq) => {
         upsertPaymentRequestsList([payReq]);
+        if (payReq.status === 'PAID') refreshPoStates(activeConvId);
       },
       onReconnectSync: () => {
         fetchLatestPage(activeConvId, false);
+        refreshPoStates(activeConvId);
       },
     });
 
@@ -395,6 +413,9 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
   };
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const n = e.nativeEvent;
+    nearEndRef.current = isNearEnd(n.contentOffset.y, n.layoutMeasurement.height, n.contentSize.height);
+    if (nearEndRef.current) setUnseen(0);
     if (e.nativeEvent.contentOffset.y <= 32 && hasMore && !loadingOlder) {
       handleLoadEarlier();
     }
@@ -585,6 +606,12 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
     }
   };
 
+  // History is shown at rest; only what arrives (or is sent) while the thread is open slides in. An optimistic message
+  // keeps its temporary key after the server confirms it, so it is not mounted, or animated, a second time.
+  const messageKey = (m: BusinessChatMessage) => m.clientTempId || tempIdOf.current.get(m.id) || m.id;
+  for (const m of messages) if (m.clientTempId && m.clientTempId !== m.id) tempIdOf.current.set(m.id, m.clientTempId);
+  const freshKeys = useFreshIds(messages.map(messageKey), !loading, true);
+
   const openQuotations = useMemo(
     () =>
       Object.values(quotationsMap)
@@ -638,6 +665,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
           `Payment Successful! ${formatInrAmount(result.paymentRequest.agreedAmountInr)} verified for Order ${result.paymentRequest.purchaseOrderId}.`
         );
         if (conversation?.id) {
+          refreshPoStates(conversation.id);
           fetchLatestPage(conversation.id, false);
         }
       } else if (result.cancelled) {
@@ -716,6 +744,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
           `Payment verified! ${formatInrAmount(payReq.agreedAmountInr)} marked PAID for Order ${payReq.purchaseOrderId}.`
         );
         if (conversation?.id) {
+          refreshPoStates(conversation.id);
           fetchLatestPage(conversation.id, false);
         }
       } else {
@@ -759,63 +788,39 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Forest Green + Gold Header */}
-        <View style={[styles.headerWrap, { paddingTop: Math.max(insets.top, 10) + 4 }]}>
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => router.back()}
-              style={styles.headerIconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-            </Pressable>
-
+        <ScreenHeader
+          title={counterpartyName}
+          subtitle={
+            isDirectThread
+              ? 'Direct Business Chat · Private 1-to-1'
+              : `${conversation?.ingredientName || 'Procurement Thread'} · Private 1-to-1`
+          }
+          leading={
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{counterpartyInitials}</Text>
             </View>
-
-            <View style={styles.headerCopy}>
-              <View style={styles.nameRow}>
-                <Text style={styles.partyName} numberOfLines={1}>
-                  {counterpartyName}
-                </Text>
-                {counterpartyVerified && (
-                  <Ionicons name="checkmark-circle" size={15} color="#F1FBEA" />
-                )}
-              </View>
-              <Text style={styles.partySub} numberOfLines={1}>
-                {isDirectThread
-                  ? 'Direct Business Chat · Private 1-to-1'
-                  : `${conversation?.ingredientName || 'Procurement Thread'} · Private 1-to-1`}
-              </Text>
-            </View>
-
-            {conversation && (
+          }
+          titleAccessory={counterpartyVerified ? <Ionicons name="checkmark-circle" size={15} color="#FFFFFF" /> : null}
+          right={
+            conversation ? (
               <Pressable
                 onPress={handleToggleArchive}
                 disabled={archiving}
                 style={styles.headerIconBtn}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  conversation.conversationStatus === 'archived'
-                    ? 'Restore conversation'
-                    : 'Archive conversation'
+                  conversation.conversationStatus === 'archived' ? 'Restore conversation' : 'Archive conversation'
                 }
               >
                 <Ionicons
-                  name={
-                    conversation.conversationStatus === 'archived'
-                      ? 'arrow-undo-outline'
-                      : 'archive-outline'
-                  }
+                  name={conversation.conversationStatus === 'archived' ? 'arrow-undo-outline' : 'archive-outline'}
                   size={20}
-                  color="#F1FBEA"
+                  color="#FFFFFF"
                 />
               </Pressable>
-            )}
-          </View>
-        </View>
+            ) : null
+          }
+        />
 
         {/* Linked Requirement Context Strip */}
         {conversation && (
@@ -884,6 +889,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
         )}
 
         {/* Message List */}
+        <View style={styles.flex}>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
@@ -939,6 +945,8 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
             </View>
           ) : (
             messages.map((msg) => {
+              const rowKey = messageKey(msg);
+              const isFresh = freshKeys.has(rowKey);
               const isMe = msg.senderRole === role;
               const hydratedQuote =
                 (msg.quotationId && quotationsMap[msg.quotationId]) || msg.quotation || null;
@@ -1001,7 +1009,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
 
                 if (livePayReq) {
                   return (
-                    <View key={msg.id} style={styles.quoteBubbleWrap}>
+                    <NewFreshItem key={rowKey} fresh={isFresh} style={styles.quoteBubbleWrap}>
                       <NewManufacturerPaymentCard
                         paymentRequest={livePayReq}
                         viewerRole={role}
@@ -1016,7 +1024,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
                       <Text style={styles.quoteTimestamp}>
                         Supplier Payment Request · {msg.timestamp}
                       </Text>
-                    </View>
+                    </NewFreshItem>
                   );
                 }
               }
@@ -1024,7 +1032,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
               if (msg.messageType === 'system' && msg.metadata?.cardType === 'material_request') {
                 const md: any = msg.metadata;
                 return (
-                  <View key={msg.id} style={styles.requestCard} testID={`material-request-card-${msg.id}`}>
+                  <NewFreshItem key={rowKey} fresh={isFresh} style={styles.requestCard} testID={`material-request-card-${msg.id}`}>
                     <View style={styles.requestCardHead}>
                       <Ionicons name="cube-outline" size={16} color="#0B7A5A" />
                       <Text style={styles.requestCardTitle}>Material request</Text>
@@ -1036,16 +1044,16 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
                     {md.desiredPurchaseDate ? <Text style={styles.requestCardLine}>Purchase by: {md.desiredPurchaseDate}</Text> : null}
                     {md.desiredDeliveryDate ? <Text style={styles.requestCardLine}>Deliver by: {md.desiredDeliveryDate}</Text> : null}
                     <Text style={styles.quoteTimestamp}>{msg.timestamp}</Text>
-                  </View>
+                  </NewFreshItem>
                 );
               }
 
               if (msg.messageType === 'system') {
                 return (
-                  <View key={msg.id} style={styles.systemPill}>
+                  <NewFreshItem key={rowKey} fresh={isFresh} style={styles.systemPill}>
                     <Ionicons name="information-circle-outline" size={14} color="#173B22" />
                     <Text style={styles.systemPillText}>{msg.content || msg.text}</Text>
-                  </View>
+                  </NewFreshItem>
                 );
               }
 
@@ -1055,7 +1063,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
                 hydratedQuote
               ) {
                 return (
-                  <View key={msg.id} style={styles.quoteBubbleWrap}>
+                  <NewFreshItem key={rowKey} fresh={isFresh} style={styles.quoteBubbleWrap}>
                     <NewChatQuotationCard
                       quotation={hydratedQuote}
                       viewerRole={role}
@@ -1086,13 +1094,14 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
                       {msg.senderRole === 'manufacturer' ? 'Manufacturer' : 'Supplier'} ·{' '}
                       {msg.timestamp}
                     </Text>
-                  </View>
+                  </NewFreshItem>
                 );
               }
 
               return (
-                <View
-                  key={msg.id}
+                <NewFreshItem
+                  key={rowKey}
+                  fresh={isFresh}
                   style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleThem]}
                 >
                   {msg.messageType === 'image' ? (
@@ -1140,11 +1149,13 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
                       </Pressable>
                     )}
                   </View>
-                </View>
+                </NewFreshItem>
               );
             })
           )}
         </ScrollView>
+        <NewMessageJump count={unseen} onPress={() => { setUnseen(0); scrollRef.current?.scrollToEnd({ animated: true }); }} />
+        </View>
 
         {/* Thumb-Zone Composer */}
         <View style={[styles.composerWrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
@@ -1231,11 +1242,13 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
               accessibilityRole="button"
               accessibilityLabel="Send message"
             >
-              {uploadingAttachment || sendingText ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Ionicons name="send" size={18} color="#FFFFFF" />
-              )}
+              <NewSwapView id={uploadingAttachment || sendingText ? 'busy' : 'send'}>
+                {uploadingAttachment || sendingText ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Ionicons name="send" size={18} color="#FFFFFF" />
+                )}
+              </NewSwapView>
             </Pressable>
           </View>
         </View>
@@ -1374,21 +1387,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F1FBEA',
   },
-  headerWrap: {
-    backgroundColor: '#087B2E',
-    borderBottomWidth: 1.5,
-    borderBottomColor: '#087B2E',
-    paddingHorizontal: 10,
-    paddingBottom: 10,
-    alignItems: 'center',
-  },
-  header: {
-    width: '100%',
-    maxWidth: 480,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   headerIconBtn: {
     width: 42,
     height: 42,
@@ -1410,26 +1408,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.serif,
     fontSize: 15,
     color: '#FFFFFF',
-  },
-  headerCopy: {
-    flex: 1,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  partyName: {
-    fontFamily: Fonts.sansBold,
-    fontSize: 15,
-    color: '#FFFFFF',
-    flexShrink: 1,
-  },
-  partySub: {
-    fontFamily: Fonts.sans,
-    fontSize: 11,
-    color: '#FFFFFF',
-    marginTop: 1,
   },
   contextStripWrap: {
     backgroundColor: '#F1FBEA',
@@ -1678,7 +1656,7 @@ const styles = StyleSheet.create({
     color: '#4F6A57',
   },
   bubbleMetaMe: {
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: '#FFFFFF',
   },
   retryChip: {
     backgroundColor: '#F1FBEA',
@@ -1718,6 +1696,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     maxHeight: 96,
     backgroundColor: '#F1FBEA',

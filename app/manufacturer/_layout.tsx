@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { useThemedColor } from '@/theme/newUseThemedColor';
 import { View } from '@/theme/newThemedReactNative';
+import { pageEnterLayout } from '@/components/motion/newPageEnter';
 import { Stack, usePathname, useRouter } from 'expo-router';
+import { NewMotionStill } from '@/theme/newMotionPressable';
 import NewRoleNavigationOverlay from '@/components/navigation/newRoleNavigationOverlay';
 import { Colors } from '@/constants/theme';
 import { ManufacturerThemePalette } from '@/components/common/newManufacturerThemeCanvas';
@@ -43,6 +45,7 @@ export default function ManufacturerLayout() {
   return (
     <View style={{ flex: 1 }}>
     <Stack
+      screenLayout={pageEnterLayout}
       screenOptions={{
         headerShown: false,
         contentStyle: {
@@ -56,6 +59,7 @@ export default function ManufacturerLayout() {
       <Stack.Screen name="newPricePublish" />
       <Stack.Screen name="newShopOutletStock" />
       <Stack.Screen name="newShopRequests" />
+      <Stack.Screen name="newShopOrderFulfilment" />
       <Stack.Screen name="newPacketCalculator" />
       <Stack.Screen name="newOutletSalesHistory" />
       <Stack.Screen name="newSupplierPayments" />
@@ -91,6 +95,8 @@ export default function ManufacturerLayout() {
       <Stack.Screen name="newMakeAvailable" />
       <Stack.Screen name="newQualityFinishedStock" />
       <Stack.Screen name="newCustomerExploreStock" />
+      <Stack.Screen name="newProductPricing" />
+      <Stack.Screen name="newComboOffers" />
       <Stack.Screen name="newOutStockManagement" />
       <Stack.Screen name="newCustomerOrders" />
       <Stack.Screen name="newCustomerOrderDetails" />
@@ -114,7 +120,7 @@ export default function ManufacturerLayout() {
       <Stack.Screen name="demand-forecasting" />
       <Stack.Screen name="taste-complaint-classification" />
     </Stack>
-    <NewRoleNavigationOverlay role="manufacturer" />
+    <NewMotionStill><NewRoleNavigationOverlay role="manufacturer" /></NewMotionStill>
     </View>
   );
 }

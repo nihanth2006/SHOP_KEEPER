@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
 import { BrandPalette } from '@/constants/newTheme';
@@ -154,7 +155,7 @@ export default function NewAdminProductMappingScreen() {
                   </Text>
                 </Pressable>
 
-                {isOpen ? (
+                <NewReveal open={isOpen}>{isOpen ? (
                   <View style={styles.panel}>
                     <Text style={styles.label}>Assign to approved manufacturer</Text>
                     {manufacturers.length === 0 ? (
@@ -214,7 +215,7 @@ export default function NewAdminProductMappingScreen() {
                       </Text>
                     ))}
                   </View>
-                ) : null}
+                ) : null}</NewReveal>
               </View>
             );
           })}

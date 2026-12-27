@@ -1,5 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewSuccessMark from '@/components/motion/newSuccessMark';
+import NewSwapView from '@/components/motion/newSwapView';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts, Radii } from '@/constants/theme';
 import type { ChatParticipantRole } from '@/services/newBusinessChatRules';
@@ -41,28 +44,29 @@ export function NewManufacturerPaymentCard(props: NewManufacturerPaymentCardProp
   const canManufacturerPay = viewerRole === 'manufacturer' && isActive;
 
   return (
-    <View style={[styles.card, isPaid && styles.cardPaid]}>
+    <View style={[styles.card, softColour(260), isPaid && styles.cardPaid]}>
       {/* Card Header */}
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <View style={[styles.iconBadge, isPaid && styles.iconBadgePaid]}>
-            <Ionicons
-              name={isPaid ? 'checkmark-done' : 'card-outline'}
-              size={16}
-              color={isPaid ? '#FFFFFF' : '#087B2E'}
-            />
+            {/* The tick draws in only when the stored status, set by the server's verification, turns PAID. */}
+            {isPaid ? null : <Ionicons name="card-outline" size={16} color="#087B2E" />}
+            <NewSuccessMark confirmed={isPaid} size={16} color="#FFFFFF" icon="checkmark-done" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardHeading}>
-              {isPaid ? 'Payment Successful' : 'Payment Request'}
-            </Text>
+            <NewSwapView id={isPaid ? 'paid' : 'request'}>
+              <Text style={styles.cardHeading}>
+                {isPaid ? 'Payment Successful' : 'Payment Request'}
+              </Text>
+            </NewSwapView>
             <Text style={styles.supplierLabel} numberOfLines={1}>
               Requested by {paymentRequest.supplierName}
             </Text>
           </View>
         </View>
 
-        <View
+        <NewSwapView
+          id={statusStyle.label}
           style={[
             styles.statusBadge,
             { backgroundColor: statusStyle.bg, borderColor: statusStyle.border },
@@ -71,7 +75,7 @@ export function NewManufacturerPaymentCard(props: NewManufacturerPaymentCardProp
           <Text style={[styles.statusBadgeText, { color: statusStyle.text }]}>
             {statusStyle.label}
           </Text>
-        </View>
+        </NewSwapView>
       </View>
 
       {/* Key Amount Highlight */}

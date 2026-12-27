@@ -9,6 +9,10 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewSuccessMark from '@/components/motion/newSuccessMark';
+import NewProgressFill from '@/components/motion/newProgressFill';
+import NewReveal from '@/components/motion/newReveal';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -957,8 +961,8 @@ export function ManufacturerOnboardingWizard({
                     onPress={() => setTermsAccepted(!termsAccepted)}
                     style={styles.checkboxRow}
                   >
-                    <View style={[styles.checkbox, termsAccepted && styles.checkboxOn]}>
-                      {termsAccepted && <Ionicons name="checkmark" size={14} color={Burgundy.cream} />}
+                    <View style={[styles.checkbox, softColour(), termsAccepted && styles.checkboxOn]}>
+                      <NewSuccessMark confirmed={termsAccepted} size={14} color={Burgundy.cream} icon="checkmark" />
                     </View>
                     <Text style={styles.checkboxLabel}>
                       I accept the PicklePro Manufacturer Onboarding Terms & Conditions and certify that all business & FSSAI records submitted are authentic.
@@ -1193,7 +1197,7 @@ export function ManufacturerOnboardingWizard({
                 />
               </Pressable>
 
-              {showBankSection && (
+              <NewReveal open={showBankSection}>{showBankSection && (
                 <View style={styles.bankBox}>
                   <Text style={styles.securityHint}>
                     Only payout routing fields are collected. Never enter ATM PINs, UPI PINs, or net-banking passwords.
@@ -1267,7 +1271,7 @@ export function ManufacturerOnboardingWizard({
                     />
                   </View>
                 </View>
-              )}
+              )}</NewReveal>
             </>
           )}
 
@@ -1474,9 +1478,7 @@ export function ManufacturerOnboardingWizard({
                           </Text>
                         </View>
                         <View style={styles.uploadTrack}>
-                          <View
-                            style={[styles.uploadFill, { width: `${uploadProgressPct}%` }]}
-                          />
+                          <NewProgressFill percent={uploadProgressPct} style={styles.uploadFill} />
                         </View>
                       </View>
                     )}

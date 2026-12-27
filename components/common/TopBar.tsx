@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { Animated, AppState, Modal, Platform, Pressable, StillPressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,17 +10,23 @@ import {
 } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { createUniqueRealtimeTopic, supabase } from '@/lib/supabase';
-import NewFlowingGreenHeader from '@/components/brand/newFlowingGreenHeader';
+import ScreenHeader from './ScreenHeader';
 import NewBrandLogo from '@/components/brand/newBrandLogo';
 import { BrandMark } from './BrandMark';
 import { NewUserProfileAvatar } from './newUserProfileAvatar';
 import { NewSignOutConfirmation } from './newSignOutConfirmation';
 import { performConfirmedSignOut } from '@/services/newAuthSessionHelper';
 import { countUnreadNotificationsForRole } from '@/services/procurementWorkflow';
+import NewCountBadge from '@/components/motion/newCountBadge';
+import { useCartTarget } from '@/components/motion/newFlyToCart';
 import { fetchNotificationInbox } from '@/services/newCustomerOrderService';
+
+/** Last unread list, so the badge on the next screen starts from the known number instead of flashing 0 and popping again. */
+let knownUnread: { userId: string; ids: string[] } | null = null;
 
 interface TopBarProps {
   title?: string;
+  subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
   showCart?: boolean;
@@ -33,6 +39,7 @@ interface TopBarProps {
 
 export function TopBar({
   title,
+  subtitle,
   showBack = false,
   onBack,
   showCart = false,
@@ -55,7 +62,10 @@ export function TopBar({
   const [customerAccountModalOpen, setCustomerAccountModalOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [persistedUnreadIds, setPersistedUnreadIds] = useState<string[]>([]);
+  const [persistedUnreadIds, setPersistedUnreadIds] = useState<string[]>(() =>
+    knownUnread && knownUnread.userId === customerUser?.id ? knownUnread.ids : []
+  );
+  const cartTarget = useCartTarget();
 
   const loadPersistedUnreadCount = useCallback(async () => {
     if (!customerUser?.id) {
@@ -66,7 +76,9 @@ export function TopBar({
       role === 'customer' || role === 'manufacturer' || role === 'supplier' ? role : undefined;
     try {
       const inbox = await fetchNotificationInbox(inboxRole);
-      setPersistedUnreadIds(inbox.filter((n) => n.unread).map((n) => n.id));
+      const ids = inbox.filter((n) => n.unread).map((n) => n.id);
+      knownUnread = { userId: customerUser.id, ids };
+      setPersistedUnreadIds(ids);
     } catch {
       // non-fatal
     }
@@ -119,14 +131,6 @@ export function TopBar({
   const unreadCount = Math.max(localUnreadCount, persistedUnreadIds.length);
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else if (router.canGoBack()) {
-      router.back();
-    }
-  };
-
   const _defaultAvatar =
     avatarText ?? (role === 'supplier' ? 'FP' : role === 'manufacturer' ? 'MF' : 'AR');
 
@@ -139,6 +143,8 @@ export function TopBar({
       router.push('/supplier/profile');
     } else if (role === 'manufacturer') {
       router.push('/manufacturer/profile');
+    } else if (role === 'shop_owner') {
+      router.push('/shop-owner/(tabs)/newShopMore');
     } else {
       setCustomerAccountModalOpen(true);
     }
@@ -210,30 +216,14 @@ export function TopBar({
 
   return (
     <>
-      <NewFlowingGreenHeader compact={showBack}>
-        <View style={styles.left}>
-          {showBack && (
-            <Pressable
-              onPress={handleBack}
-              style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-              accessibilityLabel="Go back"
-              testID="topbar-back-btn"
-            >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-            </Pressable>
-          )}
-          {(!showBack || !title) && <NewBrandLogo height={title ? 30 : 34} />}
-        </View>
-
-        <View style={[styles.center, showBack && Boolean(title) && styles.centerStart]}>
-          {title ? (
-            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-              {title}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.right}>
+      <ScreenHeader
+        title={title}
+        subtitle={subtitle}
+        showBack={showBack}
+        onBack={onBack}
+        home={<NewBrandLogo height={title ? 30 : 34} />}
+        right={
+          <>
           {rightAction}
           <Pressable
             onPress={() => router.push('/shared/notifications')}
@@ -244,11 +234,7 @@ export function TopBar({
             testID="topbar-notifications-btn"
           >
             <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-            {unreadCount > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-              </View>
-            )}
+            <NewCountBadge count={unreadCount} style={styles.bellBadge} textStyle={styles.bellBadgeText} />
           </Pressable>
 
           {onSignOutPress ? (
@@ -269,12 +255,10 @@ export function TopBar({
                   accessibilityLabel="Cart"
                   testID="topbar-cart-btn"
                 >
-                  <Ionicons name="cart-outline" size={23} color="#FFFFFF" />
-                  {cartCount > 0 && (
-                    <View style={styles.cartBadge}>
-                      <Text style={styles.cartBadgeText}>{cartCount}</Text>
-                    </View>
-                  )}
+                  <Animated.View ref={cartTarget.ref} collapsable={false} style={cartTarget.style}>
+                    <Ionicons name="cart-outline" size={23} color="#FFFFFF" />
+                  </Animated.View>
+                  <NewCountBadge count={cartCount} max={999} style={styles.cartBadge} textStyle={styles.cartBadgeText} />
                 </Pressable>
               )}
               <Pressable
@@ -295,8 +279,9 @@ export function TopBar({
               </Pressable>
             </>
           )}
-        </View>
-      </NewFlowingGreenHeader>
+          </>
+        }
+      />
 
       <Modal
         visible={menuOpen}
@@ -306,7 +291,7 @@ export function TopBar({
       >
         <Pressable style={styles.drawerOverlay} onPress={() => setMenuOpen(false)}>
           <View style={styles.drawerFrame} pointerEvents="box-none">
-            <Pressable
+            <StillPressable
               style={styles.drawerCard}
               onPress={(e) => e.stopPropagation()}
             >
@@ -369,7 +354,7 @@ export function TopBar({
                   <Text style={styles.drawerSignOutText}>Sign Out</Text>
                 </Pressable>
               </View>
-            </Pressable>
+            </StillPressable>
           </View>
         </Pressable>
       </Modal>
@@ -384,7 +369,7 @@ export function TopBar({
           style={styles.accountModalBackdrop}
           onPress={() => setCustomerAccountModalOpen(false)}
         >
-          <Pressable
+          <StillPressable
             style={styles.accountModalCard}
             onPress={(e) => e.stopPropagation()}
             testID="customer-account-modal"
@@ -442,7 +427,7 @@ export function TopBar({
             >
               <Text style={styles.accountModalSignOutText}>Sign Out</Text>
             </Pressable>
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
@@ -457,36 +442,6 @@ export function TopBar({
 }
 
 const styles = StyleSheet.create({
-  left: {
-    minWidth: 36,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexShrink: 0,
-  },
-  center: {
-    flex: 1,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerStart: {
-    alignItems: 'flex-start',
-  },
-  title: {
-    textAlign: 'center',
-    fontFamily: Fonts.sansBold,
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  right: {
-    minWidth: 68,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 3,
-    flexShrink: 0,
-  },
   iconBtn: {
     width: 38,
     height: 40,

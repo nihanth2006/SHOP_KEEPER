@@ -18,7 +18,7 @@ Needs Node.js 20 or newer (https://nodejs.org) and VS Code.
    npx expo start --web
    ```
    (or `npm run dev`, served at http://localhost:3000). Restart after editing `.env`.
-5. Checks: `npx tsc --noEmit` and `npx tsx --test services/*.test.ts` (one known failure: newTasteMatcher.test.ts needs bun).
+5. Checks: `npx tsc --noEmit` and `npx tsx --test services/*.test.ts`.
 
 ## New in this build: Manufacturer <-> Shop Owner Business Chat
 - Manufacturer: Business Chat tab > "Shop Owner Conversations" (dashboard, filters, quotations, packing, dispatch, refund).

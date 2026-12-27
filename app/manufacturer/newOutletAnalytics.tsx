@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { TopBar } from '@/components/common/TopBar';
@@ -22,13 +23,13 @@ export default function ManufacturerOutletAnalyticsScreen() {
           <View style={styles.kpiCard}>
             <FrostedBackdrop />
             <Text style={styles.kpiKicker}>TOTAL OUTLET REVENUE</Text>
-            <Text style={[styles.kpiVal, { color: Burgundy.goldLight }]}>{formatINR(totalRevenue)}</Text>
+            <NewAnimatedNumber value={formatINR(totalRevenue)} style={[styles.kpiVal, { color: Burgundy.goldLight }]} />
             <Text style={styles.kpiSub}>From {outletOrders.length} confirmed orders</Text>
           </View>
           <View style={styles.kpiCard}>
             <FrostedBackdrop />
             <Text style={styles.kpiKicker}>PACKETS SOLD</Text>
-            <Text style={styles.kpiVal}>{totalPackets}</Text>
+            <NewAnimatedNumber value={totalPackets} style={styles.kpiVal} />
             <Text style={styles.kpiSub}><Text style={styles.kpiVal}>Across {outletShops.length} registered shops</Text></Text>
           </View>
         </View>

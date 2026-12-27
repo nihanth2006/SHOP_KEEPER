@@ -78,7 +78,7 @@ export default function SupplierDeliveriesScreen() {
 
   const nothing = !loading && !error && ships.length === 0 && needShipment.length === 0;
   return (
-    <OpsScreen title="Deliveries" showBack={false} refreshing={loading} onRefresh={load} bottomPad={116}>
+    <OpsScreen title="Deliveries" refreshing={loading} onRefresh={load} bottomPad={116}>
       {error ? <OpsError message={error} onRetry={load} /> : null}
       {realtimeStatus === 'CHANNEL_ERROR' || realtimeStatus === 'TIMED_OUT'
         ? <OpsError message="Live updates are disconnected. Shipments still load when you reopen this tab." onRetry={load} /> : null}

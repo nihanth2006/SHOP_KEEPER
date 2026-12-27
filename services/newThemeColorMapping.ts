@@ -126,9 +126,11 @@ function familyOf(c: RGBA): Family | null {
 // LIGHT mode: legacy brand colour -> LightTheme token
 // ---------------------------------------------------------------------------------------------------------------
 function mapLight(c: RGBA, role: ColorRole): string | null {
+  const L = LightTheme;
+  // The action green used directly as a text colour is too light for small labels on cream and light-green cards.
+  if (role === 'text' && hexKey(c) === hexKey(parseColor(L.accent)!)) return withAlpha(L.accentText, c.a);
   const fam = familyOf(c);
   if (!fam) return null;
-  const L = LightTheme;
   const faint = c.a < BRAND_TINT_ALPHA_LIMIT;
   switch (role) {
     case 'bg':
@@ -148,6 +150,8 @@ function mapLight(c: RGBA, role: ColorRole): string | null {
         case 'textMid': return withAlpha(L.textSecondary, c.a);
         case 'midGreen': return withAlpha(L.accentText, c.a);
         case 'deepGreen': return withAlpha(L.accentDeep, c.a);
+        // Near-white mint labels only ever sit on a green fill: use the full on-accent white.
+        case 'pageTint': case 'softGreen': return withAlpha(L.onAccent, c.a);
         default: return null;
       }
     case 'icon':
@@ -231,7 +235,8 @@ function mapDarkFallback(c: RGBA, role: ColorRole): string | null {
   if (role === 'shadow') return null;
   // text / icon
   if (l >= 0.5) return null;
-  const nl = clamp(0.95 - l * 0.75, 0.6, 0.94);
+  // Icons are thin and often sit on tinted status boxes, so they are lifted a little more than text.
+  const nl = clamp(0.95 - l * 0.75 + (role === 'icon' ? 0.1 : 0), 0.6, 0.94);
   const [r, g, b] = hslToRgb(h, s * 0.85, nl);
   return format(r, g, b, c.a);
 }
@@ -432,6 +437,26 @@ export function backgroundOf(style: unknown): string | undefined {
   }
   const v = (style as Record<string, unknown>).backgroundColor;
   return typeof v === 'string' ? v : undefined;
+}
+
+export type DisabledLook = 'fill' | 'dim' | null;
+
+/**
+ * How a disabled control that the screen fades with a low opacity should look instead. Fading a green button also fades
+ * its white label into the card behind it, so a filled control becomes a neutral fill with a readable label ('fill');
+ * one without its own background only gets a gentler fade ('dim').
+ */
+export function disabledLook(style: unknown): DisabledLook {
+  const flat = flattenStyle(style);
+  if (!flat || typeof flat.opacity !== 'number' || flat.opacity >= 0.75 || flat.opacity <= 0) return null;
+  return paintsOpaqueBackground(flat) ? 'fill' : 'dim';
+}
+
+export function disabledStyle(look: DisabledLook, mode: ThemeMode): Record<string, unknown> | null {
+  if (!look) return null;
+  if (look === 'dim') return { opacity: 0.68 };
+  const T = mode === 'dark' ? DarkTheme : LightTheme;
+  return { opacity: 1, backgroundColor: T.disabledFill, borderColor: T.disabledFill, boxShadow: 'none', shadowOpacity: 0, elevation: 0 };
 }
 
 /** Whether an element's source style paints an opaque legacy background (so it decides its own text colours). */

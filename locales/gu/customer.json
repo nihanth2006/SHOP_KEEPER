@@ -174,33 +174,12 @@
             "desc": "શુદ્ધ મસાલા અને હિંગનો સ્વાદ"
           }
         }
-      },
-      "jarSize": {
-        "title": "ઘર માટે સામાન્ય બરણીનું માપ?",
-        "subtitle": "તમારા માટે શ્રેષ્ઠ પેક બતાવવામાં મદદ કરે છે.",
-        "options": {
-          "250 g": {
-            "label": "250 ગ્રામ",
-            "desc": "ટ્રાયલ અને એક વ્યક્તિ માટે"
-          },
-          "500 g": {
-            "label": "500 ગ્રામ",
-            "desc": "પરિવારની પસંદ"
-          },
-          "1 kg": {
-            "label": "1 કિગ્રા",
-            "desc": "પેન્ટ્રી સ્ટોક-અપ પેક"
-          }
-        }
       }
     },
     "loadingMatches": "Finding your best pickle matches...",
     "unavailableTitle": "Recommendations unavailable",
     "editPreferences": "Edit my preferences",
     "madeForTaste": "Made for your taste",
-    "intro": "Ranked by heat, tanginess, oil, hero ingredient, and garlic preference. Your jar size is used separately to select available packs and prices.",
-    "noPerfectMatch": "No perfect taste-profile match yet. These are your closest alternatives.",
-    "sizeUnavailable": "Your preferred jar size is unavailable. Showing the closest available pack sizes.",
     "suggestedDisclaimer": "Some profiles use initial suggested classifications, not manufacturer-verified recipes. Taste and ingredient information may change after approval.",
     "whyMatches": "Why it matches",
     "availableAs": "Available as {{size}}",

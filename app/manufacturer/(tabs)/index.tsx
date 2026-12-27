@@ -1,10 +1,7 @@
 import NewJarShowcaseStrip from '@/components/brand/newJarShowcaseStrip';
 import React, { useEffect } from 'react';
-import { Text, View, StyleSheet } from '@/theme/newThemedReactNative';
 import { useRouter } from 'expo-router';
-import { Fonts } from '@/constants/theme';
-import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
-import { Card, ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
+import { ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
 import { fetchHomeOverview } from '@/services/newMfgRedesignService';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/useAppStore';
@@ -15,6 +12,8 @@ export default function ManufacturerHomeScreen() {
   const router = useRouter();
   useRootBackProtection('Manufacturer');
   const profile = useAppStore((s) => s.manufacturerProfile);
+  // The Super Admin's own dashboard is Admin Approvals, so for them this page is an inner page.
+  const isAdmin = useAppStore((s) => Boolean(s.customerUser?.isAdmin || s.customerUser?.role === 'admin'));
   const state = useAsyncData(fetchHomeOverview);
   const { data: h, loading, error, reload } = state;
 
@@ -38,7 +37,7 @@ export default function ManufacturerHomeScreen() {
   const rawText = rawEntries.length ? rawEntries.map(([u, q]) => `${Number(q).toLocaleString('en-IN')} ${u}`).join(' · ') : 'None';
 
   return (
-    <MfgPage title="Home" showBack={false} state={state} testID="manufacturer-home-screen">
+    <MfgPage title="Home" showBack={isAdmin} state={state} testID="manufacturer-home-screen">
       <NewJarShowcaseStrip caption="Your pickles, live" />
       <Hero kicker="MANUFACTURER HOME" title={org} sub="Live figures from your orders, stock, batches and procurement." />
 
@@ -83,18 +82,8 @@ export default function ManufacturerHomeScreen() {
             <Stat icon="timer-outline" label="Finished jars expiring in 30 days" value={h.lowStock.finishedExpiring} onPress={go('/manufacturer/(tabs)/newInventory')} />
           </Grid>
 
-          <SectionTitle>Customer home screen</SectionTitle>
-          <Card onPress={go('/manufacturer/newCustomerHomeManagement')} testID="home-customer-home-card">
-            <Text style={st.cardTitle}>Manage what customers see</Text>
-            <Text style={st.cardSub}>Publish or hide pickles, feature them, set their order, edit descriptions, images and promo lines. Changes appear in the customer app straight away.</Text>
-          </Card>
         </>
       ) : null}
     </MfgPage>
   );
 }
-
-const st = StyleSheet.create({
-  cardTitle: { fontFamily: Fonts.sansBold, fontSize: 15, color: T.deepGreen },
-  cardSub: { fontFamily: Fonts.sans, fontSize: 12, color: T.mutedText, lineHeight: 17 },
-});

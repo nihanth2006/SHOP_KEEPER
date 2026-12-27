@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
@@ -83,7 +84,7 @@ export default function NewBatchMaturationPanel({ batchId, onChanged }: { batchI
           <Text style={styles.label}>Actual completion date</Text>
           <TextInput value={completed} onChangeText={setCompleted} placeholder="YYYY-MM-DD" placeholderTextColor={Burgundy.creamMuted} style={styles.input} testID="pres-completed" />
           <Pressable style={styles.checkRow} onPress={() => setConfirmed((c) => !c)} accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }} testID="pres-confirm">
-            <Ionicons name={confirmed ? 'checkbox' : 'square-outline'} size={22} color={Burgundy.goldLight} />
+            <NewCheckIcon checked={confirmed} size={22} color={Burgundy.goldLight} />
             <Text style={styles.checkText}>I confirm that preservation and maturation is completed.</Text>
           </Pressable>
           {formError ? <Text style={styles.warn}>{formError}</Text> : null}

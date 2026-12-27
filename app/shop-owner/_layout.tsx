@@ -1,6 +1,8 @@
 import { View } from '@/theme/newThemedReactNative';
+import { pageEnterLayout } from '@/components/motion/newPageEnter';
 import { useThemedColor } from '@/theme/newUseThemedColor';
 import { Stack } from 'expo-router';
+import { NewMotionStill } from '@/theme/newMotionPressable';
 import NewRoleNavigationOverlay from '@/components/navigation/newRoleNavigationOverlay';
 import { Colors } from '@/constants/theme';
 import { useProtectedRoleGuard } from '@/services/newAuthSecurityGuard';
@@ -12,6 +14,7 @@ export default function ShopOwnerLayout() {
   return (
     <View style={{ flex: 1 }}>
     <Stack
+      screenLayout={pageEnterLayout}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: stackBg },
@@ -26,6 +29,10 @@ export default function ShopOwnerLayout() {
       <Stack.Screen name="newShopPickleDetails" />
       <Stack.Screen name="newShopRequestDetails" />
       <Stack.Screen name="newShopReceiveStock" />
+      <Stack.Screen name="newShopRequestBasket" />
+      <Stack.Screen name="newShopQuotations" />
+      <Stack.Screen name="newShopDeliveries" />
+      <Stack.Screen name="newShopOrderTracking" />
       <Stack.Screen name="newShopBusinessInbox" />
       <Stack.Screen name="newShopBusinessChat" />
       <Stack.Screen name="newShopDeliveryHistory" />
@@ -33,7 +40,7 @@ export default function ShopOwnerLayout() {
       <Stack.Screen name="newShopSettings" />
       <Stack.Screen name="newShopHelp" />
     </Stack>
-    <NewRoleNavigationOverlay role="shop_owner" />
+    <NewMotionStill><NewRoleNavigationOverlay role="shop_owner" /></NewMotionStill>
     </View>
   );
 }

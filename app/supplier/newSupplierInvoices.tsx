@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Platform, View } from '@/theme/newThemedReactNative';
+import NewReveal from '@/components/motion/newReveal';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/common/Button';
@@ -124,7 +125,7 @@ export default function NewSupplierInvoices() {
             <OpsRow label="Received" value={inr(r.amount_received)} />
             <OpsRow label="Outstanding" value={inr(r.outstanding_amount)} />
             <OpsRow label="Invoice / due date" value={`${dateOnly(r.invoice_date)} / ${dateOnly(r.due_date)}`} />
-            {isOpen ? (
+            <NewReveal open={isOpen} style={{ gap: 8 }}>{isOpen ? (
               <>
                 <OpsRow label="Subtotal" value={inr(r.subtotal)} />
                 <OpsRow label={`Tax (${r.tax_rate}%)`} value={inr(r.tax_amount)} />
@@ -147,7 +148,8 @@ export default function NewSupplierInvoices() {
                   <Button title="View order" compact variant="secondary" onPress={() => router.push({ pathname: '/supplier/order/[id]', params: { id: r.purchase_order_id } } as any)} />
                 </View>
               </>
-            ) : <OpsMuted>Tap for details</OpsMuted>}
+            ) : null}</NewReveal>
+            {isOpen ? null : <OpsMuted>Tap for details</OpsMuted>}
           </OpsCard>
         );
       })}

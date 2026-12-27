@@ -333,8 +333,6 @@ export function evaluateSplashFrame(rawElapsedMs: number): SplashFrameState {
 }
 
 export const TARGET_AUTH_ROUTE = '/auth/login' as const;
-/** Launch screen: the 5-second MA INTI PACHALLU intro (app/newBrandIntro.tsx). The older 25 s screen is no longer the startup route. */
-export const STARTUP_SPLASH_ROUTE = '/newBrandIntro' as const;
 
 let startupSplashCompletedInSession = false;
 
@@ -348,17 +346,6 @@ export function markStartupSplashPlayed(): void {
 
 export function resetStartupSplashSessionForTests(): void {
   startupSplashCompletedInSession = false;
-}
-
-export function resolveRootStartupRoute(options: {
-  autostartSkip?: boolean;
-  alreadyPlayed?: boolean;
-}): typeof STARTUP_SPLASH_ROUTE | typeof TARGET_AUTH_ROUTE {
-  const alreadyPlayed = options.alreadyPlayed ?? startupSplashCompletedInSession;
-  if (options.autostartSkip || alreadyPlayed) {
-    return TARGET_AUTH_ROUTE;
-  }
-  return STARTUP_SPLASH_ROUTE;
 }
 
 export function createSingleFireNavigator(onNavigate: (route: typeof TARGET_AUTH_ROUTE) => void) {

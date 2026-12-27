@@ -1,11 +1,14 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
-import { Image } from 'expo-image';
+import React, { useRef } from 'react';
+import { Pressable, StillPressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewQuantityText from '@/components/motion/newQuantityText';
+import NewSwapView from '@/components/motion/newSwapView';
+import NewWishlistHeart from '@/components/motion/newWishlistHeart';
+import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { BrandPalette, Fonts, Shadows, WebGlassStyle } from '@/constants/theme';
-import { getProductImageSource } from '@/data/mock/images';
-import NewBrandJarPhoto, { hasBrandJarPhoto } from '@/components/brand/newBrandJarPhoto';
+import { getProductImageSourceFor } from '@/data/mock/images';
+import NewProductPhoto from '@/components/brand/newProductPhoto';
 import { CustomerProduct } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { formatINR } from '@/utils/format';
@@ -32,8 +35,7 @@ export function ProductTile({ product, width }: ProductTileProps) {
 
   const isWishlisted = wishlistIds.includes(product.id);
   const isSubscribed = stockAlertProductIds.includes(product.id);
-  const imageSource = getProductImageSource(product.image);
-  const isBrandJar = hasBrandJarPhoto(product);
+  const imageSource = getProductImageSourceFor(product);
   const isOutOfStock =
     product.isAvailable === false ||
     product.manualOutOfStock === true ||
@@ -47,6 +49,9 @@ export function ProductTile({ product, width }: ProductTileProps) {
       ? 'స్టాక్ అయిపోయింది'
       : 'OUT OF STOCK'
     : `${product.activeBatchStockJars} ${language === 'te' ? 'జార్లు' : 'JARS'}`;
+
+  const photo = useRef<any>(null);
+  const { add, added } = useAddToCart();
 
   const handleNotifyMe = async () => {
     const res = await newOutOfStockService.subscribeNotifyMe(product);
@@ -73,12 +78,8 @@ export function ProductTile({ product, width }: ProductTileProps) {
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.imageBox, isBrandJar && styles.imageBoxSquare]}>
-        {isBrandJar ? (
-          <NewBrandJarPhoto product={product} style={styles.image} />
-        ) : (
-          <Image source={imageSource} style={styles.image} contentFit="cover" />
-        )}
+      <View ref={photo} style={styles.imageBox}>
+        <NewProductPhoto product={product} style={styles.image} />
         {(isOutOfStock || product.activeBatchStockJars !== undefined) && (
           <View style={[styles.stockTag, isOutOfStock && styles.stockTagOut]}>
             <Text style={[styles.stockTagText, isOutOfStock && styles.stockTagTextOut]}>
@@ -99,11 +100,7 @@ export function ProductTile({ product, width }: ProductTileProps) {
               : `Add ${product.name} to wishlist`
           }
         >
-          <Ionicons
-            name={isWishlisted ? 'heart' : 'heart-outline'}
-            size={16}
-            color={isWishlisted ? BrandPalette.danger : BrandPalette.darkText}
-          />
+          <NewWishlistHeart active={isWishlisted} size={16} activeColor={BrandPalette.danger} color={BrandPalette.darkText} />
         </Pressable>
       </View>
 
@@ -146,6 +143,14 @@ export function ProductTile({ product, width }: ProductTileProps) {
                 {isSubscribed ? 'NOTIFIED' : 'NOTIFY'}
               </Text>
             </Pressable>
+          ) : added ? (
+            // Briefly confirms the add. It takes the taps meant for "Add", so a double tap adds once and opens nothing.
+            <StillPressable onPress={(e) => e.stopPropagation()} style={styles.addBtn} accessibilityLiveRegion="polite" accessibilityLabel={`${product.name} added to cart`} testID={`product-added-${product.id}`}>
+              <NewSwapView id="added" style={styles.addedRow}>
+                <Ionicons name="checkmark" size={14} color={BrandPalette.white} />
+                <Text style={styles.addBtnText}>Added</Text>
+              </NewSwapView>
+            </StillPressable>
           ) : cartQty > 0 ? (
             <View
               style={styles.stepperPill}
@@ -170,12 +175,7 @@ export function ProductTile({ product, width }: ProductTileProps) {
                 <Ionicons name="remove" size={15} color={BrandPalette.emeraldDark} />
               </Pressable>
 
-              <Text
-                style={styles.stepperQtyText}
-                testID={`product-stepper-qty-${product.id}`}
-              >
-                {cartQty}
-              </Text>
+              <NewQuantityText value={cartQty} style={styles.stepperQtyText} testID={`product-stepper-qty-${product.id}`} />
 
               <Pressable
                 onPress={(e) => {
@@ -202,7 +202,7 @@ export function ProductTile({ product, width }: ProductTileProps) {
             <Pressable
               onPress={(e) => {
                 e.stopPropagation();
-                addToCart(product);
+                add(() => addToCart(product), photo, imageSource);
               }}
               style={({ pressed }) => [
                 styles.addBtn,
@@ -243,10 +243,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     backgroundColor: '#F1FBEA',
     overflow: 'hidden',
-  },
-  imageBoxSquare: {
-    height: undefined as any,
-    aspectRatio: 1,
   },
   image: {
     width: '100%',
@@ -330,6 +326,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: BrandPalette.emerald,
   },
+  addedRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   addBtnText: {
     fontFamily: Fonts.sansBold,
     fontSize: 11,

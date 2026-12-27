@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -353,9 +354,7 @@ export default function NewManufacturerSupplierHubScreen() {
                   <View style={styles.metricsRow}>
                     <View style={styles.metricBox}>
                       <Text style={styles.metricLabel}>STOCK LEFT</Text>
-                      <Text style={styles.metricVal}>
-                        {stockLeft.toLocaleString('en-IN')} {unitMeta.shortUnit}
-                      </Text>
+                      <NewAnimatedNumber value={`${stockLeft.toLocaleString('en-IN')} ${unitMeta.shortUnit}`} style={styles.metricVal} />
                     </View>
                     <View style={styles.metricBox}>
                       <Text style={styles.metricLabel}>GRADE</Text>
@@ -363,11 +362,9 @@ export default function NewManufacturerSupplierHubScreen() {
                     </View>
                     <View style={styles.metricBox}>
                       <Text style={styles.metricLabel}>PRICE</Text>
-                      <Text style={styles.metricVal}>
-                        {item.pricePerKg != null
+                      <NewAnimatedNumber value={item.pricePerKg != null
                           ? `${formatINR(item.pricePerKg)}/${unitMeta.shortUnit}`
-                          : 'Negotiable'}
-                      </Text>
+                          : 'Negotiable'} style={styles.metricVal} />
                     </View>
                   </View>
 

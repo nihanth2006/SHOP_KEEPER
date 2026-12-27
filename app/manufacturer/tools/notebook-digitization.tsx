@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useRouter, useSegments } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, Shadows, StatusTone, WebGlassStyle } from '@/constants/theme';
@@ -702,7 +703,7 @@ export default function NotebookDigitizationScreen() {
     <BurgundyCanvas style={styles.root}>
       <TopBar
         title={t('manufacturer.notebookOcr.title')}
-        showBack={!isInsideTabs}
+        showBack
         avatarText={avatarInitials}
       />
       <ScrollView
@@ -949,16 +950,14 @@ export default function NotebookDigitizationScreen() {
               <View style={styles.kpiRow}>
                 <View style={styles.kpiTile}>
                   <Text style={styles.kpiLabel}>Calculated Qty</Text>
-                  <Text style={styles.kpiValue}>{summary.totalQty.toLocaleString('en-IN')}</Text>
+                  <NewAnimatedNumber value={summary.totalQty.toLocaleString('en-IN')} style={styles.kpiValue} />
                   {Boolean(reportedTotalQty) && (
                     <Text style={styles.kpiSub}>Sheet Footer: {reportedTotalQty}</Text>
                   )}
                 </View>
                 <View style={styles.kpiTile}>
                   <Text style={styles.kpiLabel}>Calculated Sales</Text>
-                  <Text style={[styles.kpiValue, { color: Burgundy.goldLight }]}>
-                    ₹{summary.totalSales.toLocaleString('en-IN')}
-                  </Text>
+                  <NewAnimatedNumber value={`₹${summary.totalSales.toLocaleString('en-IN')}`} style={[styles.kpiValue, { color: Burgundy.goldLight }]} />
                   {Boolean(reportedTotalSales) && (
                     <Text style={styles.kpiSub}>Sheet Footer: {reportedTotalSales}</Text>
                   )}

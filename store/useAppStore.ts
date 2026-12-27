@@ -20,7 +20,8 @@ import {
   INITIAL_TASTE_FEEDBACK,
   IMAGES,
 } from '@/data/mock/pickleData';
-import { ComboOffer, createComboCartItem } from '@/data/mock/comboOffers';
+import { comboCartItem, comboLineProblem, comboPriceRows, isComboId, refreshComboLines, MAX_SETS_PER_LINE, type ComboOffer } from '@/services/newComboRules';
+import { fetchLiveCombos } from '@/services/newComboService';
 import { buildBuyNowItem, changeBuyNowQuantity, cartLinesToRestoreAfterBuyNow } from '@/services/newCheckoutIntent';
 import { b2bSupabaseRepository } from '@/data/repositories/b2bSupabaseRepository';
 import {
@@ -63,6 +64,7 @@ import {
 } from '@/services/productionBatchEngine';
 import { computeNotebookSummary } from '@/services/notebookExcelService';
 import { computeNotebookFingerprint } from '@/services/demandForecastingEngine';
+import { toastToneFor } from '@/services/newMotionRules';
 import {
   AppNotification,
   AuditLogEntry,
@@ -159,6 +161,8 @@ interface AppState {
   passwordRecoveryActive: boolean;
   toastMessage: string | null;
   toastTone: 'success' | 'error' | 'info';
+  /** The message toastTone was set for. Messages written without a tone get theirs from toastToneFor (ToastBanner). */
+  toastToneMessage: string | null;
 
   // Customer
   categories: CategoryRecord[];
@@ -275,7 +279,13 @@ interface AppState {
   // Customer actions
   setExploreCarouselIndex: (index: number) => void;
   addToCart: (product: CustomerProduct, sizeLabel?: string, unitPrice?: number, quantity?: number) => void;
-  addComboToCart: (offer: ComboOffer, products: CustomerProduct[]) => void;
+  /** Published combo offers as the server last reported them; null until first loaded. */
+  comboOffers: ComboOffer[] | null;
+  comboOffersError: string | null;
+  loadComboOffers: () => Promise<ComboOffer[] | null>;
+  /** One cart line per combo; pressing again adds another of the same combo. */
+  addComboToCart: (offer: ComboOffer) => boolean;
+  startComboBuyNow: (offer: ComboOffer) => boolean;
   /** Start a Buy Now purchase of exactly one product line. Returns false (with a toast) if it cannot be bought. The saved cart is not touched. */
   startBuyNow: (product: CustomerProduct, sizeLabel?: string, unitPrice?: number, quantity?: number) => boolean;
   updateBuyNowQty: (delta: number) => void;
@@ -389,6 +399,7 @@ export const useAppStore = create<AppState>()(
       passwordRecoveryActive: false,
       toastMessage: null,
       toastTone: 'success',
+      toastToneMessage: null,
 
       categories: [],
       customerProducts: INITIAL_CUSTOMER_PRODUCTS,
@@ -711,8 +722,9 @@ export const useAppStore = create<AppState>()(
         }
         await get().loadMarketplaceData();
       },
-      showToast: (toastMessage, toastTone = 'success') => set({ toastMessage, toastTone }),
-      clearToast: () => set({ toastMessage: null, toastTone: 'success' }),
+      showToast: (toastMessage, toastTone) =>
+        set({ toastMessage, toastTone: toastTone ?? toastToneFor(toastMessage), toastToneMessage: toastMessage }),
+      clearToast: () => set({ toastMessage: null, toastTone: 'success', toastToneMessage: null }),
 
       setExploreCarouselIndex: (exploreCarouselIndex) => set({ exploreCarouselIndex }),
 
@@ -783,40 +795,47 @@ export const useAppStore = create<AppState>()(
         customerSupabaseRepository.upsertCartItem(syncedItem).catch(() => {});
       },
 
-      addComboToCart: (offer, products) => {
-        const storeProducts = get().customerProducts;
-        const unavailableComponent = offer.items.find((comp) => {
-          const matched = storeProducts.find((p) => p.id === comp.productId) ?? products.find((p) => p.id === comp.productId);
-          return matched ? matched.isAvailable === false || matched.manualOutOfStock === true : false;
-        });
-        if (unavailableComponent) {
-          set({
-            toastMessage: `${offer.title} cannot be added because ${unavailableComponent.name} is currently Out of Stock.`,
-          });
-          return;
+      comboOffers: null,
+      comboOffersError: null,
+      loadComboOffers: async () => {
+        try {
+          const offers = await fetchLiveCombos();
+          const buyNow = get().buyNowItem;
+          set({ comboOffers: offers, comboOffersError: null, cart: refreshComboLines(get().cart, offers), ...(buyNow ? { buyNowItem: refreshComboLines([buyNow], offers)[0] } : {}) });
+          get().syncLiveCatalog(comboPriceRows(offers));
+          return offers;
+        } catch (e: any) {
+          set({ comboOffersError: e?.message ?? 'Could not load combo offers.' });
+          return null;
         }
-        const comboItem = createComboCartItem(offer, products);
-        const current = get().cart;
-        const existing = current.find(
-          (item) =>
-            item.productId === comboItem.productId && item.sizeLabel === comboItem.sizeLabel
-        );
-        const updatedItem = existing
-          ? { ...existing, quantity: existing.quantity + 1 }
-          : comboItem;
-        const next = existing
-          ? current.map((item) =>
-              item.productId === comboItem.productId && item.sizeLabel === comboItem.sizeLabel
-                ? updatedItem
-                : item
-            )
-          : [...current, updatedItem];
+      },
 
+      addComboToCart: (offer) => {
+        const current = get().cart;
+        const existing = current.find((item) => item.productId === offer.id && item.sizeLabel === offer.sizeLabel);
+        const next = comboCartItem(offer, (existing?.quantity ?? 0) + 1);
+        const problem = comboLineProblem(next, [offer]) ?? (next.quantity > MAX_SETS_PER_LINE ? `At most ${MAX_SETS_PER_LINE} of one combo per order` : null);
+        if (problem) {
+          set({ toastMessage: `${offer.title}: ${problem}.` });
+          return false;
+        }
         set({
-          cart: next,
+          cart: existing ? current.map((item) => (item === existing ? next : item)) : [...current, next],
           toastMessage: `${offer.title} added to cart`,
         });
-        customerSupabaseRepository.upsertCartItem(updatedItem).catch(() => {});
+        customerSupabaseRepository.upsertCartItem(next).catch(() => {});
+        return true;
+      },
+
+      startComboBuyNow: (offer) => {
+        const item = comboCartItem(offer);
+        const problem = comboLineProblem(item, [offer]);
+        if (problem) {
+          set({ toastMessage: `${offer.title}: ${problem}.` });
+          return false;
+        }
+        set({ buyNowItem: item });
+        return true;
       },
 
       startBuyNow: (product, sizeLabel, unitPrice, quantity = 1) => {
@@ -854,6 +873,13 @@ export const useAppStore = create<AppState>()(
       updateBuyNowQty: (delta) => {
         const cur = get().buyNowItem;
         if (!cur) return;
+        if (delta > 0 && isComboId(cur.productId)) {
+          const offer = get().comboOffers?.find((o) => o.id === cur.productId);
+          if (offer && cur.quantity + delta > Math.min(offer.maxSets, MAX_SETS_PER_LINE)) {
+            set({ toastMessage: `Only ${Math.min(offer.maxSets, MAX_SETS_PER_LINE)} of this combo available.` });
+            return;
+          }
+        }
         if (delta > 0) {
           const allLots = get().finishedInventoryLots;
           if (allLots.some((l) => l.productId === cur.productId)) {
@@ -882,6 +908,14 @@ export const useAppStore = create<AppState>()(
       },
 
       updateCartQty: (productId, sizeLabel, delta) => {
+        if (delta > 0 && isComboId(productId)) {
+          const qty = get().cart.find((i) => i.productId === productId && i.sizeLabel === sizeLabel)?.quantity ?? 0;
+          const offer = get().comboOffers?.find((o) => o.id === productId);
+          if (offer && qty + delta > Math.min(offer.maxSets, MAX_SETS_PER_LINE)) {
+            set({ toastMessage: `Only ${Math.min(offer.maxSets, MAX_SETS_PER_LINE)} of this combo available.` });
+            return;
+          }
+        }
         if (delta > 0) {
           const allLots = get().finishedInventoryLots;
           if (allLots.some((l) => l.productId === productId)) {
@@ -1048,6 +1082,11 @@ export const useAppStore = create<AppState>()(
           };
         });
         const { cart, changes } = repriceCart(get().cart, rows);
+        const buyNow = get().buyNowItem;
+        if (buyNow) {
+          const fresh = repriceCart([buyNow], rows);
+          if (fresh.changes.length > 0) set({ buyNowItem: fresh.cart[0], toastMessage: priceChangeMessage(fresh.changes) });
+        }
         set(changes.length > 0 ? { customerProducts: merged, cart, toastMessage: priceChangeMessage(changes) } : { customerProducts: merged });
         for (const c of changes) {
           const line = cart.find((l) => l.productId === c.productId && l.sizeLabel === c.sizeLabel);
@@ -1100,7 +1139,8 @@ export const useAppStore = create<AppState>()(
           stockAlertProductIds: state.stockAlertProductIds.filter((id) => id !== productId),
         })),
 
-      saveTasteProfile: async (tasteProfile) => {
+      saveTasteProfile: async (draft) => {
+        const tasteProfile = parseTasteProfile(draft) ?? draft;
         const result = await customerSupabaseRepository.saveTasteProfile(tasteProfile);
         if (!result.ok) return result;
         set({

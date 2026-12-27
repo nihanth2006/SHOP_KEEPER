@@ -12,9 +12,11 @@ import { SectionTitle } from '@/components/common/SectionTitle';
 import { Button } from '@/components/common/Button';
 import { newOpenRequestService } from '@/services/newOpenRequestService';
 import { useAppStore } from '@/store/useAppStore';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 export default function NewIncomingRequestDetailsScreen() {
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const params = useLocalSearchParams();
   const requestId = params.id as string;
   const showToast = useAppStore((s) => s.showToast);
@@ -77,7 +79,7 @@ export default function NewIncomingRequestDetailsScreen() {
     }
 
     showToast('Quotation & response submitted to Manufacturer successfully!');
-    router.back();
+    goBack();
   };
 
   if (!request) {
@@ -86,7 +88,7 @@ export default function NewIncomingRequestDetailsScreen() {
         <TopBar title="Incoming Request Details" showBack />
         <View style={styles.centerBox}>
           <Text style={styles.errorText}>Request details not found.</Text>
-          <Button title="Back" onPress={() => router.back()} />
+          <Button title="Back" onPress={goBack} />
         </View>
       </BurgundyCanvas>
     );

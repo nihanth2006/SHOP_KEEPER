@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "@/theme/newThemedReactNative";
+import { ActivityIndicator, Modal, Platform, Pressable, StillPressable, ScrollView, StyleSheet, Text, View } from "@/theme/newThemedReactNative";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { BrandColors, BrandShadows } from "@/constants/newBrandDesign";
@@ -78,7 +78,7 @@ export function NewLocationSheet({ visible, onClose }: SheetProps) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()} testID="location-sheet">
+        <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()} testID="location-sheet">
           <View style={styles.grab} />
           <Text style={styles.sheetTitle}>Delivery location</Text>
 
@@ -189,7 +189,7 @@ export function NewLocationSheet({ visible, onClose }: SheetProps) {
               <Text style={styles.addRowText}>Add or manage addresses</Text>
             </Pressable>
           </ScrollView>
-        </Pressable>
+        </StillPressable>
       </Pressable>
     </Modal>
   );

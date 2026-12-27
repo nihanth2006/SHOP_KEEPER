@@ -4,8 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import NewBrandLogo from "@/components/brand/newBrandLogo";
-import NewFlowingGreenHeader from "@/components/brand/newFlowingGreenHeader";
+import ScreenHeader from "@/components/common/ScreenHeader";
 import { BrandColors, BrandGradients, BrandShadows } from "@/constants/newBrandDesign";
 import { useNewLocationStore } from "@/store/newLocationStore";
 import { fullLocationLine, statusMessage } from "@/services/newLocationRules";
@@ -36,9 +35,7 @@ export default function NewLocationPermissionScreen() {
 
   return (
     <View style={styles.root} testID="location-permission-screen">
-      <NewFlowingGreenHeader>
-        <NewBrandLogo height={34} />
-      </NewFlowingGreenHeader>
+      <ScreenHeader title="Delivery location" />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <LinearGradient colors={BrandGradients.header} style={styles.pinCircle}>

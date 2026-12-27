@@ -61,7 +61,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/new_ma_inti_pachallu_logo.png",
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#04250F",
           "imageWidth": 200,
           "resizeMode": "contain"
         }

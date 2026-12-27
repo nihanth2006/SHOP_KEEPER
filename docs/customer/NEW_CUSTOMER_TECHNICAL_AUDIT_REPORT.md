@@ -83,7 +83,7 @@ Exact tally of the table in §1 (recomputed from the rows):
 |---|---|---|
 | Customer route files (`app/customer`) | **29** (27 screens + 2 layouts) | file listing |
 | Tab screens / dynamic routes | **4 / 3** | `(tabs)` folder; `[id]` files |
-| Shared auth/entry route files used by the customer | **10** | `app/index.tsx`, `_layout.tsx`, `newBrandIntro.tsx`, `reset-password.tsx`, `auth/{login,register}.tsx`, `onboarding/{index,language,role-select,splash}.tsx` |
+| Shared auth/entry route files used by the customer | **9** | `app/index.tsx`, `_layout.tsx`, `reset-password.tsx`, `auth/{login,register}.tsx`, `onboarding/{index,language,role-select,splash}.tsx` |
 | Customer-specific components | **8** | `components/customer` 3, `explore` 2, `cards` 2, `orders` 1 (plus shared `components/common/*`) |
 | Customer-relevant service modules | **37** | existence-checked list |
 | Core data files | **3** | `store/useAppStore.ts`, `data/repositories/customerSupabaseRepository.ts`, `lib/supabase.ts` |

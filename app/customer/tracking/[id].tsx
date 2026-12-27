@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewSuccessMark from '@/components/motion/newSuccessMark';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -237,16 +239,15 @@ export default function CustomerOrderTrackingScreen() {
                   <View
                     style={[
                       styles.dot,
+                      softColour(260),
                       step.completed && styles.dotDone,
                       step.current && styles.dotCurrent,
                     ]}
                   >
-                    {step.completed && (
-                      <Ionicons name="checkmark" size={11} color={Burgundy.cream} />
-                    )}
+                    <NewSuccessMark confirmed={Boolean(step.completed)} size={11} color={Burgundy.cream} icon="checkmark" />
                   </View>
                   {!isLast && (
-                    <View style={[styles.line, step.completed && styles.lineDone]} />
+                    <View style={[styles.line, softColour(260), step.completed && styles.lineDone]} />
                   )}
                 </View>
                 <View style={styles.stepCopy}>

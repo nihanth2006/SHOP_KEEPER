@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionTitle } from '@/components/common/SectionTitle';
 import { Button } from '@/components/common/Button';
 import { checkTemplateStock, copyTemplateToDraft, selectVerifiedTemplate, useRecipeTemplate, type TemplateStockCheck } from '@/services/newRecipeTemplateService';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
@@ -24,6 +25,7 @@ const pct = (v: number | null) => (v === null ? '-' : `${Math.round(v * 100)}%`)
 
 export default function NewRecipeTemplateDetailsScreen() {
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const params = useLocalSearchParams();
   const templateId = params.templateId as string | undefined;
   const { template: t, loading, error } = useRecipeTemplate(templateId);
@@ -41,7 +43,7 @@ export default function NewRecipeTemplateDetailsScreen() {
         <TopBar title="Template" showBack />
         <View style={styles.center}>
           <Text style={styles.body}>{loading ? 'Loading template…' : error ?? 'Template not found or not visible to this account.'}</Text>
-          <Button title="Back to library" variant="secondary" onPress={() => router.back()} />
+          <Button title="Back to library" variant="secondary" onPress={goBack} />
         </View>
       </BurgundyCanvas>
     );

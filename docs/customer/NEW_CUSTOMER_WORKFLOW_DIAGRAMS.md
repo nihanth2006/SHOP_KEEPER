@@ -8,7 +8,7 @@ Ten workflows drawn from the code and live schema read on 2026-12-24. Each diagr
 flowchart TD
   A[App start: app/index.tsx] --> B{Session restored?}
   B -- yes --> H[restored dashboard]
-  B -- no --> C[newBrandIntro, onboarding, language]
+  B -- no --> C[onboarding, language]
   C --> L[/auth/login/]
   L --> R[/auth/register: customer form/]
   R --> S[supabase.auth.signUp: no role in payload]

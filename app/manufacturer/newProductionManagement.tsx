@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -100,6 +101,7 @@ export default function NewProductionManagementScreen() {
                   <View
                     key={step}
                     style={{
+                      ...softColour(260),
                       paddingHorizontal: 8,
                       paddingVertical: 3,
                       borderRadius: Radii.sm,

@@ -9,6 +9,8 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import { softColour, useFreshIds } from '@/components/motion/newMotionHooks';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts, Radii } from '@/constants/theme';
@@ -85,6 +87,7 @@ export default function NewSupplierChatInboxScreen() {
       );
     });
   }, [conversations, filter, searchQuery]);
+  const fresh = useFreshIds(useMemo(() => conversations.map((c) => c.id), [conversations]), !loading);
 
   return (
     <View style={styles.root}>
@@ -130,7 +133,7 @@ export default function NewSupplierChatInboxScreen() {
               <Pressable
                 key={tab.id}
                 onPress={() => setFilter(tab.id)}
-                style={[styles.filterTab, active && styles.filterTabActive]}
+                style={[styles.filterTab, softColour(), active && styles.filterTabActive]}
               >
                 <Text style={[styles.filterTabText, active && styles.filterTabTextActive]}>
                   {tab.label}
@@ -171,8 +174,8 @@ export default function NewSupplierChatInboxScreen() {
               const timeLabel = formatRelativeTime(c.lastMessageAt || c.updatedAt);
 
               return (
+                <NewFreshItem key={c.id} fresh={fresh.has(c.id)} from="above">
                 <Pressable
-                  key={c.id}
                   onPress={() =>
                     router.push({
                       pathname: '/supplier/newDirectManufacturerChat',
@@ -235,6 +238,7 @@ export default function NewSupplierChatInboxScreen() {
                     <Ionicons name="chevron-forward" size={16} color="#173B22" />
                   </View>
                 </Pressable>
+                </NewFreshItem>
               );
             })}
           </View>

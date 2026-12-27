@@ -1,21 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, StyleSheet, Switch, Text, View } from '@/theme/newThemedReactNative';
+import { Image, StyleSheet, Switch, Text, View } from '@/theme/newThemedReactNative';
 import { Fonts } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
 import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
-import { Card, Chips, Empty, ErrorBox, Field, Hero, Loading, MfgPage, Pill, ReasonDialog, SearchBox, SectionTitle, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
-import { fetchListingProducts, fetchMyCombos, saveCombo, setComboActive, setProductListing, uploadProductImage, type ListingProduct } from '@/services/newMfgRedesignService';
+import { Card, Chips, Empty, ErrorBox, Field, Hero, Loading, MfgPage, Pill, ReasonDialog, SearchBox, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
+import { fetchListingProducts, setProductListing, uploadProductImage, type ListingProduct } from '@/services/newMfgRedesignService';
 import { useAppStore } from '@/store/useAppStore';
 
 type Filter = 'all' | 'published' | 'hidden' | 'featured';
 
-/** Customer Home management: publish / hide, feature, order, description, promo line, image and combo offers. Changes reach the customer app immediately. */
+/** Customer Home management: publish / hide, feature, order, description, promo line and image. Changes reach the customer app immediately. */
 export default function NewCustomerHomeManagementScreen() {
   const router = useRouter();
   const showToast = useAppStore((s) => s.showToast);
   const products = useAsyncData(fetchListingProducts);
-  const combos = useAsyncData(fetchMyCombos);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [busy, setBusy] = useState<string | null>(null);
@@ -63,7 +62,7 @@ export default function NewCustomerHomeManagementScreen() {
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 <Pill label={p.isActive ? 'Published' : 'Hidden'} tone={p.isActive ? 'good' : 'neutral'} />
                 {p.isFeatured ? <Pill label="Featured" tone="info" /> : null}
-                {!p.isAvailable ? <Pill label="Out of stock" tone="warn" /> : null}
+                <Pill label={p.isAvailable && p.availableJars > 0 ? 'Available' : 'Out of stock'} tone={p.isAvailable && p.availableJars > 0 ? 'good' : 'warn'} />
               </View>
               {p.promoText ? <Text style={st.promo} numberOfLines={2}>“{p.promoText}”</Text> : null}
             </View>
@@ -87,8 +86,7 @@ export default function NewCustomerHomeManagementScreen() {
 
       <Button title="Out-of-stock controls & restock alerts" variant="secondary" onPress={() => router.push('/manufacturer/newOutStockManagement' as any)} />
 
-      <SectionTitle>Combo offers</SectionTitle>
-      <ComboManager products={products.data ?? []} combos={combos} />
+      <Button title="Combo offers →" variant="secondary" onPress={() => router.push('/manufacturer/newComboOffers' as any)} />
 
       <ReasonDialog visible={!!confirmHide} title={`Hide ${confirmHide?.name ?? 'this pickle'}?`} message="Customers will no longer see it on Home or Explore. Existing orders are not affected." confirmLabel="Hide" danger requireReason={false}
         onCancel={() => setConfirmHide(null)} onConfirm={() => { const p = confirmHide!; setConfirmHide(null); void run(p.id, () => setProductListing(p.id, { isActive: false }), `${p.name} is hidden.`); }} />
@@ -108,50 +106,6 @@ export default function NewCustomerHomeManagementScreen() {
   );
 }
 
-function ComboManager({ products, combos }: { products: ListingProduct[]; combos: ReturnType<typeof useAsyncData<Awaited<ReturnType<typeof fetchMyCombos>>>> }) {
-  const showToast = useAppStore((s) => s.showToast);
-  const [title, setTitle] = useState(''); const [desc, setDesc] = useState(''); const [size, setSize] = useState('500 g'); const [price, setPrice] = useState('');
-  const [picked, setPicked] = useState<string[]>([]); const [busy, setBusy] = useState(false);
-  const sellable = products.filter((p) => p.sizes.some((s) => s.label === size));
-  const sepTotal = picked.reduce((t, id) => t + (products.find((p) => p.id === id)?.sizes.find((s) => s.label === size)?.price ?? 0), 0);
-  const create = async () => {
-    setBusy(true);
-    try {
-      await saveCombo({ title, description: desc, sizeLabel: size, offerPrice: Math.round(Number(price)), items: picked.map((productId) => ({ productId, quantity: 1 })), isActive: true });
-      showToast('Combo published.', 'success'); setTitle(''); setDesc(''); setPrice(''); setPicked([]); await combos.reload(false);
-    } catch (e: any) { showToast(e?.message ?? 'Could not save the combo.', 'error'); } finally { setBusy(false); }
-  };
-  return (
-    <View style={{ gap: 10 }}>
-      {combos.error ? <ErrorBox message={combos.error} onRetry={() => combos.reload(true)} /> : null}
-      {(combos.data ?? []).length === 0 && !combos.loading ? <Empty icon="gift-outline" title="No combos yet" text="Create one below to show a bundle price on the customer Home." /> : null}
-      {(combos.data ?? []).map((c) => (
-        <Card key={c.id}>
-          <View style={st.switchRow}><Text style={st.name}>{c.title}</Text><Switch value={c.isActive} onValueChange={async (v) => { try { await setComboActive(c.id, v); await combos.reload(false); } catch (e: any) { showToast(e?.message ?? 'Could not change the combo.', 'error'); } }} /></View>
-          <Text style={st.muted}>{c.items.length} pickles · {c.sizeLabel} · {money(c.offerPrice)} (separately {money(c.originalPrice)})</Text>
-        </Card>
-      ))}
-      <Card>
-        <Text style={st.name}>New combo</Text>
-        <Field label="Title" value={title} onChange={setTitle} />
-        <Field label="Description" value={desc} onChange={setDesc} />
-        <Chips value={size} onChange={(v) => { setSize(v); setPicked([]); }} options={[{ value: '250 g', label: '250 g' }, { value: '500 g', label: '500 g' }, { value: '1 kg', label: '1 kg' }]} />
-        <Text style={st.label}>Choose at least two pickles (one jar each)</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {sellable.map((p) => (
-            <Pressable key={p.id} onPress={() => setPicked((cur) => (cur.includes(p.id) ? cur.filter((x) => x !== p.id) : [...cur, p.id]))} style={[st.tag, picked.includes(p.id) && st.tagOn]}>
-              <Text style={[st.tagText, picked.includes(p.id) && { color: '#FFFFFF' }]}>{p.name}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={st.muted}>Bought separately: {money(sepTotal)} — the combo price must be lower.</Text>
-        <Field label="Combo price (₹)" value={price} onChange={setPrice} keyboardType="numeric" />
-        <Button title="Publish combo" loading={busy} disabled={busy || picked.length < 2 || !title.trim() || !(Number(price) > 0)} onPress={create} />
-      </Card>
-    </View>
-  );
-}
-
 const st = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   img: { width: 76, height: 76, borderRadius: 14, backgroundColor: '#ECEFEA' },
@@ -162,7 +116,4 @@ const st = StyleSheet.create({
   label: { fontFamily: Fonts.sansMedium, fontSize: 12.5, color: T.deepGreen },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#BFE3B2', backgroundColor: '#FFFFFF' },
-  tagOn: { backgroundColor: '#075B25', borderColor: '#075B25' },
-  tagText: { fontFamily: Fonts.sansMedium, fontSize: 11.5, color: T.deepGreen },
 });

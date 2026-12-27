@@ -184,7 +184,7 @@ export const browseShopListings = async (): Promise<BrowseListing[]> => {
     expiryDate: r.expiry_date, remainingKg: num(r.remaining_kg), pricePerKg: num(r.price_per_kg), allowedPacketGrams: Array.isArray(r.allowed_packet_grams) ? r.allowed_packet_grams.map(Number) : [], listedAt: r.listed_at ?? null,
   }));
 };
-export const submitShopRequest = (items: Array<{ listingId: string; packetGrams: number; packets: number }>, deliveryAddress?: string, notes = '', idempotencyKey?: string) =>
+export const submitShopRequest = (items: Array<{ listingId: string; packetGrams: number; packets: number; madeToOrder?: boolean }>, deliveryAddress?: string, notes = '', idempotencyKey?: string) =>
   rpc<any>('new_shop_submit_request', { p_items: items, p_delivery_address: deliveryAddress ?? null, p_notes: notes, p_idempotency_key: idempotencyKey ?? null });
 export const cancelShopRequest = (id: string, reason?: string) => rpc<any>('new_shop_cancel_request', { p_request_id: id, p_reason: reason ?? null });
 export const respondShopRevision = (id: string, accept: boolean, note?: string) => rpc<any>('new_shop_respond_revision', { p_request_id: id, p_accept: accept, p_note: note ?? null });
@@ -196,13 +196,13 @@ export const fetchShopInventory = async (): Promise<ShopStockLine[]> => {
   if (error) throw new MfgRpcError(error.message, error.code);
   return (data ?? []).map((r: any) => ({ id: r.id, requestId: r.request_id, manufacturerName: r.manufacturer_name, productId: r.product_id, productName: r.product_name, batchCode: r.batch_code, expiryDate: r.expiry_date ?? null, packetGrams: num(r.packet_grams), pricePerKg: num(r.price_per_kg), receivedPackets: num(r.received_packets), soldPackets: num(r.sold_packets), writtenOffPackets: num(r.written_off_packets), availablePackets: num(r.available_packets), receivedAt: r.created_at }));
 };
-export interface ShopStockLedgerRow { id: string; inventoryId: string; entryType: string; packets: number; kg: number; note: string | null; createdAt: string }
+export interface ShopStockLedgerRow { id: string; inventoryId: string; entryType: string; packets: number; kg: number; note: string | null; createdAt: string; opening: number | null; closing: number; batchCode: string | null; requestNo: string | null }
 export const fetchShopStockLedger = async (inventoryId?: string): Promise<ShopStockLedgerRow[]> => {
   let q = client().from('new_shop_inventory_ledger').select('*').order('created_at', { ascending: false }).limit(500);
   if (inventoryId) q = q.eq('inventory_id', inventoryId);
   const { data, error } = await q;
   if (error) throw new MfgRpcError(error.message, error.code);
-  return (data ?? []).map((r: any) => ({ id: r.id, inventoryId: r.inventory_id, entryType: r.entry_type, packets: num(r.packets), kg: num(r.kg), note: r.note ?? null, createdAt: r.created_at }));
+  return (data ?? []).map((r: any) => ({ id: r.id, inventoryId: r.inventory_id, entryType: r.entry_type, packets: num(r.packets), kg: num(r.kg), note: r.note ?? null, createdAt: r.created_at, opening: r.opening_packets == null ? null : num(r.opening_packets), closing: num(r.balance_after), batchCode: r.batch_code ?? null, requestNo: r.request_no ?? null }));
 };
 export const recordShopStockMovement = (inventoryId: string, type: 'SOLD' | 'WRITTEN_OFF', packets: number, note?: string) =>
   rpc<any>('new_shop_record_stock_movement', { p_inventory_id: inventoryId, p_type: type, p_packets: packets, p_note: note ?? null });
@@ -225,19 +225,6 @@ export const fetchShopHomeOverview = async (): Promise<ShopHomeOverview> => {
     recent: Array.isArray(o.recent) ? o.recent.map((e: any) => ({ at: e.at ?? e.created_at, status: e.status ?? e.to_status, requestNo: e.requestNo ?? e.request_no ?? '', note: e.note ?? null })) : [],
   };
 };
-
-// ---------- Combo offers (Customer Home) ----------
-export interface ComboOffer { id: string; title: string; description: string; sizeLabel: string; originalPrice: number; offerPrice: number; isActive: boolean; items: Array<{ productId: string; quantity: number }> }
-export const fetchMyCombos = async (): Promise<ComboOffer[]> => {
-  const sb = client();
-  const { data: auth } = await sb.auth.getUser();
-  const { data, error } = await sb.from('new_combo_offers').select('id,title,description,size_label,original_price,offer_price,is_active,manufacturer_user_id,new_combo_offer_items(product_id,quantity)').eq('manufacturer_user_id', auth.user?.id ?? '').order('created_at', { ascending: false });
-  if (error) throw new MfgRpcError(error.message, error.code);
-  return (data ?? []).map((r: any) => ({ id: r.id, title: r.title, description: r.description ?? '', sizeLabel: r.size_label, originalPrice: num(r.original_price), offerPrice: num(r.offer_price), isActive: !!r.is_active, items: (r.new_combo_offer_items ?? []).map((i: any) => ({ productId: i.product_id, quantity: num(i.quantity) })) }));
-};
-export const saveCombo = (c: { id?: string | null; title: string; description: string; sizeLabel: string; offerPrice: number; items: Array<{ productId: string; quantity: number }>; isActive: boolean }) =>
-  rpc<any>('new_mfg_combo_save', { p_combo_id: c.id ?? null, p_title: c.title, p_description: c.description, p_size_label: c.sizeLabel, p_offer_price: c.offerPrice, p_items: c.items, p_is_active: c.isActive });
-export const setComboActive = (id: string, active: boolean) => rpc<void>('new_mfg_combo_set_active', { p_combo_id: id, p_active: active });
 
 // ---------- Procurement records & supplier payments (read-only views) ----------
 export interface ProcurementRecord {

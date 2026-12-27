@@ -10,9 +10,12 @@ import { Button } from '@/components/common/Button';
 import { BrandMark } from '@/components/common/BrandMark';
 import { BurgundyCanvas } from '@/components/common/BurgundyCanvas';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
+import ScreenHeader from '@/components/common/ScreenHeader';
 
 export default function LanguageScreen() {
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const language = useAppStore((s) => s.language);
@@ -24,18 +27,15 @@ export default function LanguageScreen() {
 
   const handleContinue = () => {
     if (isSettingsReturn) {
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace('/customer/settings');
-      }
+      goBack();
     } else {
       router.push('/auth/login');
     }
   };
 
   return (
-    <BurgundyCanvas style={[styles.root, { paddingTop: Math.max(insets.top, 16) }]}>
+    <BurgundyCanvas style={styles.root}>
+      <ScreenHeader title="Language" showBulb={false} />
       <View style={styles.header}>
         <BrandMark />
       </View>
@@ -56,13 +56,7 @@ export default function LanguageScreen() {
                 onPress={() => {
                   setLanguage(lang.code);
                   showToast(`Language set to ${lang.name}`);
-                  if (isSettingsReturn) {
-                    if (router.canGoBack()) {
-                      router.back();
-                    } else {
-                      router.replace('/customer/settings');
-                    }
-                  }
+                  if (isSettingsReturn) goBack();
                 }}
                 style={({ pressed }) => [
                   styles.card,
@@ -78,7 +72,7 @@ export default function LanguageScreen() {
                   </Text>
                 </View>
                 <View style={[styles.radio, selected && styles.radioSelected]}>
-                  {selected && <Ionicons name="checkmark" size={14} color={Burgundy.cream} />}
+                  {selected && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
                 </View>
               </Pressable>
             );
@@ -182,7 +176,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: Burgundy.glassBorder,
+    borderColor: Burgundy.creamMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { TopBar } from '@/components/common/TopBar';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
@@ -9,13 +9,14 @@ import { Button } from '@/components/common/Button';
 import { useAppStore } from '@/store/useAppStore';
 import { supabase } from '@/lib/supabase';
 import { saveRecipeDirect } from '@/services/newRecipeBackendService';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 type Row = { name: string; qty: string; unit: string };
 const UNITS = ['kg', 'g', 'l', 'ml', 'pcs'];
 
 /** The manufacturer enters their own recipe and can use it for production immediately (no Admin approval). Quantities are per 1 kg of finished pickle. */
 export default function NewRecipeFormScreen() {
-  const router = useRouter();
+  const { goBack } = useScreenBack();
   const { productId, returnTo } = useLocalSearchParams<{ productId?: string; returnTo?: string }>();
   const showToast = useAppStore((s) => s.showToast);
   const [productName, setProductName] = useState('');
@@ -60,7 +61,7 @@ export default function NewRecipeFormScreen() {
     try {
       await saveRecipeDirect({ productId, shelfLifeDays: shelf, maturationDays: mat, processNotes: notes.trim(), ingredients, evidenceReference: evidence.trim() });
       showToast(mat === null || mat < 1 ? 'Recipe saved. Add the maturation days before you start production.' : 'Recipe saved. You can use it for production now.', 'success');
-      if (returnTo === 'batch' && mat !== null && mat >= 1) router.back(); else await load();
+      if (returnTo === 'batch' && mat !== null && mat >= 1) goBack(); else await load();
     } catch (e: any) { showToast(e?.message ?? 'Could not save the recipe.', 'error'); }
     finally { setBusy(false); }
   };

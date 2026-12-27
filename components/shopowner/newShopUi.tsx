@@ -1,6 +1,7 @@
 // Shop Owner shared UI: live reload hook, status badge, progress strip and request card. Reuses the manufacturer design system (mint background, deep green, white rounded cards).
 import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { Fonts } from '@/constants/theme';
 import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
 import { Card, Pill, Row, fmtDate, money } from '@/components/manufacturer/newMfgUi';
@@ -37,7 +38,7 @@ export function ProgressStrip({ status }: { status: string }) {
   return (
     <View style={st.steps} accessibilityLabel={`Progress: ${shopStatusLabel(status)}`}>
       {PROGRESS_STEPS.map((s, i) => (
-        <View key={s} style={[st.step, i <= at && st.stepOn]}><Text style={[st.stepText, i <= at && { color: '#FFFFFF' }]}>{s === 'SUBMITTED' ? 'Sent' : shopStatusLabel(s).replace('Being prepared', 'Preparing').replace('On the way', 'Dispatched')}</Text></View>
+        <View key={s} style={[st.step, softColour(240), i <= at && st.stepOn]}><Text style={[st.stepText, i <= at && { color: '#FFFFFF' }]}>{s === 'SUBMITTED' ? 'Sent' : shopStatusLabel(s).replace('Being prepared', 'Preparing').replace('On the way', 'Dispatched')}</Text></View>
       ))}
     </View>
   );

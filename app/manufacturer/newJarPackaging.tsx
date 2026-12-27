@@ -44,7 +44,8 @@ export default function NewJarPackagingScreen() {
       const r = await newMfgBackend.packingSave(b.id, String(b.finishedCapKg), plan.jars);
       showToast(`Packaging saved: ${r.packedKg} KG in jars, ${r.remainingKg} KG unallocated.`, 'success');
       setForms((p) => { const n = { ...p }; delete n[b.id]; return n; });
-      await load();
+      // pricing comes next: the batch cannot be pushed to customer stock without it
+      router.push({ pathname: '/manufacturer/tools/cost-simulator', params: { batchId: b.id } } as any);
     } catch (e: any) { setErrors((p) => ({ ...p, [b.id]: e?.message ?? 'Could not save packaging.' })); } finally { setBusy(null); }
   };
 
@@ -94,6 +95,7 @@ export default function NewJarPackagingScreen() {
                     {b.packing ? (
                       <>
                         <Text style={styles.meta}>Saved {new Date(b.packing.packedAt).toLocaleString()} · {b.packing.packedKg} KG packed · {b.packing.remainingKg} KG unallocated</Text>
+                        <Button title="Cost Simulator: set prices →" compact onPress={() => router.push({ pathname: '/manufacturer/tools/cost-simulator', params: { batchId: b.id } } as any)} testID={`price-${b.id}`} />
                         <Button title="Push to Customer Stock →" variant="secondary" compact onPress={() => router.push('/manufacturer/newMakeAvailable' as any)} />
                       </>
                     ) : null}

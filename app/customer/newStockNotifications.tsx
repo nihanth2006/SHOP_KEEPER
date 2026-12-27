@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -100,8 +101,8 @@ export default function NewCustomerStockNotificationsScreen() {
         ) : (
           <View style={styles.list}>
             {subscriptions.map((sub) => (
+              <NewListRow key={sub.id}>
               <Pressable
-                key={sub.id}
                 onPress={() => router.push(`/customer/product/${sub.productId}` as any)}
                 style={[styles.card, WebGlassStyle.card(20)]}
               >
@@ -141,6 +142,7 @@ export default function NewCustomerStockNotificationsScreen() {
                   <Ionicons name="trash-outline" size={18} color={Burgundy.creamMuted} />
                 </Pressable>
               </Pressable>
+              </NewListRow>
             ))}
           </View>
         )}

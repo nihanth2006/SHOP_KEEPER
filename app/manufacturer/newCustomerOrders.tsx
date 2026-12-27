@@ -3,7 +3,7 @@ import {
   ActivityIndicator,
   AppState,
   Modal,
-  Pressable,
+  Pressable, StillPressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,6 +11,9 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewArrivals from '@/components/motion/newArrivals';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -44,6 +47,8 @@ const STATUS_FILTERS: Array<{ key: 'ALL' | CanonicalOrderStatus; label: string }
   { key: 'CANCELLED', label: 'Cancelled' },
   { key: 'RETURNED', label: 'Returned' },
 ];
+
+const orderKey = (o: ManagedCustomerOrder) => (o.fulfillmentId ? `${o.id}-${o.fulfillmentId}` : o.id);
 
 type SortByOption = 'latest' | 'oldest' | 'order_id' | 'status' | 'pickle' | 'customer';
 
@@ -319,7 +324,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'NEW_ORDER' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.newOrders}</Text>
+              <NewAnimatedNumber value={summary.newOrders} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>New</Text>
             </Pressable>
             <Pressable
@@ -327,7 +332,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'CONFIRMED' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.confirmed}</Text>
+              <NewAnimatedNumber value={summary.confirmed} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>Confirmed</Text>
             </Pressable>
             <Pressable
@@ -335,7 +340,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'PREPARING' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.preparing}</Text>
+              <NewAnimatedNumber value={summary.preparing} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>Preparing</Text>
             </Pressable>
             <Pressable
@@ -349,7 +354,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               ]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.readyForDispatch}</Text>
+              <NewAnimatedNumber value={summary.readyForDispatch} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>Ready</Text>
             </Pressable>
           </View>
@@ -359,7 +364,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'PICKED_UP' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.pickedUp}</Text>
+              <NewAnimatedNumber value={summary.pickedUp} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>Picked Up</Text>
             </Pressable>
             <Pressable
@@ -367,7 +372,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'IN_TRANSIT' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.inTransit}</Text>
+              <NewAnimatedNumber value={summary.inTransit} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>In Transit</Text>
             </Pressable>
             <Pressable
@@ -375,7 +380,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'DELIVERED' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.delivered}</Text>
+              <NewAnimatedNumber value={summary.delivered} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>Delivered</Text>
             </Pressable>
             <Pressable
@@ -383,7 +388,7 @@ export default function ManufacturerCustomerOrdersScreen() {
               style={[styles.kpiCard, WebGlassStyle.card(14), selectedStatus === 'CANCELLED' && styles.kpiCardActive]}
             >
               <FrostedBackdrop intensity={22} variant="default" highlightOpacity={0.2} />
-              <Text style={styles.kpiVal}>{summary.cancelled}</Text>
+              <NewAnimatedNumber value={summary.cancelled} style={styles.kpiVal} />
               <Text style={styles.kpiLabel}>Cancelled</Text>
             </Pressable>
           </View>
@@ -596,9 +601,9 @@ export default function ManufacturerCustomerOrdersScreen() {
           </View>
         ) : (
           <View style={styles.orderList}>
-            {filteredOrders.map((order) => (
+            <NewArrivals ids={allOrders.map(orderKey)} ready={!loading}>{(fresh) => filteredOrders.map((order) => (
+              <NewFreshItem key={orderKey(order)} fresh={fresh.has(orderKey(order))} from="above">
               <Pressable
-                key={order.fulfillmentId ? `${order.id}-${order.fulfillmentId}` : order.id}
                 onPress={() =>
                   router.push({
                     pathname: '/manufacturer/newCustomerOrderDetails',
@@ -706,7 +711,7 @@ export default function ManufacturerCustomerOrdersScreen() {
 
                 <View style={styles.orderFootRow}>
                   <View>
-                    <Text style={styles.totalVal}>₹{order.total.toLocaleString('en-IN')}</Text>
+                    <NewAnimatedNumber value={`₹${order.total.toLocaleString('en-IN')}`} style={styles.totalVal} />
                     <Text style={styles.payMeta}>
                       {order.paymentMethod} · {order.paymentStatus}
                     </Text>
@@ -717,7 +722,8 @@ export default function ManufacturerCustomerOrdersScreen() {
                   </View>
                 </View>
               </Pressable>
-            ))}
+              </NewFreshItem>
+            ))}</NewArrivals>
           </View>
         )}
       </ScrollView>
@@ -733,7 +739,7 @@ export default function ManufacturerCustomerOrdersScreen() {
           style={styles.modalBackdrop}
           onPress={() => setPicklePickerOpen(false)}
         >
-          <Pressable
+          <StillPressable
             style={styles.modalSheet}
             onPress={(e) => e.stopPropagation()}
           >
@@ -789,7 +795,7 @@ export default function ManufacturerCustomerOrdersScreen() {
                 );
               })}
             </ScrollView>
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
@@ -804,7 +810,7 @@ export default function ManufacturerCustomerOrdersScreen() {
           style={styles.modalBackdrop}
           onPress={() => setCustomerPickerOpen(false)}
         >
-          <Pressable
+          <StillPressable
             style={styles.modalSheet}
             onPress={(e) => e.stopPropagation()}
           >
@@ -853,7 +859,7 @@ export default function ManufacturerCustomerOrdersScreen() {
                 );
               })}
             </ScrollView>
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
     </BurgundyCanvas>

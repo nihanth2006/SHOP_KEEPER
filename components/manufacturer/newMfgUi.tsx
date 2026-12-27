@@ -1,7 +1,10 @@
 // Small shared building blocks for the redesigned manufacturer screens: page shell, cards, stat tiles, status pills,
 // loading / empty / error states, a reason dialog and a refresh-aware data hook.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import { ActivityIndicator, Animated, Modal, Pressable, StillPressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import { softColour, useChangeAnimation } from '@/components/motion/newMotionHooks';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
@@ -62,7 +65,7 @@ export function Stat({ icon, label, value, sub, tone = 'neutral', onPress, testI
   return (
     <Pressable testID={testID} disabled={!onPress} onPress={onPress} style={({ pressed }) => [s.stat, tone === 'alert' && s.statAlert, tone === 'good' && s.statGood, pressed && { opacity: 0.85 }]}>
       <View style={s.statIcon}><Ionicons name={icon as any} size={16} color={tone === 'alert' ? '#9A2A12' : EMERALD} /></View>
-      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <NewAnimatedNumber value={value} style={s.statValue} numberOfLines={1} adjustsFontSizeToFit />
       <Text style={s.statLabel} numberOfLines={2}>{label}</Text>
       {sub ? <Text style={s.statSub} numberOfLines={1}>{sub}</Text> : null}
     </Pressable>
@@ -84,25 +87,28 @@ export function toneForStatus(status: string | null | undefined): keyof typeof P
 }
 export const Pill = ({ label, tone }: { label: string; tone?: keyof typeof PILL }) => {
   const c = PILL[tone ?? toneForStatus(label)];
-  return <View style={[s.pill, { backgroundColor: c.bg }]}><Text style={[s.pillText, { color: c.fg }]}>{label.replace(/_/g, ' ')}</Text></View>;
+  // Settles in when the status changes on screen (order, quotation, payment); the label is always the stored status.
+  const t = useChangeAnimation(label, 220);
+  const settle = { opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] };
+  return <Animated.View style={[s.pill, softColour(), { backgroundColor: c.bg }, settle]}><Text style={[s.pillText, { color: c.fg }]}>{label.replace(/_/g, ' ')}</Text></Animated.View>;
 };
 
 export const Loading = ({ text = 'Loading…' }: { text?: string }) => (
   <View style={s.center} accessibilityLabel={text}><ActivityIndicator color={EMERALD} /><Text style={s.muted}>{text}</Text></View>
 );
 export const Empty = ({ icon = 'leaf-outline', title, text }: { icon?: string; title: string; text?: string }) => (
-  <View style={s.center}><Ionicons name={icon as any} size={30} color={T.mutedText} /><Text style={s.emptyTitle}>{title}</Text>{text ? <Text style={s.muted}>{text}</Text> : null}</View>
+  <NewFreshItem fresh style={s.center}><Ionicons name={icon as any} size={30} color={T.mutedText} /><Text style={s.emptyTitle}>{title}</Text>{text ? <Text style={s.muted}>{text}</Text> : null}</NewFreshItem>
 );
 export const ErrorBox = ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
-  <View style={s.errBox}>
+  <NewFreshItem fresh from="above" style={s.errBox}>
     <Ionicons name="alert-circle-outline" size={18} color="#9A2A12" />
     <Text style={s.errText}>{message}</Text>
     {onRetry ? <Pressable onPress={onRetry} hitSlop={8}><Text style={s.retry}>Retry</Text></Pressable> : null}
-  </View>
+  </NewFreshItem>
 );
 
 export const Row = ({ label, value, bold }: { label: string; value: React.ReactNode; bold?: boolean }) => (
-  <View style={s.kv}><Text style={s.kvLabel}>{label}</Text>{typeof value === 'string' || typeof value === 'number' ? <Text style={[s.kvValue, bold && { fontFamily: Fonts.sansBold }]}>{value}</Text> : value}</View>
+  <View style={s.kv}><Text style={s.kvLabel}>{label}</Text>{typeof value === 'string' || typeof value === 'number' ? (bold ? <NewAnimatedNumber value={value} style={[s.kvValue, { fontFamily: Fonts.sansBold }]} /> : <Text style={s.kvValue}>{value}</Text>) : value}</View>
 );
 
 export const Chips = <V extends string>({ options, value, onChange }: { options: ReadonlyArray<{ value: V; label: string }>; value: V; onChange: (v: V) => void }) => (
@@ -116,14 +122,16 @@ export const Chips = <V extends string>({ options, value, onChange }: { options:
 );
 
 export const SearchBox = ({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) => (
-  <View style={s.search}><Ionicons name="search-outline" size={16} color={T.mutedText} /><TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={T.mutedText} style={s.searchInput} autoCapitalize="none" /></View>
+  <View style={s.search}><Ionicons name="search-outline" size={16} color={T.mutedText} /><TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={T.mutedText} style={s.searchInput} autoCapitalize="none" />
+    {value ? <NewFreshItem fresh><Pressable onPress={() => onChange('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search"><Ionicons name="close-circle" size={17} color={T.mutedText} /></Pressable></NewFreshItem> : null}
+  </View>
 );
 
 export const Field = ({ label, value, onChange, placeholder, keyboardType, multiline, error }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; keyboardType?: any; multiline?: boolean; error?: string | null }) => (
   <View style={{ gap: 4 }}>
     <Text style={s.fieldLabel}>{label}</Text>
     <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={T.mutedText} keyboardType={keyboardType} multiline={multiline} style={[s.input, multiline && { minHeight: 70, textAlignVertical: 'top' }, !!error && { borderColor: '#9A2A12' }]} />
-    {error ? <Text style={s.fieldError}>{error}</Text> : null}
+    {error ? <NewFreshItem fresh from="above"><Text style={s.fieldError} accessibilityRole="alert">{error}</Text></NewFreshItem> : null}
   </View>
 );
 
@@ -135,7 +143,7 @@ export function ReasonDialog({ visible, title, message, confirmLabel, danger, re
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={s.backdrop} onPress={onCancel}>
-        <Pressable style={s.dialog} onPress={(e) => e.stopPropagation()}>
+        <StillPressable style={s.dialog} onPress={(e) => e.stopPropagation()}>
           <Text style={s.dialogTitle}>{title}</Text>
           {message ? <Text style={s.muted}>{message}</Text> : null}
           {requireReason ? <TextInput value={reason} onChangeText={setReason} placeholder="Reason (required)" placeholderTextColor={T.mutedText} style={[s.input, { minHeight: 64, textAlignVertical: 'top' }]} multiline /> : null}
@@ -143,7 +151,7 @@ export function ReasonDialog({ visible, title, message, confirmLabel, danger, re
             <View style={{ flex: 1 }}><Button title="Cancel" variant="secondary" onPress={onCancel} /></View>
             <View style={{ flex: 1 }}><Button title={confirmLabel} variant={danger ? 'danger' : 'primary'} disabled={tooShort || busy} loading={busy} onPress={() => onConfirm(reason.trim())} /></View>
           </View>
-        </Pressable>
+        </StillPressable>
       </Pressable>
     </Modal>
   );

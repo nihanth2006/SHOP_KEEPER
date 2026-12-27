@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import { useFreshIds } from '@/components/motion/newMotionHooks';
 import { Fonts } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
 import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
@@ -14,6 +16,7 @@ export default function ShopNotificationsScreen() {
   const data = useAsyncData(fetchShopNotifications);
   useRealtimeReload(['notifications'], () => { void data.reload(false); });
   const list = data.data ?? [];
+  const fresh = useFreshIds(useMemo(() => (data.data ?? []).map((n) => n.id), [data.data]), Boolean(data.data));
   const open = async (id: string, route: string | null, unread: boolean) => {
     if (unread) { try { await markShopNotificationRead(id); } catch { /* the list reloads anyway */ } }
     if (route && route.startsWith('/shop-owner')) router.push(route as any); else await data.reload(false);
@@ -26,10 +29,12 @@ export default function ShopNotificationsScreen() {
       {data.loading && !data.data ? <Loading /> : null}
       {!data.loading && !data.error && list.length === 0 ? <Empty icon="notifications-outline" title="No notifications yet" /> : null}
       {list.map((n) => (
-        <Card key={n.id} onPress={() => { void open(n.id, n.route, n.unread); }}>
+        <NewFreshItem key={n.id} fresh={fresh.has(n.id)} from="above">
+        <Card onPress={() => { void open(n.id, n.route, n.unread); }}>
           <View style={st.row}><Text style={[st.title, n.unread && { color: '#075B25' }]}>{n.unread ? '● ' : ''}{n.title}</Text><Text style={st.muted}>{fmtDate(n.createdAt)}</Text></View>
           <Text style={st.muted}>{n.body}</Text>
         </Card>
+        </NewFreshItem>
       ))}
     </MfgPage>
   );

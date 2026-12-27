@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BrandPalette,
@@ -30,6 +32,7 @@ export function SearchBar({
     <View
       style={[
         styles.container,
+        softColour(),
         focused && styles.containerFocused,
         WebGlassStyle.input(12),
       ]}
@@ -52,9 +55,11 @@ export function SearchBar({
         ]}
       />
       {value.length > 0 && (
-        <Pressable onPress={() => onChangeText('')} hitSlop={8} accessibilityLabel="Clear search">
-          <Ionicons name="close-circle" size={18} color={BrandPalette.textMuted} />
-        </Pressable>
+        <NewFreshItem fresh>
+          <Pressable onPress={() => onChangeText('')} hitSlop={8} accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color={BrandPalette.textMuted} />
+          </Pressable>
+        </NewFreshItem>
       )}
       {rightLabel && onRightPress && (
         <Pressable onPress={onRightPress} hitSlop={8}>

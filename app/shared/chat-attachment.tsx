@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
-import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -11,6 +10,7 @@ import { TopBar } from '@/components/common/TopBar';
 import { Button } from '@/components/common/Button';
 import { pickLocalFile, PickedLocalFile, uploadCustomerMedia } from '@/lib/supabaseStorage';
 import { useAppStore } from '@/store/useAppStore';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 const TYPES = [
   { key: 'Ingredient photos', icon: 'camera-outline' as const },
@@ -20,7 +20,7 @@ const TYPES = [
 ];
 
 export default function ChatAttachmentScreen() {
-  const router = useRouter();
+  const { goBack } = useScreenBack();
   const activeConversationId = useAppStore((s) => s.activeConversationId);
   const sendChatMessage = useAppStore((s) => s.sendChatMessage);
   const showToast = useAppStore((s) => s.showToast);
@@ -114,7 +114,7 @@ export default function ChatAttachmentScreen() {
           }
     );
     showToast('Attachment shared in conversation');
-    router.back();
+    goBack();
   };
 
   return (

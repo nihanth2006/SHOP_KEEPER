@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { prefersReducedMotion } from '@/theme/newReducedMotion';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +11,7 @@ import {
 } from '@/components/common/newCustomerThemeCanvas';
 import { formatINR } from '@/utils/format';
 import NewReceiptPrinter from '@/components/customer/newReceiptPrinter';
+import ScreenHeader from '@/components/common/ScreenHeader';
 
 // Orders whose receipt animation was already offered in this app session (the printer never replays on re-render).
 const receiptOffered = new Set<string>();
@@ -70,7 +72,13 @@ export default function NewPaymentSuccessScreen() {
   const useNativeDriver = Platform.OS !== 'web';
 
   useEffect(() => {
-    Animated.parallel([
+    if (prefersReducedMotion()) {
+      checkOpacity.setValue(1);
+      checkScale.setValue(1);
+      ringScale.setValue(1);
+      return;
+    }
+    const run = Animated.parallel([
       Animated.timing(checkOpacity, {
         toValue: 1,
         duration: 260,
@@ -97,7 +105,9 @@ export default function NewPaymentSuccessScreen() {
           useNativeDriver,
         }),
       ]),
-    ]).start();
+    ]);
+    run.start();
+    return () => run.stop();
   }, [checkOpacity, checkScale, ringScale, useNativeDriver]);
 
   const handleViewOrder = () => {
@@ -114,7 +124,9 @@ export default function NewPaymentSuccessScreen() {
 
   return (
     <NewCustomerThemeCanvas variant="shopping" style={styles.canvas}>
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      {/* The checkout is finished, so Back opens My Orders instead of the paid checkout. */}
+      <ScreenHeader title="Payment" onBack={() => router.replace('/customer/orders')} />
+      <SafeAreaView style={styles.root} edges={['bottom']}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.heroCard}>
             <View style={styles.brandHeader}>

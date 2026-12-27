@@ -1,6 +1,8 @@
 import { View } from '@/theme/newThemedReactNative';
+import { pageEnterLayout } from '@/components/motion/newPageEnter';
 import { useThemedColor } from '@/theme/newUseThemedColor';
 import { Stack } from 'expo-router';
+import { NewMotionStill } from '@/theme/newMotionPressable';
 import NewRoleNavigationOverlay from '@/components/navigation/newRoleNavigationOverlay';
 import { SupplierThemePalette } from '@/components/common/newSupplierThemeCanvas';
 import { useProtectedRoleGuard } from '@/services/newAuthSecurityGuard';
@@ -12,6 +14,7 @@ export default function SupplierLayout() {
   return (
     <View style={{ flex: 1 }}>
     <Stack
+      screenLayout={pageEnterLayout}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: stackBg },
@@ -49,7 +52,7 @@ export default function SupplierLayout() {
       <Stack.Screen name="newSupplierQuotations" />
       <Stack.Screen name="newGodownDetail" />
     </Stack>
-    <NewRoleNavigationOverlay role="supplier" />
+    <NewMotionStill><NewRoleNavigationOverlay role="supplier" /></NewMotionStill>
     </View>
   );
 }

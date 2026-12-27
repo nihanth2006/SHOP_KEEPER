@@ -44,7 +44,8 @@ export default function ManufacturerMoreScreen() {
     { icon: 'restaurant-outline', title: 'Taste Feedback & Complaint Intelligence', sub: `Six taste classes by pickle and batch · ${openComplaints} open general complaints are kept separate`, route: '/manufacturer/taste-complaint-classification', testID: 'more-taste-complaints-btn' },
     { icon: 'calculator-outline', title: 'Recipe Batch Cost Simulator', sub: 'Cost lines, margins 25/30/40/custom and per-size selling prices', route: '/manufacturer/tools/cost-simulator', testID: 'more-cost-simulator-btn' },
     { icon: 'pricetag-outline', title: 'Pricing & Price History', sub: 'Edit, approve and publish prices to Customer Explore; see every change', route: '/manufacturer/newPricePublish', testID: 'more-pricing-btn' },
-    { icon: 'home-outline', title: 'Customer Home Screen', sub: 'Publish, feature, arrange, promo lines, images and combo offers', route: '/manufacturer/newCustomerHomeManagement', testID: 'more-customer-home-btn' },
+    { icon: 'home-outline', title: 'Customer Home Screen', sub: 'Publish, feature, arrange, promo lines and images', route: '/manufacturer/newCustomerHomeManagement', testID: 'more-customer-home-btn' },
+    { icon: 'gift-outline', title: 'Combo Offers', sub: 'Create, price, publish and manage bundles of jars', route: '/manufacturer/newComboOffers', testID: 'more-combo-offers-btn' },
   ];
   const supplierItems: MoreMenuItem[] = [
     { icon: 'journal-outline', title: 'Notebook Digitization', sub: 'Capture or upload a register image or PDF, review, edit and export to Excel', route: '/manufacturer/tools/notebook-digitization', testID: 'more-notebook-digitization-btn' },
@@ -53,7 +54,7 @@ export default function ManufacturerMoreScreen() {
   ];
   const shopItems: MoreMenuItem[] = [
     { icon: 'cube-outline', title: 'Outlet Stock Management', sub: 'List quality-approved, unexpired, unreserved stock for shop owners', route: '/manufacturer/newShopOutletStock', testID: 'more-outlet-stock-btn' },
-    { icon: 'storefront-outline', title: 'Pickle Outlet Sales', sub: 'Shop owner requests: accept, revise, approve, reject, prepare and dispatch', route: '/manufacturer/newShopRequests', testID: 'more-shop-requests-btn' },
+    { icon: 'storefront-outline', title: 'Pickle Outlet Sales', sub: 'Shop orders: requests, quotations, paid orders, batches, packaging and dispatch', route: '/manufacturer/newShopRequests', testID: 'more-shop-requests-btn' },
     { icon: 'swap-horizontal-outline', title: 'Packet Conversion Calculator', sub: 'Turn kilograms into 10 g to 1 kg packets without over-allocating', route: '/manufacturer/newPacketCalculator', testID: 'more-packet-calc-btn' },
     { icon: 'receipt-outline', title: 'Outlet Sales History', sub: 'Shop-owner sales with batch traceability', route: '/manufacturer/newOutletSalesHistory', testID: 'more-outlet-sales-btn' },
   ];
@@ -109,7 +110,7 @@ export default function ManufacturerMoreScreen() {
 
   return (
     <View style={styles.root} testID="manufacturer-more-screen">
-      <TopBar title="More" avatarText={avatarInitials} />
+      <TopBar title="More" showBack avatarText={avatarInitials} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Pressable
           onPress={() => router.push('/manufacturer/profile')}

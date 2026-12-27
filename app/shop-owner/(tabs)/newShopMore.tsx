@@ -6,7 +6,7 @@ import { fetchMyShopProfile, fetchShopNotifications } from '@/services/newMfgRed
 import { LinkRow } from '@/components/shopowner/newShopUi';
 import { useAppStore } from '@/store/useAppStore';
 
-/** More: Shop Profile, Shop Details, My Requests, My Stock, Delivery History, Notifications, Settings, Help and Support, Logout. */
+/** More: Shop Profile, Shop Details, Marketplace, requests, chat, quotations, orders, deliveries, stock and ledger, Notifications, Settings, Help and Support, Logout. */
 export default function ShopMoreScreen() {
   const router = useRouter();
   const signOut = useAppStore((s) => s.signOut);
@@ -14,7 +14,7 @@ export default function ShopMoreScreen() {
   const p = data.data?.profile ?? null;
   const go = (path: string, params?: Record<string, string>) => () => router.push((params ? { pathname: path, params } : path) as any);
   return (
-    <MfgPage title="More" showBack={false} state={data} testID="shop-more-screen">
+    <MfgPage title="More" state={data} testID="shop-more-screen">
       <Hero kicker="SHOP OWNER" title={p?.shopName ?? 'My shop'} sub={p ? `${p.ownerName} · Shop No. ${p.shopNumber} · ${p.shopOwnerCode}` : 'Complete your shop profile'} />
       <SectionTitle>Account</SectionTitle>
       <Card>
@@ -22,11 +22,19 @@ export default function ShopMoreScreen() {
         <LinkRow icon="storefront-outline" title="Shop Details" sub="Shop name, number, address, type and location" onPress={go('/shop-owner/newMyShop', { section: 'shop' })} testID="shop-more-details" />
         <LinkRow icon="notifications-outline" title="Notifications" sub={data.data?.unread ? `${data.data.unread} unread` : 'Request updates and deliveries'} onPress={go('/shop-owner/newShopNotifications')} testID="shop-more-notifications" />
       </Card>
-      <SectionTitle>Stock</SectionTitle>
+      <SectionTitle>Buying</SectionTitle>
       <Card>
-        <LinkRow icon="chatbubbles-outline" title="Business Chat" sub="Chat with manufacturers, quotations and payments" onPress={go('/shop-owner/newShopBusinessInbox')} testID="shop-more-business-chat" />
+        <LinkRow icon="storefront-outline" title="Marketplace" sub="Pickles manufacturers offer to shops" onPress={go('/shop-owner/newShopMarketplace')} testID="shop-more-marketplace" />
         <LinkRow icon="document-text-outline" title="My Requests" sub="Every stock request and its status" onPress={go('/shop-owner/newShopMyRequests')} testID="shop-more-requests" />
-        <LinkRow icon="cube-outline" title="My Stock" sub="Pickles in your shop, by batch, with ledger" onPress={go('/shop-owner/newShopStock')} testID="shop-more-stock" />
+        <LinkRow icon="chatbubbles-outline" title="Business Chat" sub="Chat with manufacturers, quotations and payments" onPress={go('/shop-owner/newShopBusinessInbox')} testID="shop-more-business-chat" />
+        <LinkRow icon="pricetag-outline" title="Quotations" sub="Offers to review, accept and pay" onPress={go('/shop-owner/newShopQuotations')} testID="shop-more-quotations" />
+      </Card>
+      <SectionTitle>Orders and stock</SectionTitle>
+      <Card>
+        <LinkRow icon="receipt-outline" title="My Orders" sub="Payment, preparation and packaging" onPress={go('/shop-owner/newMyOrders')} testID="shop-more-orders" />
+        <LinkRow icon="navigate-outline" title="Delivery Tracking" sub="Dispatches on the way and receipts to confirm" onPress={go('/shop-owner/newShopDeliveries')} testID="shop-more-tracking" />
+        <LinkRow icon="cube-outline" title="My Stock" sub="Pickles in your shop, by batch" onPress={go('/shop-owner/newShopStock')} testID="shop-more-stock" />
+        <LinkRow icon="list-outline" title="Stock Ledger" sub="Every packet in and out, with batch and order" onPress={go('/shop-owner/newShopStock', { tab: 'ledger' })} testID="shop-more-ledger" />
         <LinkRow icon="bus-outline" title="Delivery History" sub="Confirmed deliveries and purchase bills" onPress={go('/shop-owner/newShopDeliveryHistory')} testID="shop-more-deliveries" />
       </Card>
       <SectionTitle>Support</SectionTitle>

@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -46,6 +47,7 @@ import {
 } from '@/data/repositories/newSupplierVerificationRepository';
 import { SUPPLIER_DOC_SLOTS, type DbVerificationStatus } from '@/services/newVerificationStatusRules';
 import { useAppStore } from '@/store/useAppStore';
+import { useScreenBack } from '@/components/navigation/newHeaderBackButton';
 
 /**
  * Admin / Verification Admin review queue for Supplier (FPO / farmer) applications.
@@ -93,6 +95,7 @@ const docLabel = (type: string) => SUPPLIER_DOC_SLOTS.find((s) => s.type === typ
 
 export default function AdminSupplierApprovalsScreen() {
   const router = useRouter();
+  const { goBack } = useScreenBack();
   const customerUser = useAppStore((s) => s.customerUser);
   const showToast = useAppStore((s) => s.showToast);
   const signOut = useAppStore((s) => s.signOut);
@@ -258,7 +261,7 @@ export default function AdminSupplierApprovalsScreen() {
             </View>
             <Text style={styles.lockTitle}>Supplier Approvals</Text>
             <Text style={styles.lockSub}>Only PicklePro Admin and Verification Admin accounts can review suppliers.</Text>
-            <Button title="Go back" onPress={() => router.back()} />
+            <Button title="Go back" onPress={goBack} />
           </View>
         </View>
       </BurgundyCanvas>
@@ -351,8 +354,8 @@ export default function AdminSupplierApprovalsScreen() {
                 const regLabel = a.gstin ? 'GSTIN' : 'FSSAI / Reg. No.';
                 const regValue = a.gstin || a.fssaiOrRegNo || '—';
                 return (
+                  <NewListRow key={a.id}>
                   <NewAdminApplicationCard
-                    key={a.id}
                     businessName={a.orgName || a.contactPerson || 'Unnamed Applicant'}
                     applicantLine={applicantLine || 'Supplier Applicant'}
                     location={location}
@@ -364,6 +367,7 @@ export default function AdminSupplierApprovalsScreen() {
                     actionLabel="View Details"
                     onPress={() => openApplication(a.id)}
                   />
+                  </NewListRow>
                 );
               })}
             </View>

@@ -11,6 +11,8 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
+import NewWishlistHeart from '@/components/motion/newWishlistHeart';
+import { softColour } from '@/components/motion/newMotionHooks';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,7 +20,9 @@ import { BrandPalette, Fonts, Radii, Shadows } from '@/constants/theme';
 import { CustomerProduct, ProductImageRecord } from '@/types';
 import { getProductImageSource, IMAGES } from '@/data/mock/images';
 import { HangingPickleJar } from '@/components/explore/HangingPickleJar';
-import NewBrandJarPhoto, { hasBrandJarPhoto } from '@/components/brand/newBrandJarPhoto';
+import NewProductPhoto from '@/components/brand/newProductPhoto';
+import { hasBrandJarPhoto } from '@/constants/newBrandAssets';
+import { getPicklePhoto } from '@/constants/newPicklePhotos';
 import { supabase } from '@/lib/supabase';
 import {
   buildProductGallerySlides,
@@ -27,6 +31,9 @@ import {
   formatGalleryCounter,
   GallerySlide,
 } from '@/services/newProductImageGalleryService';
+
+const slideSource = (slide: GallerySlide) =>
+  slide.photo ? getPicklePhoto(slide.photo.slug, slide.photo.side) : getProductImageSource(slide.uri);
 
 interface NewProductImageGalleryProps {
   product: CustomerProduct;
@@ -295,8 +302,20 @@ export function NewProductImageGallery({
               style={[styles.slidePane, { width: containerWidth }]}
               testID={`gallery-slide-${idx}`}
             >
-              {slide.isStudioJar && hasBrandJarPhoto(product) ? (
-                <NewBrandJarPhoto product={product} style={StyleSheet.absoluteFill} testID="gallery-brand-jar" />
+              {slide.photo ? (
+                // The whole label stays in view; a blurred copy of the same photograph fills the sides.
+                // Pictures do not take the pointer, so a mouse drag swipes instead of dragging the image.
+                <View style={styles.photoWrap} pointerEvents="none" testID={`gallery-photo-${slide.photo.side}`}>
+                  <Image source={slideSource(slide)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={28} />
+                  <Image
+                    source={slideSource(slide)}
+                    style={styles.heroImg}
+                    contentFit="contain"
+                    accessibilityLabel={`${product.name} ${slide.label.toLowerCase()}`}
+                  />
+                </View>
+              ) : slide.isStudioJar && hasBrandJarPhoto(product) ? (
+                <NewProductPhoto product={product} style={StyleSheet.absoluteFill} testID="gallery-brand-jar" />
               ) : slide.isStudioJar ? (
                 <View style={styles.studioHeroWrap}>
                   <Image
@@ -398,11 +417,7 @@ export function NewProductImageGallery({
         accessibilityRole="button"
         accessibilityLabel={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
       >
-        <Ionicons
-          name={isWishlisted ? 'heart' : 'heart-outline'}
-          size={20}
-          color={isWishlisted ? '#087B2E' : BrandPalette.darkText}
-        />
+        <NewWishlistHeart active={isWishlisted} size={20} activeColor="#087B2E" color={BrandPalette.darkText} />
       </Pressable>
 
       {/* Thumbnails Strip on bottom-right */}
@@ -414,13 +429,13 @@ export function NewProductImageGallery({
               <Pressable
                 key={slide.id}
                 onPress={() => goToSlide(idx)}
-                style={[styles.thumbItem, isActive && styles.thumbItemActive]}
+                style={[styles.thumbItem, softColour(), isActive && styles.thumbItemActive]}
                 testID={`gallery-thumb-${idx}`}
                 accessibilityRole="button"
                 accessibilityLabel={`View image ${idx + 1}`}
               >
                 <Image
-                  source={getProductImageSource(failedImageUris[slide.uri] ? IMAGES.spices : slide.uri)}
+                  source={slideSource(failedImageUris[slide.uri] ? { ...slide, photo: undefined, uri: IMAGES.spices } : slide)}
                   style={styles.thumbImg}
                   contentFit="cover"
                   onError={() => handleImageError(slide.uri)}

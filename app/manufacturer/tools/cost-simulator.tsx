@@ -3,14 +3,15 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
+  Pressable, StillPressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from '@/theme/newThemedReactNative';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import NewBatchPricingPanel from '@/components/manufacturer/newBatchPricingPanel';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import { BurgundyCanvas } from '@/components/common/BurgundyCanvas';
@@ -76,7 +77,13 @@ interface CostHistoryRow {
 
 const QUICK_MARGINS = [10, 20, 25, 30, 35, 40, 45, 50];
 
+/** With a batch: price that batch's packed jar sizes. Without: the free scenario simulator. */
 export default function CostSimulatorScreen() {
+  const { batchId } = useLocalSearchParams<{ batchId?: string }>();
+  return batchId ? <NewBatchPricingPanel batchId={String(batchId)} /> : <ScenarioSimulator />;
+}
+
+function ScenarioSimulator() {
   const router = useRouter();
   const { t } = useTranslation();
   const showToast = useAppStore((s) => s.showToast);
@@ -378,6 +385,7 @@ export default function CostSimulatorScreen() {
                 </Pressable>
               ))
             )}
+            {costBatchId ? <Button title="Price the jar sizes of this batch →" compact testID="price-selected-batch" onPress={() => router.push({ pathname: '/manufacturer/tools/cost-simulator', params: { batchId: costBatchId } } as any)} /> : null}
             <Text style={{ color: Burgundy.creamMuted, fontSize: 11 }}>
               Expenses below are added to the material cost taken from the lots this batch actually consumed. Enter an optional selling price/kg to compute gross margin %.
             </Text>
@@ -726,7 +734,7 @@ export default function CostSimulatorScreen() {
       {/* ADD INGREDIENT MODAL */}
       <Modal visible={showAddIngredientModal} transparent animationType="slide">
         <Pressable style={styles.backdrop} onPress={() => setShowAddIngredientModal(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>Add Raw Material Ingredient</Text>
             
@@ -774,14 +782,14 @@ export default function CostSimulatorScreen() {
             />
 
             <Button title={t('actions.add')} fullWidth onPress={handleAddIngredient} style={{ marginTop: 10 }} />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
       {/* ADD EXPENSE MODAL */}
       <Modal visible={showAddExpenseModal} transparent animationType="slide">
         <Pressable style={styles.backdrop} onPress={() => setShowAddExpenseModal(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>{t('actions.add')}</Text>
             
@@ -805,14 +813,14 @@ export default function CostSimulatorScreen() {
             />
 
             <Button title={t('actions.add')} fullWidth onPress={handleAddExpense} style={{ marginTop: 10 }} />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
       {/* APPROVAL & BATCH GENERATION MODAL */}
       <Modal visible={showApprovalModal} transparent animationType="slide">
         <Pressable style={styles.backdrop} onPress={() => setShowApprovalModal(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>Approve selling price</Text>
             <Text style={styles.modalSub}>{t('manufacturer.tools.costSimSub')}</Text>
@@ -856,14 +864,14 @@ export default function CostSimulatorScreen() {
               onPress={handleConfirmAndGenerateBatch}
               style={{ marginTop: 12 }}
             />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 
       {/* COST HISTORY DETAIL MODAL */}
       <Modal visible={Boolean(selectedHistoryRow)} transparent animationType="slide" onRequestClose={() => setSelectedHistoryRow(null)}>
         <Pressable style={styles.backdrop} onPress={() => setSelectedHistoryRow(null)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={38} />
             <Text style={styles.modalTitle}>Cost Statement Detail</Text>
             {selectedHistoryRow ? (
@@ -931,7 +939,7 @@ export default function CostSimulatorScreen() {
               </View>
             ) : null}
             <Button title="Close" fullWidth variant="secondary" onPress={() => setSelectedHistoryRow(null)} />
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
       </KeyboardAvoidingView>

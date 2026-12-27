@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import NewListRow from '@/components/motion/newListRow';
+import NewQuantityText from '@/components/motion/newQuantityText';
+import NewReveal from '@/components/motion/newReveal';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,16 +21,15 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useAppStore } from '@/store/useAppStore';
 import { formatINR } from '@/utils/format';
 import { getProductImageSource, IMAGES } from '@/data/mock/images';
-import { getComboOffer } from '@/data/mock/comboOffers';
-import { CartItem, CustomerProduct } from '@/types';
-import { translateCombo, translateProductName, translateWeight, useTranslation } from '@/lib/i18n';
+import { comboItemLine, isComboId, withComboProblems, type ComboOffer } from '@/services/newComboRules';
+import { CartItem } from '@/types';
+import { translateProductName, translateWeight, useTranslation } from '@/lib/i18n';
 import { validateCartAvailability } from '@/services/newOutOfStockRules';
 import { newOutOfStockService } from '@/services/newOutOfStockService';
 
 interface ComboCartRowProps {
   item: CartItem;
-  offer: NonNullable<ReturnType<typeof getComboOffer>>;
-  products: CustomerProduct[];
+  offer: ComboOffer;
   language: string;
   onRemove: () => void;
   onChangeQuantity: (delta: number) => void;
@@ -35,44 +38,40 @@ interface ComboCartRowProps {
 function ComboCartRow({
   item,
   offer,
-  products,
   language,
   onRemove,
   onChangeQuantity,
 }: ComboCartRowProps) {
   const { t } = useTranslation();
-  const comboInfo = translateCombo(offer.id, language) || { title: offer.title, description: offer.description };
+  const comboInfo = offer;
   return (
     <View style={[styles.comboCartRow, WebGlassStyle.card(22)]}>
       <FrostedBackdrop intensity={24} variant="default" highlightOpacity={0.22} />
       <View style={styles.comboCartImages}>
-        {offer.items.map((offerItem, index) => {
-          const product = products.find((candidate) => candidate.id === offerItem.productId);
-          return (
-            <Image
-              key={offerItem.productId}
-              source={getProductImageSource(product?.image ?? IMAGES.pickleJar)}
-              style={[styles.comboCartImage, { left: index * 17, zIndex: offer.items.length - index }]}
-              contentFit="contain"
-            />
-          );
-        })}
+        {offer.items.slice(0, 4).map((offerItem, index) => (
+          <Image
+            key={`${offerItem.productId}-${offerItem.sizeLabel}`}
+            source={getProductImageSource(offerItem.image || IMAGES.pickleJar)}
+            style={[styles.comboCartImage, { left: index * 17, zIndex: offer.items.length - index }]}
+            contentFit="contain"
+          />
+        ))}
       </View>
 
       <View style={styles.comboCartCopy}>
         <View style={styles.comboCartBadges}>
           <Text style={styles.comboCartBadge}>{t('customer.comboBadge', 'Combo Pack')}</Text>
-          <Text style={styles.comboSavingsBadge}>{t('customer.savePercent', 'Save {{pct}}%', { pct: offer.savingsPercent })}</Text>
+          {offer.discountPct > 0 ? <Text style={styles.comboSavingsBadge}>{t('customer.savePercent', 'Save {{pct}}%', { pct: offer.discountPct })}</Text> : null}
         </View>
         <Text style={styles.comboCartTitle}>{comboInfo.title}</Text>
         <Text style={styles.comboCartDescription}>{comboInfo.description}</Text>
         {offer.items.map((offerItem) => (
-          <Text key={offerItem.productId} style={styles.comboCartIncluded} numberOfLines={1}>
-            ✓ {translateProductName(offerItem.name, language)} ({translateWeight('250 g', language)})
+          <Text key={`${offerItem.productId}-${offerItem.sizeLabel}`} style={styles.comboCartIncluded} numberOfLines={1}>
+            ✓ {comboItemLine({ ...offerItem, name: translateProductName(offerItem.name, language) })}
           </Text>
         ))}
         <View style={styles.comboCartPrices}>
-          <Text style={styles.comboOriginalPrice}>{formatINR(offer.originalPrice)}</Text>
+          {offer.savings > 0 ? <Text style={styles.comboOriginalPrice}>{formatINR(offer.originalPrice)}</Text> : null}
           <Text style={styles.comboOfferPrice}>{formatINR(item.unitPrice)}</Text>
         </View>
       </View>
@@ -89,7 +88,7 @@ function ComboCartRow({
           >
             <Text style={styles.stepSymbol}>−</Text>
           </Pressable>
-          <Text style={styles.qtyText}>{item.quantity}</Text>
+          <NewQuantityText value={item.quantity} style={styles.qtyText} />
           <Pressable
             onPress={() => onChangeQuantity(1)}
             style={styles.stepBtn}
@@ -118,6 +117,8 @@ export default function CustomerCartScreen() {
   const syncLiveProductAvailability = useAppStore((s) => s.syncLiveProductAvailability);
   const syncLiveCatalog = useAppStore((s) => s.syncLiveCatalog);
   const showToast = useAppStore((s) => s.showToast);
+  const comboOffers = useAppStore((s) => s.comboOffers);
+  const loadComboOffers = useAppStore((s) => s.loadComboOffers);
 
   const [promoInput, setPromoInput] = useState(promoCode);
   const [showPromoBox, setShowPromoBox] = useState(false);
@@ -130,6 +131,7 @@ export default function CustomerCartScreen() {
   useFocusEffect(
     useCallback(() => {
       if (cart.length === 0) return;
+      if (cart.some((c) => isComboId(c.productId))) void loadComboOffers();
       newOutOfStockService.fetchLiveSizesAndStock(Array.from(new Set(cart.map((c) => c.productId)))).then((rows) => syncLiveCatalog(rows));
       newOutOfStockService.fetchLiveProducts().then((res) => {
         if (res.ok && res.products.length > 0) {
@@ -142,12 +144,12 @@ export default function CustomerCartScreen() {
           );
         }
       });
-    }, [cart.length, syncLiveProductAvailability, syncLiveCatalog])
+    }, [cart.length, syncLiveProductAvailability, syncLiveCatalog, loadComboOffers])
   );
 
   const cartAvailability = useMemo(
     () =>
-      validateCartAvailability(
+      withComboProblems(validateCartAvailability(
         cart.map((c) => ({
           productId: c.productId,
           name: c.name,
@@ -162,12 +164,9 @@ export default function CustomerCartScreen() {
           sizeStockMap: p.sizeStockMap,
           activeBatchStockJars: p.activeBatchStockJars,
         })),
-        (pid) => {
-          const offer = getComboOffer(pid);
-          return offer ? offer.items.map((i) => i.productId) : null;
-        }
-      ),
-    [cart, products]
+        (pid) => comboOffers?.find((o) => o.id === pid)?.items.map((i) => i.productId) ?? null
+      ), cart, comboOffers),
+    [cart, products, comboOffers]
   );
 
   const unavailableKeySet = useMemo(
@@ -220,10 +219,10 @@ export default function CustomerCartScreen() {
               const isItemUnavailable = unavailableKeySet.has(
                 `${item.productId}::${item.sizeLabel}`
               );
-              const offer = getComboOffer(item.productId);
+              const offer = comboOffers?.find((o) => o.id === item.productId);
               if (offer) {
                 return (
-                  <View key={`${item.productId}-${item.sizeLabel}`}>
+                  <NewListRow key={`${item.productId}-${item.sizeLabel}`}>
                     {isItemUnavailable && (
                       <View style={styles.itemUnavailableStrip}>
                         <Ionicons name="ban-outline" size={13} color="#FFFFFF" />
@@ -235,20 +234,19 @@ export default function CustomerCartScreen() {
                     <ComboCartRow
                       item={item}
                       offer={offer}
-                      products={products}
                       language={language}
                       onRemove={() => removeFromCart(item.productId, item.sizeLabel)}
                       onChangeQuantity={(delta) =>
                         updateCartQty(item.productId, item.sizeLabel, delta)
                       }
                     />
-                  </View>
+                  </NewListRow>
                 );
               }
 
               return (
+                <NewListRow key={`${item.productId}-${item.sizeLabel}`}>
                 <View
-                  key={`${item.productId}-${item.sizeLabel}`}
                   style={[
                     styles.cartRow,
                     WebGlassStyle.card(22),
@@ -265,9 +263,7 @@ export default function CustomerCartScreen() {
                       </View>
                     )}
                     <Text style={styles.itemMeta}>{translateWeight(item.sizeLabel, language)} · {item.maker}</Text>
-                    <Text style={styles.itemPrice}>
-                      {formatINR(item.unitPrice * item.quantity)}
-                    </Text>
+                    <NewAnimatedNumber value={formatINR(item.unitPrice * item.quantity)} style={styles.itemPrice} />
                   </View>
                   <View style={styles.qtyColumn}>
                     <Pressable
@@ -283,7 +279,7 @@ export default function CustomerCartScreen() {
                       >
                         <Text style={styles.stepSymbol}>−</Text>
                       </Pressable>
-                      <Text style={styles.qtyText}>{item.quantity}</Text>
+                      <NewQuantityText value={item.quantity} style={styles.qtyText} />
                       <Pressable
                         onPress={() => updateCartQty(item.productId, item.sizeLabel, 1)}
                         style={styles.stepBtn}
@@ -293,9 +289,11 @@ export default function CustomerCartScreen() {
                     </View>
                   </View>
                 </View>
+                </NewListRow>
               );
             })}
 
+            <NewListRow>
             <Pressable
               onPress={() => setShowPromoBox(!showPromoBox)}
               style={[styles.couponLine, WebGlassStyle.card(20)]}
@@ -311,8 +309,9 @@ export default function CustomerCartScreen() {
               </Text>
               <Ionicons name="chevron-forward" size={16} color={Burgundy.creamMuted} />
             </Pressable>
+            </NewListRow>
 
-            {showPromoBox && (
+            <NewReveal open={showPromoBox}>
               <View style={styles.promoBox}>
                 <TextInput
                   value={promoInput}
@@ -339,21 +338,20 @@ export default function CustomerCartScreen() {
                   onPress={() => applyPromoCode(promoInput)}
                 />
               </View>
-            )}
+            </NewReveal>
 
+            <NewListRow>
             <View style={[styles.summaryCard, WebGlassStyle.elevated(24)]}>
               <FrostedBackdrop intensity={26} variant="elevated" highlightOpacity={0.22} />
               <Text style={styles.summaryHeading}>{t('customer.cart.priceDetails', 'Price details')}</Text>
               <View style={styles.priceRow}>
                 <Text style={styles.priceLabel}>{t('customer.cart.subtotal', 'Subtotal')}</Text>
-                <Text style={styles.priceValue}>{formatINR(subtotal)}</Text>
+                <NewAnimatedNumber value={formatINR(subtotal)} style={styles.priceValue} />
               </View>
               {discount > 0 && (
                 <View style={styles.priceRow}>
                   <Text style={styles.priceLabel}>{t('customer.cart.promoDiscount', 'Promo discount (10%)')}</Text>
-                  <Text style={[styles.priceValue, styles.greenText]}>
-                    −{formatINR(discount)}
-                  </Text>
+                  <NewAnimatedNumber value={`−${formatINR(discount)}`} style={[styles.priceValue, styles.greenText]} />
                 </View>
               )}
               <View style={styles.priceRow}>
@@ -362,13 +360,14 @@ export default function CustomerCartScreen() {
               </View>
               <View style={styles.priceRow}>
                 <Text style={styles.priceLabel}>{t('customer.cart.gstLabel', 'Applicable tax (GST)')}</Text>
-                <Text style={styles.priceValue}>{formatINR(tax)}</Text>
+                <NewAnimatedNumber value={formatINR(tax)} style={styles.priceValue} />
               </View>
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>{t('customer.cart.total', 'Total payable')}</Text>
-                <Text style={styles.totalValue}>{formatINR(total)}</Text>
+                <NewAnimatedNumber value={formatINR(total)} style={styles.totalValue} />
               </View>
             </View>
+            </NewListRow>
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }, WebGlassStyle.capsule(26)]}>
@@ -376,7 +375,7 @@ export default function CustomerCartScreen() {
             <View style={styles.footerInner}>
               <View>
                 <Text style={styles.footerSmall}>{t('customer.cart.totalShort', 'Total')}</Text>
-                <Text style={styles.footerTotal}>{formatINR(total)}</Text>
+                <NewAnimatedNumber value={formatINR(total)} style={styles.footerTotal} />
               </View>
               <View style={styles.checkoutBtn}>
                 <Button

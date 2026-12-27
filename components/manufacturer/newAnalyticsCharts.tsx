@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewProgressFill from '@/components/motion/newProgressFill';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 import { BrandPalette, Fonts, Radii } from '@/constants/theme';
 import type {
@@ -93,11 +94,11 @@ export function NewHorizontalBarChart({
                   </Text>
                 </View>
                 <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${pct1}%`, backgroundColor: primaryColor }]} />
+                  <NewProgressFill percent={pct1} style={[styles.fill, { backgroundColor: primaryColor }]} />
                 </View>
                 {showSecondary && item.secondaryValue !== undefined ? (
                   <View style={[styles.track, { height: 6, marginTop: 3 }]}>
-                    <View style={[styles.fill, { width: `${pct2}%`, backgroundColor: secondaryColor }]} />
+                    <NewProgressFill percent={pct2} style={[styles.fill, { backgroundColor: secondaryColor }]} />
                   </View>
                 ) : null}
               </View>
@@ -219,7 +220,7 @@ export function NewStockMovementChart({ movement }: StockMovementChartProps) {
                 <Text style={styles.barValue}>{formatKg(item.value)}</Text>
               </View>
               <View style={styles.track}>
-                <View style={[styles.fill, { width: `${pct}%`, backgroundColor: item.color }]} />
+                <NewProgressFill percent={pct} style={[styles.fill, { backgroundColor: item.color }]} />
               </View>
             </View>
           );

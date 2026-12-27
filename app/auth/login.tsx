@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
+  Pressable, StillPressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -872,7 +872,7 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.securityNote}>
-                <Ionicons name="shield-checkmark" size={14} color="#075B25" />
+                <Ionicons name="shield-checkmark" size={14} color="#FFFFFF" />
                 <Text
                   style={[
                     styles.securityNoteText,
@@ -895,7 +895,7 @@ export default function LoginScreen() {
         onRequestClose={() => setForgotOpen(false)}
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setForgotOpen(false)}>
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Reset password</Text>
               <Pressable onPress={() => setForgotOpen(false)} hitSlop={8}>
@@ -948,7 +948,7 @@ export default function LoginScreen() {
                 <Text style={styles.signInBtnText}>Send reset link</Text>
               </Pressable>
             </View>
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
 

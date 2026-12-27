@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewSwapView from '@/components/motion/newSwapView';
+import { softColour } from '@/components/motion/newMotionHooks';
+import NewProgressFill from '@/components/motion/newProgressFill';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -100,18 +103,6 @@ export default function CustomerTasteMatcherScreen() {
         { value: 'No garlic / Jain' as const, label: t('customer.taste.questions.garlicPreference.options.No garlic / Jain.label', 'No garlic / Jain'), desc: t('customer.taste.questions.garlicPreference.options.No garlic / Jain.desc', 'Pure spice & hing finish') },
       ],
     },
-    {
-      key: 'jarSize' as const,
-      emoji: '📦',
-      bannerImage: '/assets/aistudio/Which_Jar_Size_Should_You_Choose__fe4cf985.png',
-      title: t('customer.taste.questions.jarSize.title', 'Usual household jar size?'),
-      subtitle: t('customer.taste.questions.jarSize.subtitle', 'Helps us highlight your best value pack.'),
-      options: [
-        { value: '250 g' as const, label: t('customer.taste.questions.jarSize.options.250 g.label', '250 g'), desc: t('customer.taste.questions.jarSize.options.250 g.desc', 'Trial & single-person jar') },
-        { value: '500 g' as const, label: t('customer.taste.questions.jarSize.options.500 g.label', '500 g'), desc: t('customer.taste.questions.jarSize.options.500 g.desc', 'Family favourite') },
-        { value: '1 kg' as const, label: t('customer.taste.questions.jarSize.options.1 kg.label', '1 kg'), desc: t('customer.taste.questions.jarSize.options.1 kg.desc', 'Pantry stock-up pack') },
-      ],
-    },
   ];
 
   const q = QUESTIONS[step] || QUESTIONS[0];
@@ -183,12 +174,7 @@ export default function CustomerTasteMatcherScreen() {
             </Text>
           </View>
           <View style={styles.track}>
-            <View
-              style={[
-                styles.fill,
-                { width: `${Math.round(((step + 1) / QUESTIONS.length) * 100)}%` },
-              ]}
-            />
+            <NewProgressFill percent={Math.round(((step + 1) / QUESTIONS.length) * 100)} style={styles.fill} />
           </View>
         </View>
 
@@ -216,12 +202,12 @@ export default function CustomerTasteMatcherScreen() {
           )}
         </View>
 
-        <View style={styles.questionHeaderCard}>
+        <NewSwapView id={`q${step}`} style={styles.questionHeaderCard}>
           <Text style={styles.title}>{q.title}</Text>
           <Text style={styles.subtitle}>{q.subtitle}</Text>
-        </View>
+        </NewSwapView>
 
-        <View style={styles.optionsList}>
+        <NewSwapView id={`o${step}`} style={styles.optionsList}>
           {q.options.map((opt) => {
             const selected =
               q.key === 'favouriteBase'
@@ -233,6 +219,7 @@ export default function CustomerTasteMatcherScreen() {
                 onPress={() => handleSelect(opt.value)}
                 style={[
                   styles.optionCard,
+                  softColour(),
                   WebGlassStyle.card(20),
                   selected && styles.optionSelected,
                 ]}
@@ -256,7 +243,7 @@ export default function CustomerTasteMatcherScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </NewSwapView>
 
         <View style={styles.btnRow}>
           {step > 0 && (

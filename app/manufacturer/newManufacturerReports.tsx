@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useMemo } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import { Modal, Pressable, StillPressable, ScrollView, Share, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -185,22 +186,22 @@ export default function NewManufacturerReportsScreen() {
             <View style={styles.metricsGrid}>
               <View style={[styles.metricCard, WebGlassStyle.card(16)]}>
                 <FrostedBackdrop />
-                <Text style={styles.metricVal}>{requirements.length}</Text>
+                <NewAnimatedNumber value={requirements.length} style={styles.metricVal} />
                 <Text style={styles.metricTitle}>Total Supplier Requests</Text>
               </View>
               <View style={[styles.metricCard, WebGlassStyle.card(16)]}>
                 <FrostedBackdrop />
-                <Text style={styles.metricVal}>{purchaseOrders.length}</Text>
+                <NewAnimatedNumber value={purchaseOrders.length} style={styles.metricVal} />
                 <Text style={styles.metricTitle}>Total Materials Received</Text>
               </View>
               <View style={[styles.metricCard, WebGlassStyle.card(16)]}>
                 <FrostedBackdrop />
-                <Text style={styles.metricVal}>{batches.length}</Text>
+                <NewAnimatedNumber value={batches.length} style={styles.metricVal} />
                 <Text style={styles.metricTitle}>Total Production Batches</Text>
               </View>
               <View style={[styles.metricCard, WebGlassStyle.card(16)]}>
                 <FrostedBackdrop />
-                <Text style={styles.metricVal}>{totalJarsFinished}</Text>
+                <NewAnimatedNumber value={totalJarsFinished} style={styles.metricVal} />
                 <Text style={styles.metricTitle}>Total Finished Pickles (Jars)</Text>
               </View>
             </View>
@@ -330,7 +331,7 @@ export default function NewManufacturerReportsScreen() {
         onRequestClose={() => setSelectedRecord(null)}
       >
         <Pressable style={styles.backdrop} onPress={() => setSelectedRecord(null)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <FrostedBackdrop variant="elevated" intensity={36} />
             {selectedRecord && (
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
@@ -347,7 +348,7 @@ export default function NewManufacturerReportsScreen() {
                 <Button title="Close" variant="secondary" onPress={() => setSelectedRecord(null)} />
               </ScrollView>
             )}
-          </Pressable>
+          </StillPressable>
         </Pressable>
       </Modal>
     </BurgundyCanvas>
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     maxHeight: '85%',
-    backgroundColor: '#087B2E',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
     ...Shadows.floating,
   },
   jsonBox: {
-    backgroundColor: '#087B2E',
+    backgroundColor: '#F1FBEA',
     borderRadius: Radii.md,
     padding: 12,
     maxHeight: 320,

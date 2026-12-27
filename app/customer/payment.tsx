@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewCheckIcon from '@/components/motion/newCheckIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,9 +20,10 @@ import { useTranslation } from '@/lib/i18n';
 import { buildRazorpayCheckoutOptions } from '@/services/newRazorpayCheckoutContract';
 import { invokeRazorpayEdgeFunction } from '@/services/newPaymentApiClient';
 import { openRazorpayMobileCheckout } from '@/services/newRazorpayMobileSdk';
-import { getComboOffer } from '@/data/mock/comboOffers';
+import { comboPriceRows, isComboId, withComboProblems } from '@/services/newComboRules';
 import { newOutOfStockService } from '@/services/newOutOfStockService';
 import { placeCustomerOrderApi } from '@/services/newCustomerOrderService';
+import { repriceCart, priceChangeMessage } from '@/services/newCartPriceSync';
 import { parseCheckoutIntent, resolveCheckoutItems } from '@/services/newCheckoutIntent';
 
 type CachedPendingOrder = {
@@ -342,10 +344,7 @@ export default function CustomerPaymentScreen() {
     const stockRes = await newOutOfStockService.validateCartLive(
       getCheckoutItems(),
       useAppStore.getState().customerProducts,
-      (pid) => {
-        const offer = getComboOffer(pid);
-        return offer ? offer.items.map((i) => i.productId) : null;
-      }
+      (pid) => useAppStore.getState().comboOffers?.find((o) => o.id === pid)?.items.map((i) => i.productId) ?? null
     );
     if (stockRes.liveProducts && stockRes.liveProducts.length > 0) {
       useAppStore.getState().syncLiveProductAvailability(
@@ -356,9 +355,31 @@ export default function CustomerPaymentScreen() {
         }))
       );
     }
-    if (!stockRes.validation.valid) {
+    // a price the manufacturer changed since the items were added is shown first, never charged silently
+    const shownItems = getCheckoutItems();
+    const livePrices = await newOutOfStockService.fetchLiveSizesAndStock(Array.from(new Set(getCheckoutItems().map((i) => i.productId))));
+    const offers = getCheckoutItems().some((i) => isComboId(i.productId)) ? await useAppStore.getState().loadComboOffers() : null;
+    if (!offers && getCheckoutItems().some((i) => isComboId(i.productId))) {
+      setProcessing(false);
+      setProcessingLabel(null);
+      showToast('Could not check the combo offer. Please try again.');
+      return;
+    }
+    const liveRows = [...livePrices, ...comboPriceRows(offers ?? [])];
+    const priced = repriceCart(shownItems, liveRows);
+    if (priced.changes.length > 0) {
+      useAppStore.getState().syncLiveCatalog(liveRows);
+      const msg = `${priceChangeMessage(priced.changes)} Check the new total and pay again.`;
+      setProcessing(false);
+      setProcessingLabel(null);
+      setFailureState({ title: 'Price changed', message: msg, code: 'PRICE_CHANGED' });
+      showToast(msg);
+      return;
+    }
+    const checked = withComboProblems(stockRes.validation, getCheckoutItems(), offers);
+    if (!checked.valid) {
       const msg =
-        stockRes.validation.summaryMessage ||
+        checked.summaryMessage ||
         'One or more items in your cart are currently Out of Stock.';
       setProcessing(false);
       setProcessingLabel(null);
@@ -698,11 +719,7 @@ export default function CustomerPaymentScreen() {
                   <Text style={styles.methodTitle}>{m.title}</Text>
                   <Text style={styles.methodSub}>{m.sub}</Text>
                 </View>
-                <Ionicons
-                  name={active ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={20}
-                  color={active ? Burgundy.goldLight : Burgundy.creamMuted}
-                />
+                <NewCheckIcon checked={active} on="checkmark-circle" off="ellipse-outline" size={20} color={Burgundy.goldLight} offColor={Burgundy.creamMuted} />
               </Pressable>
             );
           })}

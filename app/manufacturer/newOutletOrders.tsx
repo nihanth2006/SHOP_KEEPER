@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
+import { Modal, Pressable, StillPressable, ScrollView, StyleSheet, Text, TextInput, View } from '@/theme/newThemedReactNative';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, BurgundyCanvas, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -96,7 +96,7 @@ export default function ManufacturerOutletOrdersScreen() {
 
         <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
           <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-            <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <StillPressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
               <FrostedBackdrop variant="elevated" intensity={38} />
               <Text style={styles.modalTitle}>New Outlet Order</Text>
               {outlets.length === 0 ? <Text style={styles.emptySub}>Add an outlet first.</Text> : null}
@@ -110,7 +110,7 @@ export default function ManufacturerOutletOrdersScreen() {
               <TextInput value={jars} onChangeText={setJars} keyboardType="number-pad" placeholder="Jars" placeholderTextColor={Burgundy.creamMuted} style={styles.input} />
               <TextInput value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Unit price per jar (₹)" placeholderTextColor={Burgundy.creamMuted} style={styles.input} />
               <Button title={busy ? 'Allocating…' : 'Allocate Stock'} fullWidth disabled={busy} onPress={create} />
-            </Pressable>
+            </StillPressable>
           </Pressable>
         </Modal>
       </ScrollView>

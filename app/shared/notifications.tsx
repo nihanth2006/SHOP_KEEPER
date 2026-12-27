@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
+import NewFreshItem from '@/components/motion/newFreshItem';
+import NewAnimatedNumber from '@/components/motion/newAnimatedNumber';
+import { softColour, useFreshIds } from '@/components/motion/newMotionHooks';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
@@ -32,12 +35,14 @@ export default function NotificationsScreen() {
   const loadMarketplaceData = useAppStore((s) => s.loadMarketplaceData);
 
   const [persistedItems, setPersistedItems] = useState<PersistedNotificationItem[]>([]);
+  const [inboxLoaded, setInboxLoaded] = useState(false);
 
   const loadPersisted = useCallback(async () => {
     const inboxRole =
       role === 'customer' || role === 'manufacturer' || role === 'supplier' ? role : undefined;
     const inbox = await fetchNotificationInbox(inboxRole);
     setPersistedItems(inbox);
+    setInboxLoaded(true);
   }, [role]);
 
   useFocusEffect(
@@ -112,6 +117,8 @@ export default function NotificationsScreen() {
     return combined;
   }, [persistedItems, notifications, procurementNotifications, role]);
 
+  // Only what arrives while this page is open slides in; the history is shown at rest and never replays.
+  const fresh = useFreshIds(useMemo(() => items.map((n) => n.id), [items]), inboxLoaded);
   const unreadCount = useMemo(() => items.filter((n) => n.unread).length, [items]);
   const roleTitle = role.charAt(0).toUpperCase() + role.slice(1);
 
@@ -138,9 +145,7 @@ export default function NotificationsScreen() {
       <TopBar title="Notifications" showBack />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.headRow, isIllustratedCanvas && styles.headRowCustomer]}>
-          <Text style={styles.headLabel}>
-            {roleTitle} notifications{unreadCount > 0 ? ` (${unreadCount} unread)` : ''}
-          </Text>
+          <NewAnimatedNumber style={styles.headLabel} value={`${roleTitle} notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`} />
           {items.length > 0 && (
             <Pressable
               onPress={handleMarkAllRead}
@@ -162,8 +167,8 @@ export default function NotificationsScreen() {
           </View>
         ) : (
           items.map((item, idx) => (
+            <NewFreshItem key={item.id || `notif-${idx}`} fresh={fresh.has(item.id)} from="above">
             <Pressable
-              key={`${item.id || 'notif'}-${idx}`}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}. ${item.body}`}
               onPress={() => {
@@ -180,6 +185,7 @@ export default function NotificationsScreen() {
               }}
               style={({ pressed }) => [
                 styles.row,
+                softColour(220),
                 isIllustratedCanvas && styles.rowCustomer,
                 item.unread && styles.rowUnread,
                 isIllustratedCanvas && item.unread && styles.rowUnreadCustomer,
@@ -210,6 +216,7 @@ export default function NotificationsScreen() {
               </View>
               {item.unread && <View style={styles.unreadDot} />}
             </Pressable>
+            </NewFreshItem>
           ))
         )}
       </ScrollView>

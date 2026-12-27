@@ -21,7 +21,7 @@ export default function ShopMyRequestsScreen() {
     return okF && (!t || r.requestNo.toLowerCase().includes(t) || r.items.some((i) => i.productName.toLowerCase().includes(t) || i.batchCode.toLowerCase().includes(t)) || (r.manufacturerName ?? '').toLowerCase().includes(t));
   }), [reqs.data, f, q]);
   return (
-    <MfgPage title="My Requests" showBack={false} state={reqs} testID="shop-my-requests-screen">
+    <MfgPage title="My Requests" state={reqs} testID="shop-my-requests-screen">
       <Hero kicker="SHOP OWNER" title="My stock requests" sub="Track every request from Pending to Fulfilled. You can cancel until the manufacturer starts preparing." />
       <SearchBox value={q} onChange={setQ} placeholder="Search request no., pickle or batch" />
       <Chips value={f} onChange={setF} options={[

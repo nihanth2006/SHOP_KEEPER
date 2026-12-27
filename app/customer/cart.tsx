@@ -21,16 +21,15 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useAppStore } from '@/store/useAppStore';
 import { formatINR } from '@/utils/format';
 import { getProductImageSource, IMAGES } from '@/data/mock/images';
-import { getComboOffer } from '@/data/mock/comboOffers';
-import { CartItem, CustomerProduct } from '@/types';
-import { translateCombo, translateProductName, translateWeight, useTranslation } from '@/lib/i18n';
+import { comboItemLine, isComboId, withComboProblems, type ComboOffer } from '@/services/newComboRules';
+import { CartItem } from '@/types';
+import { translateProductName, translateWeight, useTranslation } from '@/lib/i18n';
 import { validateCartAvailability } from '@/services/newOutOfStockRules';
 import { newOutOfStockService } from '@/services/newOutOfStockService';
 
 interface ComboCartRowProps {
   item: CartItem;
-  offer: NonNullable<ReturnType<typeof getComboOffer>>;
-  products: CustomerProduct[];
+  offer: ComboOffer;
   language: string;
   onRemove: () => void;
   onChangeQuantity: (delta: number) => void;
@@ -39,44 +38,40 @@ interface ComboCartRowProps {
 function ComboCartRow({
   item,
   offer,
-  products,
   language,
   onRemove,
   onChangeQuantity,
 }: ComboCartRowProps) {
   const { t } = useTranslation();
-  const comboInfo = translateCombo(offer.id, language) || { title: offer.title, description: offer.description };
+  const comboInfo = offer;
   return (
     <View style={[styles.comboCartRow, WebGlassStyle.card(22)]}>
       <FrostedBackdrop intensity={24} variant="default" highlightOpacity={0.22} />
       <View style={styles.comboCartImages}>
-        {offer.items.map((offerItem, index) => {
-          const product = products.find((candidate) => candidate.id === offerItem.productId);
-          return (
-            <Image
-              key={offerItem.productId}
-              source={getProductImageSource(product?.image ?? IMAGES.pickleJar)}
-              style={[styles.comboCartImage, { left: index * 17, zIndex: offer.items.length - index }]}
-              contentFit="contain"
-            />
-          );
-        })}
+        {offer.items.slice(0, 4).map((offerItem, index) => (
+          <Image
+            key={`${offerItem.productId}-${offerItem.sizeLabel}`}
+            source={getProductImageSource(offerItem.image || IMAGES.pickleJar)}
+            style={[styles.comboCartImage, { left: index * 17, zIndex: offer.items.length - index }]}
+            contentFit="contain"
+          />
+        ))}
       </View>
 
       <View style={styles.comboCartCopy}>
         <View style={styles.comboCartBadges}>
           <Text style={styles.comboCartBadge}>{t('customer.comboBadge', 'Combo Pack')}</Text>
-          <Text style={styles.comboSavingsBadge}>{t('customer.savePercent', 'Save {{pct}}%', { pct: offer.savingsPercent })}</Text>
+          {offer.discountPct > 0 ? <Text style={styles.comboSavingsBadge}>{t('customer.savePercent', 'Save {{pct}}%', { pct: offer.discountPct })}</Text> : null}
         </View>
         <Text style={styles.comboCartTitle}>{comboInfo.title}</Text>
         <Text style={styles.comboCartDescription}>{comboInfo.description}</Text>
         {offer.items.map((offerItem) => (
-          <Text key={offerItem.productId} style={styles.comboCartIncluded} numberOfLines={1}>
-            ✓ {translateProductName(offerItem.name, language)} ({translateWeight('250 g', language)})
+          <Text key={`${offerItem.productId}-${offerItem.sizeLabel}`} style={styles.comboCartIncluded} numberOfLines={1}>
+            ✓ {comboItemLine({ ...offerItem, name: translateProductName(offerItem.name, language) })}
           </Text>
         ))}
         <View style={styles.comboCartPrices}>
-          <Text style={styles.comboOriginalPrice}>{formatINR(offer.originalPrice)}</Text>
+          {offer.savings > 0 ? <Text style={styles.comboOriginalPrice}>{formatINR(offer.originalPrice)}</Text> : null}
           <Text style={styles.comboOfferPrice}>{formatINR(item.unitPrice)}</Text>
         </View>
       </View>
@@ -122,6 +117,8 @@ export default function CustomerCartScreen() {
   const syncLiveProductAvailability = useAppStore((s) => s.syncLiveProductAvailability);
   const syncLiveCatalog = useAppStore((s) => s.syncLiveCatalog);
   const showToast = useAppStore((s) => s.showToast);
+  const comboOffers = useAppStore((s) => s.comboOffers);
+  const loadComboOffers = useAppStore((s) => s.loadComboOffers);
 
   const [promoInput, setPromoInput] = useState(promoCode);
   const [showPromoBox, setShowPromoBox] = useState(false);
@@ -134,6 +131,7 @@ export default function CustomerCartScreen() {
   useFocusEffect(
     useCallback(() => {
       if (cart.length === 0) return;
+      if (cart.some((c) => isComboId(c.productId))) void loadComboOffers();
       newOutOfStockService.fetchLiveSizesAndStock(Array.from(new Set(cart.map((c) => c.productId)))).then((rows) => syncLiveCatalog(rows));
       newOutOfStockService.fetchLiveProducts().then((res) => {
         if (res.ok && res.products.length > 0) {
@@ -146,12 +144,12 @@ export default function CustomerCartScreen() {
           );
         }
       });
-    }, [cart.length, syncLiveProductAvailability, syncLiveCatalog])
+    }, [cart.length, syncLiveProductAvailability, syncLiveCatalog, loadComboOffers])
   );
 
   const cartAvailability = useMemo(
     () =>
-      validateCartAvailability(
+      withComboProblems(validateCartAvailability(
         cart.map((c) => ({
           productId: c.productId,
           name: c.name,
@@ -166,12 +164,9 @@ export default function CustomerCartScreen() {
           sizeStockMap: p.sizeStockMap,
           activeBatchStockJars: p.activeBatchStockJars,
         })),
-        (pid) => {
-          const offer = getComboOffer(pid);
-          return offer ? offer.items.map((i) => i.productId) : null;
-        }
-      ),
-    [cart, products]
+        (pid) => comboOffers?.find((o) => o.id === pid)?.items.map((i) => i.productId) ?? null
+      ), cart, comboOffers),
+    [cart, products, comboOffers]
   );
 
   const unavailableKeySet = useMemo(
@@ -224,7 +219,7 @@ export default function CustomerCartScreen() {
               const isItemUnavailable = unavailableKeySet.has(
                 `${item.productId}::${item.sizeLabel}`
               );
-              const offer = getComboOffer(item.productId);
+              const offer = comboOffers?.find((o) => o.id === item.productId);
               if (offer) {
                 return (
                   <NewListRow key={`${item.productId}-${item.sizeLabel}`}>
@@ -239,7 +234,6 @@ export default function CustomerCartScreen() {
                     <ComboCartRow
                       item={item}
                       offer={offer}
-                      products={products}
                       language={language}
                       onRemove={() => removeFromCart(item.productId, item.sizeLabel)}
                       onChangeQuantity={(delta) =>

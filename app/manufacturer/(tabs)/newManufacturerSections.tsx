@@ -1,4 +1,3 @@
-import NewJarShowcaseStrip from '@/components/brand/newJarShowcaseStrip';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import NewReveal from '@/components/motion/newReveal';
@@ -56,7 +55,6 @@ export default function NewManufacturerSectionsScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={EMERALD} colors={[EMERALD]} />}
       >
-        <NewJarShowcaseStrip caption="Four stages, one flow" />
         <View style={styles.hero}>
           <Text style={styles.kicker}>WORKFLOW</Text>
           <Text style={styles.title}>Procurement to customer stock</Text>

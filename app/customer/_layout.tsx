@@ -41,6 +41,8 @@ export default function CustomerLayout() {
       <Stack.Screen name="addresses" />
       <Stack.Screen name="taste-feedback" />
       <Stack.Screen name="avakaya-story" />
+      <Stack.Screen name="newComboOffers" />
+      <Stack.Screen name="newComboDetail" />
     </Stack>
     <NewFlyToCartLayer />
     <NewMotionStill><NewRoleNavigationOverlay role="customer" /></NewMotionStill>

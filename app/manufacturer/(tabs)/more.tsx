@@ -44,7 +44,8 @@ export default function ManufacturerMoreScreen() {
     { icon: 'restaurant-outline', title: 'Taste Feedback & Complaint Intelligence', sub: `Six taste classes by pickle and batch · ${openComplaints} open general complaints are kept separate`, route: '/manufacturer/taste-complaint-classification', testID: 'more-taste-complaints-btn' },
     { icon: 'calculator-outline', title: 'Recipe Batch Cost Simulator', sub: 'Cost lines, margins 25/30/40/custom and per-size selling prices', route: '/manufacturer/tools/cost-simulator', testID: 'more-cost-simulator-btn' },
     { icon: 'pricetag-outline', title: 'Pricing & Price History', sub: 'Edit, approve and publish prices to Customer Explore; see every change', route: '/manufacturer/newPricePublish', testID: 'more-pricing-btn' },
-    { icon: 'home-outline', title: 'Customer Home Screen', sub: 'Publish, feature, arrange, promo lines, images and combo offers', route: '/manufacturer/newCustomerHomeManagement', testID: 'more-customer-home-btn' },
+    { icon: 'home-outline', title: 'Customer Home Screen', sub: 'Publish, feature, arrange, promo lines and images', route: '/manufacturer/newCustomerHomeManagement', testID: 'more-customer-home-btn' },
+    { icon: 'gift-outline', title: 'Combo Offers', sub: 'Create, price, publish and manage bundles of jars', route: '/manufacturer/newComboOffers', testID: 'more-combo-offers-btn' },
   ];
   const supplierItems: MoreMenuItem[] = [
     { icon: 'journal-outline', title: 'Notebook Digitization', sub: 'Capture or upload a register image or PDF, review, edit and export to Excel', route: '/manufacturer/tools/notebook-digitization', testID: 'more-notebook-digitization-btn' },

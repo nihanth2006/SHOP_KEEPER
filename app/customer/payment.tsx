@@ -20,7 +20,7 @@ import { useTranslation } from '@/lib/i18n';
 import { buildRazorpayCheckoutOptions } from '@/services/newRazorpayCheckoutContract';
 import { invokeRazorpayEdgeFunction } from '@/services/newPaymentApiClient';
 import { openRazorpayMobileCheckout } from '@/services/newRazorpayMobileSdk';
-import { getComboOffer } from '@/data/mock/comboOffers';
+import { comboPriceRows, isComboId, withComboProblems } from '@/services/newComboRules';
 import { newOutOfStockService } from '@/services/newOutOfStockService';
 import { placeCustomerOrderApi } from '@/services/newCustomerOrderService';
 import { repriceCart, priceChangeMessage } from '@/services/newCartPriceSync';
@@ -344,10 +344,7 @@ export default function CustomerPaymentScreen() {
     const stockRes = await newOutOfStockService.validateCartLive(
       getCheckoutItems(),
       useAppStore.getState().customerProducts,
-      (pid) => {
-        const offer = getComboOffer(pid);
-        return offer ? offer.items.map((i) => i.productId) : null;
-      }
+      (pid) => useAppStore.getState().comboOffers?.find((o) => o.id === pid)?.items.map((i) => i.productId) ?? null
     );
     if (stockRes.liveProducts && stockRes.liveProducts.length > 0) {
       useAppStore.getState().syncLiveProductAvailability(
@@ -359,10 +356,19 @@ export default function CustomerPaymentScreen() {
       );
     }
     // a price the manufacturer changed since the items were added is shown first, never charged silently
+    const shownItems = getCheckoutItems();
     const livePrices = await newOutOfStockService.fetchLiveSizesAndStock(Array.from(new Set(getCheckoutItems().map((i) => i.productId))));
-    const priced = repriceCart(getCheckoutItems(), livePrices);
+    const offers = getCheckoutItems().some((i) => isComboId(i.productId)) ? await useAppStore.getState().loadComboOffers() : null;
+    if (!offers && getCheckoutItems().some((i) => isComboId(i.productId))) {
+      setProcessing(false);
+      setProcessingLabel(null);
+      showToast('Could not check the combo offer. Please try again.');
+      return;
+    }
+    const liveRows = [...livePrices, ...comboPriceRows(offers ?? [])];
+    const priced = repriceCart(shownItems, liveRows);
     if (priced.changes.length > 0) {
-      useAppStore.getState().syncLiveCatalog(livePrices);
+      useAppStore.getState().syncLiveCatalog(liveRows);
       const msg = `${priceChangeMessage(priced.changes)} Check the new total and pay again.`;
       setProcessing(false);
       setProcessingLabel(null);
@@ -370,9 +376,10 @@ export default function CustomerPaymentScreen() {
       showToast(msg);
       return;
     }
-    if (!stockRes.validation.valid) {
+    const checked = withComboProblems(stockRes.validation, getCheckoutItems(), offers);
+    if (!checked.valid) {
       const msg =
-        stockRes.validation.summaryMessage ||
+        checked.summaryMessage ||
         'One or more items in your cart are currently Out of Stock.';
       setProcessing(false);
       setProcessingLabel(null);

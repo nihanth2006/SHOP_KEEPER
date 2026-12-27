@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useAppStore } from '@/store/useAppStore';
 import { formatINR } from '@/utils/format';
 import { translateProductName, translateWeight, useTranslation } from '@/lib/i18n';
-import { getComboOffer } from '@/data/mock/comboOffers';
+import { comboItemLine, isComboId, withComboProblems } from '@/services/newComboRules';
 import { validateCartAvailability } from '@/services/newOutOfStockRules';
 import { newOutOfStockService } from '@/services/newOutOfStockService';
 import { parseCheckoutIntent, resolveCheckoutItems } from '@/services/newCheckoutIntent';
@@ -42,6 +42,9 @@ export default function CustomerCheckoutScreen() {
   const setDefaultAddress = useAppStore((s) => s.setDefaultAddress);
   const syncLiveProductAvailability = useAppStore((s) => s.syncLiveProductAvailability);
   const syncLiveCatalog = useAppStore((s) => s.syncLiveCatalog);
+  const comboOffers = useAppStore((s) => s.comboOffers);
+  const loadComboOffers = useAppStore((s) => s.loadComboOffers);
+  const comboProductIds = (pid: string) => comboOffers?.find((o) => o.id === pid)?.items.map((i) => i.productId) ?? null;
   const showToast = useAppStore((s) => s.showToast);
 
   const [editingAddr, setEditingAddr] = useState(false);
@@ -55,11 +58,9 @@ export default function CustomerCheckoutScreen() {
 
   useEffect(() => {
     if (cart.length === 0) return;
+    if (cart.some((c) => isComboId(c.productId))) void loadComboOffers();
     newOutOfStockService.fetchLiveSizesAndStock(Array.from(new Set(cart.map((c) => c.productId)))).then((rows) => syncLiveCatalog(rows));
-    newOutOfStockService.validateCartLive(cart, products, (pid) => {
-      const offer = getComboOffer(pid);
-      return offer ? offer.items.map((i) => i.productId) : null;
-    }).then((res) => {
+    newOutOfStockService.validateCartLive(cart, products, comboProductIds).then((res) => {
       if (res.liveProducts && res.liveProducts.length > 0) {
         syncLiveProductAvailability(
           res.liveProducts.map((p) => ({
@@ -74,7 +75,7 @@ export default function CustomerCheckoutScreen() {
 
   const stockCheck = useMemo(
     () =>
-      validateCartAvailability(
+      withComboProblems(validateCartAvailability(
         cart.map((c) => ({
           productId: c.productId,
           name: c.name,
@@ -89,22 +90,18 @@ export default function CustomerCheckoutScreen() {
           sizeStockMap: p.sizeStockMap,
           activeBatchStockJars: p.activeBatchStockJars,
         })),
-        (pid) => {
-          const offer = getComboOffer(pid);
-          return offer ? offer.items.map((i) => i.productId) : null;
-        }
-      ),
-    [cart, products]
+        comboProductIds
+      ), cart, comboOffers),
+    [cart, products, comboOffers]
   );
 
   const handleContinueToPayment = async () => {
     if (checkingStock) return;
     setCheckingStock(true);
-    const liveRes = await newOutOfStockService.validateCartLive(cart, products, (pid) => {
-      const offer = getComboOffer(pid);
-      return offer ? offer.items.map((i) => i.productId) : null;
-    });
+    const liveRes = await newOutOfStockService.validateCartLive(cart, products, comboProductIds);
+    const offers = cart.some((c) => isComboId(c.productId)) ? await loadComboOffers() : comboOffers;
     setCheckingStock(false);
+    const checked = withComboProblems(liveRes.validation, cart, offers);
     if (liveRes.liveProducts && liveRes.liveProducts.length > 0) {
       syncLiveProductAvailability(
         liveRes.liveProducts.map((p) => ({
@@ -114,9 +111,9 @@ export default function CustomerCheckoutScreen() {
         }))
       );
     }
-    if (!liveRes.validation.valid) {
+    if (!checked.valid) {
       showToast(
-        liveRes.validation.summaryMessage ||
+        checked.summaryMessage ||
           'One or more items in your cart are Out of Stock.'
       );
       return;
@@ -265,7 +262,9 @@ export default function CustomerCheckoutScreen() {
             {cart.map((item) => (
               <View key={`${item.productId}-${item.sizeLabel}`} style={styles.itemLine}>
                 <Text style={styles.itemText}>
-                  {translateProductName(item.name, language)} ({translateWeight(item.sizeLabel, language)}) × {item.quantity}
+                  {isComboId(item.productId)
+                    ? `${item.name} × ${item.quantity}${comboOffers?.find((o) => o.id === item.productId)?.items.map((i) => `\n   • ${comboItemLine(i)}`).join('') ?? ''}`
+                    : `${translateProductName(item.name, language)} (${translateWeight(item.sizeLabel, language)}) × ${item.quantity}`}
                 </Text>
                 <Text style={styles.itemPrice}>
                   {formatINR(item.unitPrice * item.quantity)}

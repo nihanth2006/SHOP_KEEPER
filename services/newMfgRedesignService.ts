@@ -226,19 +226,6 @@ export const fetchShopHomeOverview = async (): Promise<ShopHomeOverview> => {
   };
 };
 
-// ---------- Combo offers (Customer Home) ----------
-export interface ComboOffer { id: string; title: string; description: string; sizeLabel: string; originalPrice: number; offerPrice: number; isActive: boolean; items: Array<{ productId: string; quantity: number }> }
-export const fetchMyCombos = async (): Promise<ComboOffer[]> => {
-  const sb = client();
-  const { data: auth } = await sb.auth.getUser();
-  const { data, error } = await sb.from('new_combo_offers').select('id,title,description,size_label,original_price,offer_price,is_active,manufacturer_user_id,new_combo_offer_items(product_id,quantity)').eq('manufacturer_user_id', auth.user?.id ?? '').order('created_at', { ascending: false });
-  if (error) throw new MfgRpcError(error.message, error.code);
-  return (data ?? []).map((r: any) => ({ id: r.id, title: r.title, description: r.description ?? '', sizeLabel: r.size_label, originalPrice: num(r.original_price), offerPrice: num(r.offer_price), isActive: !!r.is_active, items: (r.new_combo_offer_items ?? []).map((i: any) => ({ productId: i.product_id, quantity: num(i.quantity) })) }));
-};
-export const saveCombo = (c: { id?: string | null; title: string; description: string; sizeLabel: string; offerPrice: number; items: Array<{ productId: string; quantity: number }>; isActive: boolean }) =>
-  rpc<any>('new_mfg_combo_save', { p_combo_id: c.id ?? null, p_title: c.title, p_description: c.description, p_size_label: c.sizeLabel, p_offer_price: c.offerPrice, p_items: c.items, p_is_active: c.isActive });
-export const setComboActive = (id: string, active: boolean) => rpc<void>('new_mfg_combo_set_active', { p_combo_id: id, p_active: active });
-
 // ---------- Procurement records & supplier payments (read-only views) ----------
 export interface ProcurementRecord {
   id: string; poNumber: string; supplierName: string; material: string; quantity: number; unit: string; pricePerUnit: number; materialTotal: number; deliveryCharge: number; otherCharge: number;

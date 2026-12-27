@@ -96,6 +96,7 @@ export default function ManufacturerLayout() {
       <Stack.Screen name="newQualityFinishedStock" />
       <Stack.Screen name="newCustomerExploreStock" />
       <Stack.Screen name="newProductPricing" />
+      <Stack.Screen name="newComboOffers" />
       <Stack.Screen name="newOutStockManagement" />
       <Stack.Screen name="newCustomerOrders" />
       <Stack.Screen name="newCustomerOrderDetails" />

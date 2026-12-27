@@ -3,88 +3,49 @@ import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative'
 import NewSwapView from '@/components/motion/newSwapView';
 import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { Image } from 'expo-image';
-import { BrandPalette, Fonts, Shadows, WebGlassStyle } from '@/constants/theme';
+import { BrandPalette, Fonts, Shadows } from '@/constants/theme';
 import { getProductImageSource, IMAGES } from '@/data/mock/images';
-import { ComboOffer } from '@/data/mock/comboOffers';
-import { CustomerProduct } from '@/types';
+import { comboItemLine, type ComboOffer } from '@/services/newComboRules';
 import { useAppStore } from '@/store/useAppStore';
 import { formatINR } from '@/utils/format';
-import { useTranslation, translateProductName, translateWeight, translateCombo } from '@/lib/i18n';
+import { translateProductName, useTranslation } from '@/lib/i18n';
 
-interface ComboOfferTileProps {
-  offer: ComboOffer;
-  products: CustomerProduct[];
-  width?: number;
-}
-
-export function ComboOfferTile({ offer, products, width = 300 }: ComboOfferTileProps) {
-  const addComboToCart = useAppStore((state) => state.addComboToCart);
-  const language = useAppStore((state) => state.language);
+/** One combo in the Combo Offers list. */
+export function ComboOfferTile({ offer, onOpen }: { offer: ComboOffer; onOpen: () => void }) {
+  const addComboToCart = useAppStore((s) => s.addComboToCart);
+  const language = useAppStore((s) => s.language);
   const { t } = useTranslation();
   const photo = useRef<any>(null);
   const { add, added } = useAddToCart();
-
-  const comboInfo = translateCombo(offer.id, language);
-  const title = comboInfo?.title ?? offer.title;
-  const description = comboInfo?.description ?? offer.description;
-
-  const comboPackLabel = t('customer.home.comboPack', 'Combo Pack');
-  const saveLabel =
-    language === 'te'
-      ? `${offer.savingsPercent}% ఆదా`
-      : language === 'hi'
-      ? `${offer.savingsPercent}% बचत`
-      : t('customer.home.savePercent', 'Save {{percent}}%', { percent: offer.savingsPercent });
-  const addToCartLabel = t('customer.home.addToCart', 'Add to cart');
+  const source = getProductImageSource(offer.image || IMAGES.pickleJar);
 
   return (
-    <View style={[styles.card, { width }, WebGlassStyle.card()]}>
-      <View style={styles.main}>
-        <View ref={photo} style={styles.imageGroup}>
-          {offer.items.map((item, index) => {
-            const product = products.find((candidate) => candidate.id === item.productId);
-            return (
-              <Image
-                key={item.productId}
-                source={getProductImageSource(product?.image || IMAGES.pickleJar)}
-                style={[styles.image, { left: index * 24, zIndex: offer.items.length - index }]}
-                contentFit="cover"
-              />
-            );
-          })}
+    <View style={styles.card} testID={`combo-card-${offer.id}`}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`View details of ${offer.title}`} onPress={onOpen}>
+        <View ref={photo}><Image source={source} style={styles.image} contentFit="cover" /></View>
+        <View style={styles.badges}>
+          <Text style={[styles.badge, offer.available ? styles.good : styles.bad]}>{offer.available ? 'Available' : 'Out of Stock'}</Text>
+          {offer.savings > 0 ? <Text style={[styles.badge, styles.good]}>{`Save ${formatINR(offer.savings)} (${offer.discountPct}%)`}</Text> : null}
         </View>
-
-        <View style={styles.copy}>
-          <View style={styles.badges}>
-            <Text style={styles.comboBadge}>{comboPackLabel}</Text>
-            <Text style={styles.savingsBadge}>{saveLabel}</Text>
-          </View>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.description}>{description}</Text>
-          {offer.items.map((item) => {
-            const translatedItemName = translateProductName(item.name, language);
-            const weightText = translateWeight('250 g', language);
-            return (
-              <Text key={item.productId} style={styles.itemName} numberOfLines={1}>
-                ✓ {translatedItemName} ({weightText})
-              </Text>
-            );
-          })}
-        </View>
-      </View>
-
-      <View style={styles.footer}>
-        <View style={styles.priceGroup}>
-          <Text style={styles.originalPrice}>{formatINR(offer.originalPrice)}</Text>
+        <Text style={styles.title}>{offer.title}</Text>
+        {offer.items.map((i) => (
+          <Text key={`${i.productId}-${i.sizeLabel}`} style={styles.item}>✓ {comboItemLine({ ...i, name: translateProductName(i.name, language) })}</Text>
+        ))}
+        <View style={styles.priceRow}>
+          {offer.savings > 0 ? <Text style={styles.original}>{formatINR(offer.originalPrice)}</Text> : null}
           <Text style={styles.price}>{formatINR(offer.offerPrice)}</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${addToCartLabel}: ${title}`}
-          onPress={() => { add(() => addComboToCart(offer, products), photo, getProductImageSource(products.find((p) => p.id === offer.items[0]?.productId)?.image || IMAGES.pickleJar)); }}
-          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-        >
-          <NewSwapView id={added ? 'added' : 'add'}><Text style={styles.addButtonText}>{added ? '✓ Added' : addToCartLabel}</Text></NewSwapView>
+      </Pressable>
+      <View style={styles.actions}>
+        <Pressable accessibilityRole="button" style={[styles.button, styles.secondary]} onPress={onOpen} testID={`combo-view-${offer.id}`}>
+          <Text style={styles.secondaryText}>View Details</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" disabled={!offer.available} testID={`combo-add-${offer.id}`}
+          style={[styles.button, offer.available ? styles.primary : styles.disabled]}
+          onPress={() => add(() => addComboToCart(offer), photo, source)}>
+          <NewSwapView id={added ? 'added' : 'add'}>
+            <Text style={offer.available ? styles.primaryText : styles.disabledText}>{!offer.available ? 'Out of Stock' : added ? '✓ Added' : t('customer.home.addToCart', 'Add to cart')}</Text>
+          </NewSwapView>
         </Pressable>
       </View>
     </View>
@@ -92,73 +53,23 @@ export function ComboOfferTile({ offer, products, width = 300 }: ComboOfferTileP
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 14,
-    borderWidth: 1,
-    borderColor: BrandPalette.creamBorder,
-    borderRadius: 18,
-    backgroundColor: BrandPalette.warmCream,
-    gap: 10,
-    overflow: 'hidden',
-    position: 'relative',
-    ...Shadows.card,
-  },
-  main: { flexDirection: 'row', gap: 10 },
-  imageGroup: { width: 92, height: 104, position: 'relative', overflow: 'hidden' },
-  image: {
-    position: 'absolute',
-    top: 8,
-    width: 56,
-    height: 82,
-    borderRadius: 10,
-    backgroundColor: BrandPalette.white,
-    borderWidth: 1.5,
-    borderColor: BrandPalette.white,
-  },
-  copy: { flex: 1, gap: 4 },
-  badges: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  comboBadge: {
-    alignSelf: 'flex-start',
-    overflow: 'hidden',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    backgroundColor: BrandPalette.purpleSoft,
-    borderWidth: 1,
-    borderColor: BrandPalette.purpleBorder,
-    color: BrandPalette.emeraldDeep,
-    fontFamily: Fonts.sansBold,
-    fontSize: 9,
-  },
-  savingsBadge: {
-    color: BrandPalette.emeraldDeep,
-    backgroundColor: BrandPalette.emeraldSoft,
-    borderWidth: 1,
-    borderColor: BrandPalette.emeraldBorder,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 8,
-    fontFamily: Fonts.sansBold,
-    fontSize: 9,
-  },
-  title: { color: BrandPalette.darkText, fontFamily: Fonts.serif, fontSize: 15 },
-  description: { color: BrandPalette.textSecondary, fontFamily: Fonts.sans, fontSize: 10.5 },
-  itemName: { color: BrandPalette.darkText, fontFamily: Fonts.sansMedium, fontSize: 10 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  priceGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  originalPrice: {
-    color: BrandPalette.textMuted,
-    fontFamily: Fonts.sans,
-    fontSize: 11,
-    textDecorationLine: 'line-through',
-  },
-  price: { color: BrandPalette.emeraldDeep, fontFamily: Fonts.sansBold, fontSize: 16 },
-  addButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: BrandPalette.emerald,
-  },
-  addButtonText: { color: BrandPalette.white, fontFamily: Fonts.sansBold, fontSize: 11 },
-  pressed: { opacity: 0.85 },
+  card: { padding: 12, borderRadius: 20, borderWidth: 1, borderColor: BrandPalette.creamBorder, backgroundColor: BrandPalette.warmCream, gap: 10, ...Shadows.card },
+  image: { width: '100%', height: 160, borderRadius: 14, backgroundColor: BrandPalette.white },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  badge: { overflow: 'hidden', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, fontFamily: Fonts.sansBold, fontSize: 10, borderWidth: 1 },
+  good: { color: BrandPalette.emeraldDeep, backgroundColor: BrandPalette.emeraldSoft, borderColor: BrandPalette.emeraldBorder },
+  bad: { color: BrandPalette.dangerDark, backgroundColor: '#FDECEC', borderColor: '#F3B9B9' },
+  title: { color: BrandPalette.darkText, fontFamily: Fonts.serif, fontSize: 18, marginTop: 6, marginBottom: 4 },
+  item: { color: BrandPalette.textSecondary, fontFamily: Fonts.sansMedium, fontSize: 12, lineHeight: 19 },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 },
+  original: { color: BrandPalette.textMuted, fontFamily: Fonts.sans, fontSize: 13, textDecorationLine: 'line-through' },
+  price: { color: BrandPalette.emeraldDeep, fontFamily: Fonts.sansBold, fontSize: 21 },
+  actions: { flexDirection: 'row', gap: 8 },
+  button: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  primary: { backgroundColor: BrandPalette.emerald },
+  primaryText: { color: BrandPalette.white, fontFamily: Fonts.sansBold, fontSize: 13 },
+  secondary: { borderWidth: 1.5, borderColor: BrandPalette.emerald },
+  secondaryText: { color: BrandPalette.emeraldDeep, fontFamily: Fonts.sansBold, fontSize: 13 },
+  disabled: { backgroundColor: '#E5E7E2' },
+  disabledText: { color: '#5B655C', fontFamily: Fonts.sansBold, fontSize: 13 },
 });

@@ -125,7 +125,7 @@ export default function NewCustomerExploreStockScreen() {
         ) : (
           <View style={styles.list}>
             {filteredProducts.map((p) => {
-              const isAvailable = Boolean(p.is_available);
+              const isAvailable = Boolean(p.is_available) && !p.manual_out_of_stock;
               const myReleasedJars = releasedJarsByProduct[String(p.id)] ?? 0;
               return (
                 <Pressable key={p.id} style={[styles.card, WebGlassStyle.card(20)]} testID={`stock-card-${p.id}`} accessibilityRole="button"
@@ -153,7 +153,7 @@ export default function NewCustomerExploreStockScreen() {
                           <Text key={s.label} style={styles.weight}>{s.label} <Text style={styles.price}>{formatINR(Number(s.price))}</Text></Text>
                         ))}
                       </View>
-                      <Text style={styles.subtitle}>Tap to manage prices and batches</Text>
+                      <Text style={styles.subtitle}>{p.is_active === false ? 'Hidden from customers · ' : ''}Tap to manage prices and batches</Text>
                     </View>
                   </View>
                 </Pressable>

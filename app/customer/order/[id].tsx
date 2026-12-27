@@ -383,6 +383,7 @@ export default function CustomerOrderDetailScreen() {
                     {t('customer.orders.qtyShort', 'Qty {{count}}', { count: item.quantity })} ×{' '}
                     {formatINR(item.unitPrice)}
                   </Text>
+                  {item.comboTitle ? <Text style={styles.itemMeta}>Combo: {item.comboTitle}</Text> : null}
                   <View style={styles.itemBatchRow}>
                     <View
                       style={[

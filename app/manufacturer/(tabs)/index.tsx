@@ -1,10 +1,7 @@
 import NewJarShowcaseStrip from '@/components/brand/newJarShowcaseStrip';
 import React, { useEffect } from 'react';
-import { Text, View, StyleSheet } from '@/theme/newThemedReactNative';
 import { useRouter } from 'expo-router';
-import { Fonts } from '@/constants/theme';
-import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManufacturerThemeTokens';
-import { Card, ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
+import { ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
 import { fetchHomeOverview } from '@/services/newMfgRedesignService';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/useAppStore';
@@ -85,18 +82,8 @@ export default function ManufacturerHomeScreen() {
             <Stat icon="timer-outline" label="Finished jars expiring in 30 days" value={h.lowStock.finishedExpiring} onPress={go('/manufacturer/(tabs)/newInventory')} />
           </Grid>
 
-          <SectionTitle>Customer home screen</SectionTitle>
-          <Card onPress={go('/manufacturer/newCustomerHomeManagement')} testID="home-customer-home-card">
-            <Text style={st.cardTitle}>Manage what customers see</Text>
-            <Text style={st.cardSub}>Publish or hide pickles, feature them, set their order, edit descriptions, images and promo lines. Changes appear in the customer app straight away.</Text>
-          </Card>
         </>
       ) : null}
     </MfgPage>
   );
 }
-
-const st = StyleSheet.create({
-  cardTitle: { fontFamily: Fonts.sansBold, fontSize: 15, color: T.deepGreen },
-  cardSub: { fontFamily: Fonts.sans, fontSize: 12, color: T.mutedText, lineHeight: 17 },
-});

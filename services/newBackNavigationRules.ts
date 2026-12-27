@@ -59,6 +59,8 @@ const childrenOf = (parent: string, ...screens: string[]): Array<[string, string
 export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntries([
   // Customer
   ...childrenOf('/customer/(tabs)/explore', '/customer/product', '/customer/cart'),
+  ...childrenOf('/customer/(tabs)', '/customer/newComboOffers'),
+  ...childrenOf('/customer/newComboOffers', '/customer/newComboDetail'),
   ...childrenOf('/customer/cart', '/customer/checkout', '/customer/payment'),
   ...childrenOf('/customer/(tabs)/taste', '/customer/taste-results'),
   ...childrenOf(
@@ -125,6 +127,7 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
   ...childrenOf(
     '/manufacturer/(tabs)/more',
     '/manufacturer/profile', '/manufacturer/settings', '/manufacturer/complaints', '/manufacturer/demand-forecasting',
+    '/manufacturer/newComboOffers',
     '/manufacturer/tools/cost-simulator', '/manufacturer/tools/notebook-digitization', '/manufacturer/notebook-digitization',
     '/manufacturer/newSalesVerification', '/manufacturer/newPricePublish', '/manufacturer/newProcurementRecords',
     '/manufacturer/newSupplierPayments', '/manufacturer/newOutletSalesHistory', '/manufacturer/newShopOutletStock',

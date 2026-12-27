@@ -1,9 +1,9 @@
-"""Builds the display copies of the product photographs used on cards. Originals are only read.
+"""Builds the display copies of the front photographs used on cards. The photographs themselves are only read.
 
 Every copy is a wide canvas with the jar at one apparent size, centred, standing on one baseline, so a
 card can fill its frame by height: only background is ever cut off at the sides.
 
-usage: python3 scripts/newMakeProductCardImages.py <folder of uploaded originals> <folder of catalogue originals>
+usage: python3 -I scripts/newMakeProductCardImages.py [folder of earlier catalogue pictures, for products with no photo]
 """
 import os
 import sys
@@ -11,31 +11,21 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'newbrand', 'cards')
-BRAND = os.path.join(OUT, '..', 'newJar%s.webp')
+PHOTOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'products', 'pickles')
+OUT = os.path.join(PHOTOS, 'cards')
 ASPECT = 1.6          # width / height; no product card is wider than this
 BASELINE = 0.945      # where every jar stands
 AREA = 0.722          # sqrt(jar width * jar height), as a share of the canvas height
 
-# Jar bounds measured on each original, in percent: left, right, top, bottom.
-JARS = {
-    'brand-andhra-avakaya': (17.8, 82.0, 3.0, 94.0),
-    'brand-gongura': (18.0, 82.0, 3.5, 94.0),
-    'brand-chicken': (17.8, 81.8, 3.0, 94.0),
-    'brand-magaya': (17.8, 82.0, 3.0, 94.0),
-    'brand-mango-thokku': (17.8, 82.0, 3.0, 94.0),
-    'brand-sweet-mango': (17.8, 82.0, 3.5, 94.0),
-    'upload-garlic': (12.0, 87.0, 0.8, 97.5),
-    'upload-curry-leaves': (12.3, 87.0, 1.0, 97.5),
-    'upload-stuffed-chilli': (5.3, 95.8, 1.0, 99.3),
+# Jar bounds measured on the photographs, in percent: left, right, top, bottom. One entry per kind of framing.
+SQUARE = (12.2, 87.0, 1.3, 97.5)
+PANEL = (6.0, 95.0, 2.0, 98.0)          # the tall halves cut from side-by-side pictures
+BOUNDS = {
+    'amla-heritage': (17.5, 82.0, 3.5, 95.0),
+    'andhra-avakaya': (18.0, 82.0, 3.5, 95.0),
+    'andhra-tomato': (13.8, 86.0, 2.0, 98.0),
+    'beetroot': (13.8, 86.0, 2.0, 98.0),
 }
-UPLOADS = {
-    'upload-garlic': '1798086338597-Authentic_Andhra_Garlic_Pickle_Label.png',
-    'upload-curry-leaves': '1798086157627-Authentic_Curry_Leaves_Pickle_Jar.png',
-    'upload-stuffed-chilli': '1798086405770-WhatsApp_Image_2026-12-24_at_9.56.29_AM.jpeg',
-}
-
-
 def extend(img, cw, ch, x, y):
     """Puts img at (x, y) on a cw x ch canvas, over a smooth backdrop of its own edge colours."""
     a = np.asarray(img)
@@ -69,10 +59,9 @@ def extend(img, cw, ch, x, y):
     return back
 
 
-def framed(path, bounds, ch=600):
+def framed(path, slug, ch=480):
     im = Image.open(path).convert('RGB')
-    if path.endswith('.jpeg'):
-        im = im.crop((5, 0, im.width, im.height))  # the photo has a black strip down its left edge
+    bounds = BOUNDS.get(slug, SQUARE if im.width > 0.9 * im.height else PANEL)
     l, r, t, b = (v / 100 for v in bounds)
     jw, jh = (r - l) * im.width, (b - t) * im.height
     height = AREA / (jw / jh) ** 0.5 * ch
@@ -98,17 +87,15 @@ def catalogue(path, ch=240):
     return extend(im, cw, ch, (cw - im.width) // 2, 0)
 
 
-def main(uploads, seeds):
-    for name, bounds in JARS.items():
-        if name.startswith('brand-'):
-            src = BRAND % ''.join(p.title() for p in name.split('-')[1:])
-        else:
-            src = os.path.join(uploads, UPLOADS[name])
-        framed(src, bounds).save(os.path.join(OUT, name + '.webp'), quality=82, method=6)
-    for f in sorted(os.listdir(seeds)):
-        if f.endswith('.png'):
-            catalogue(os.path.join(seeds, f)).save(os.path.join(OUT, f[:-4] + '.webp'), quality=82, method=6)
+def main(earlier=None):
+    os.makedirs(OUT, exist_ok=True)
+    for f in sorted(os.listdir(PHOTOS)):
+        if f.endswith('-front.webp'):
+            slug = f[:-len('-front.webp')]
+            framed(os.path.join(PHOTOS, f), slug).save(os.path.join(OUT, slug + '.webp'), quality=82, method=6)
+    for slug in ('gongura-prawn', 'radish', 'red-chilli') if earlier else ():
+        catalogue(os.path.join(earlier, slug + '.png')).save(os.path.join(OUT, slug + '.webp'), quality=82, method=6)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:2])

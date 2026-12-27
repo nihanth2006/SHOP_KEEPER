@@ -22,6 +22,7 @@ import { getProductImageSource, IMAGES } from '@/data/mock/images';
 import { HangingPickleJar } from '@/components/explore/HangingPickleJar';
 import NewProductPhoto from '@/components/brand/newProductPhoto';
 import { hasBrandJarPhoto } from '@/constants/newBrandAssets';
+import { getPicklePhoto } from '@/constants/newPicklePhotos';
 import { supabase } from '@/lib/supabase';
 import {
   buildProductGallerySlides,
@@ -30,6 +31,9 @@ import {
   formatGalleryCounter,
   GallerySlide,
 } from '@/services/newProductImageGalleryService';
+
+const slideSource = (slide: GallerySlide) =>
+  slide.photo ? getPicklePhoto(slide.photo.slug, slide.photo.side) : getProductImageSource(slide.uri);
 
 interface NewProductImageGalleryProps {
   product: CustomerProduct;
@@ -298,7 +302,19 @@ export function NewProductImageGallery({
               style={[styles.slidePane, { width: containerWidth }]}
               testID={`gallery-slide-${idx}`}
             >
-              {slide.isStudioJar && hasBrandJarPhoto(product) ? (
+              {slide.photo ? (
+                // The whole label stays in view; a blurred copy of the same photograph fills the sides.
+                // Pictures do not take the pointer, so a mouse drag swipes instead of dragging the image.
+                <View style={styles.photoWrap} pointerEvents="none" testID={`gallery-photo-${slide.photo.side}`}>
+                  <Image source={slideSource(slide)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={28} />
+                  <Image
+                    source={slideSource(slide)}
+                    style={styles.heroImg}
+                    contentFit="contain"
+                    accessibilityLabel={`${product.name} ${slide.label.toLowerCase()}`}
+                  />
+                </View>
+              ) : slide.isStudioJar && hasBrandJarPhoto(product) ? (
                 <NewProductPhoto product={product} style={StyleSheet.absoluteFill} testID="gallery-brand-jar" />
               ) : slide.isStudioJar ? (
                 <View style={styles.studioHeroWrap}>
@@ -419,7 +435,7 @@ export function NewProductImageGallery({
                 accessibilityLabel={`View image ${idx + 1}`}
               >
                 <Image
-                  source={getProductImageSource(failedImageUris[slide.uri] ? IMAGES.spices : slide.uri)}
+                  source={slideSource(failedImageUris[slide.uri] ? { ...slide, photo: undefined, uri: IMAGES.spices } : slide)}
                   style={styles.thumbImg}
                   contentFit="cover"
                   onError={() => handleImageError(slide.uri)}

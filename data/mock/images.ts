@@ -1,4 +1,4 @@
-import { getProductCardImage } from '@/constants/newProductCardImages';
+import { getProductCardImage } from '@/constants/newPicklePhotos';
 const LEGACY_GITHUB_LFS_PUBLIC_BASE =
   'https://media.githubusercontent.com/media/nihanth2006/PICKLE_BUS/main/public';
 

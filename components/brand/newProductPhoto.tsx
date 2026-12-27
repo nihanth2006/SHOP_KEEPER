@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from '@/theme/newThemedReactNative';
 import { Image } from 'expo-image';
-import { getProductCardImage } from '@/constants/newProductCardImages';
+import { getProductCardImage } from '@/constants/newPicklePhotos';
 import { getProductImageSourceFor } from '@/data/mock/images';
 
 interface Props {

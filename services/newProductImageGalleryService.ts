@@ -1,11 +1,14 @@
 import { CustomerProduct, ProductImageRecord } from '@/types';
 import { getPickleProImage, IMAGES } from '@/data/mock/images';
+import { hasFrontAndBack, isNewUpload, productSlug } from './newPicklePhotoRules';
 
 export interface GallerySlide {
   id: string;
   uri: string;
   label: string;
   isStudioJar?: boolean;
+  /** A bundled photograph of this product; when set, it is shown in place of the address. */
+  photo?: { slug: string; side: 'front' | 'back' };
   sortOrder?: number;
 }
 
@@ -107,6 +110,27 @@ export function buildProductGallerySlides(
 
   const seenUris = new Set<string>();
   const slides: GallerySlide[] = [];
+
+  // A photographed product: front, then back. Only a later upload of its own is added; a newer main picture
+  // replaces the bundled front. Earlier catalogue pictures and the ingredient fillers are left out.
+  const slug = productSlug({ id: product.id, image: product.image });
+  if (hasFrontAndBack(slug)) {
+    const replaced = isNewUpload(product.image);
+    slides.push(
+      replaced
+        ? { id: `front-${slug}`, uri: product.image, label: 'Front label', sortOrder: 0 }
+        : { id: `front-${slug}`, uri: `photo:${slug}-front`, label: 'Front label', sortOrder: 0, photo: { slug, side: 'front' } },
+      { id: `back-${slug}`, uri: `photo:${slug}-back`, label: 'Back label', sortOrder: 1, photo: { slug, side: 'back' } }
+    );
+    if (replaced) seenUris.add(product.image);
+    for (const item of sorted) {
+      if (isNewUpload(item.imageUrl) && !seenUris.has(item.imageUrl)) {
+        seenUris.add(item.imageUrl);
+        slides.push({ id: `img-${item.id}`, uri: item.imageUrl, label: item.label || 'Product view', sortOrder: item.sortOrder });
+      }
+    }
+    return slides;
+  }
 
   // Primary Jar slide
   seenUris.add(primaryJarUri);

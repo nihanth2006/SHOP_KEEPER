@@ -9,7 +9,7 @@ import { BrandJarKey, resolveJarKey } from "@/services/newBrandProductImageRules
 export const BrandAssets = {
   /** Native logo size in px (width x height). */
   logoSize: { width: 2000, height: 667 },
-  /** Original jar photographs are square 1254 x 1254. */
+  /** Jar photographs are square 1254 x 1254. */
   jarAspect: 1,
 } as const;
 
@@ -20,28 +20,22 @@ export function getBrandLogoSource(): ImageSourcePropType {
 export function getBrandJarSource(key: BrandJarKey): ImageSourcePropType {
   switch (key) {
     case "mangoThokku":
-      return require("../assets/newbrand/newJarMangoThokku.webp");
+      return require("../assets/products/pickles/mango-thokku-front.webp");
     case "sweetMango":
-      return require("../assets/newbrand/newJarSweetMango.webp");
+      return require("../assets/products/pickles/sweet-mango-front.webp");
     case "magaya":
-      return require("../assets/newbrand/newJarMagaya.webp");
+      return require("../assets/products/pickles/magaya-front.webp");
     case "chicken":
-      return require("../assets/newbrand/newJarChicken.webp");
+      return require("../assets/products/pickles/chicken-front.webp");
     case "andhraAvakaya":
-      return require("../assets/newbrand/newJarAndhraAvakaya.webp");
+      return require("../assets/products/pickles/andhra-avakaya-front.webp");
     case "gongura":
-      return require("../assets/newbrand/newJarGongura.webp");
+      return require("../assets/products/pickles/gongura-front.webp");
   }
 }
 
 export function hasBrandJarPhoto(hint: { id?: string | null; name?: string | null; image?: string | null }): boolean {
   return resolveJarKey(hint) !== undefined;
-}
-
-/** Returns the original jar photograph for a catalogue product, or undefined if it is not one of the six. */
-export function getBrandJarImage(hint: { id?: string | null; name?: string | null; image?: string | null }): ImageSourcePropType | undefined {
-  const key = resolveJarKey(hint);
-  return key ? getBrandJarSource(key) : undefined;
 }
 
 /** Offline-screen character: the crying terracotta pickle jar (728 x 661, opaque). */

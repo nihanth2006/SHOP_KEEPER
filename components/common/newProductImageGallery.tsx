@@ -20,7 +20,8 @@ import { BrandPalette, Fonts, Radii, Shadows } from '@/constants/theme';
 import { CustomerProduct, ProductImageRecord } from '@/types';
 import { getProductImageSource, IMAGES } from '@/data/mock/images';
 import { HangingPickleJar } from '@/components/explore/HangingPickleJar';
-import NewBrandJarPhoto, { hasBrandJarPhoto } from '@/components/brand/newBrandJarPhoto';
+import NewProductPhoto from '@/components/brand/newProductPhoto';
+import { hasBrandJarPhoto } from '@/constants/newBrandAssets';
 import { supabase } from '@/lib/supabase';
 import {
   buildProductGallerySlides,
@@ -298,7 +299,7 @@ export function NewProductImageGallery({
               testID={`gallery-slide-${idx}`}
             >
               {slide.isStudioJar && hasBrandJarPhoto(product) ? (
-                <NewBrandJarPhoto product={product} style={StyleSheet.absoluteFill} testID="gallery-brand-jar" />
+                <NewProductPhoto product={product} style={StyleSheet.absoluteFill} testID="gallery-brand-jar" />
               ) : slide.isStudioJar ? (
                 <View style={styles.studioHeroWrap}>
                   <Image

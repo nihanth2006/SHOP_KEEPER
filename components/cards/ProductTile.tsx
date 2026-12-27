@@ -4,12 +4,11 @@ import NewQuantityText from '@/components/motion/newQuantityText';
 import NewSwapView from '@/components/motion/newSwapView';
 import NewWishlistHeart from '@/components/motion/newWishlistHeart';
 import { useAddToCart } from '@/components/motion/newFlyToCart';
-import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { BrandPalette, Fonts, Shadows, WebGlassStyle } from '@/constants/theme';
-import { getProductImageSource } from '@/data/mock/images';
-import NewBrandJarPhoto, { hasBrandJarPhoto } from '@/components/brand/newBrandJarPhoto';
+import { getProductImageSourceFor } from '@/data/mock/images';
+import NewProductPhoto from '@/components/brand/newProductPhoto';
 import { CustomerProduct } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { formatINR } from '@/utils/format';
@@ -36,8 +35,7 @@ export function ProductTile({ product, width }: ProductTileProps) {
 
   const isWishlisted = wishlistIds.includes(product.id);
   const isSubscribed = stockAlertProductIds.includes(product.id);
-  const imageSource = getProductImageSource(product.image);
-  const isBrandJar = hasBrandJarPhoto(product);
+  const imageSource = getProductImageSourceFor(product);
   const isOutOfStock =
     product.isAvailable === false ||
     product.manualOutOfStock === true ||
@@ -80,12 +78,8 @@ export function ProductTile({ product, width }: ProductTileProps) {
         pressed && styles.pressed,
       ]}
     >
-      <View ref={photo} style={[styles.imageBox, isBrandJar && styles.imageBoxSquare]}>
-        {isBrandJar ? (
-          <NewBrandJarPhoto product={product} style={styles.image} />
-        ) : (
-          <Image source={imageSource} style={styles.image} contentFit="cover" />
-        )}
+      <View ref={photo} style={styles.imageBox}>
+        <NewProductPhoto product={product} style={styles.image} />
         {(isOutOfStock || product.activeBatchStockJars !== undefined) && (
           <View style={[styles.stockTag, isOutOfStock && styles.stockTagOut]}>
             <Text style={[styles.stockTagText, isOutOfStock && styles.stockTagTextOut]}>
@@ -249,10 +243,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     backgroundColor: '#F1FBEA',
     overflow: 'hidden',
-  },
-  imageBoxSquare: {
-    height: undefined as any,
-    aspectRatio: 1,
   },
   image: {
     width: '100%',

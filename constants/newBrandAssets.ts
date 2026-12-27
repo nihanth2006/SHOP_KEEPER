@@ -34,6 +34,10 @@ export function getBrandJarSource(key: BrandJarKey): ImageSourcePropType {
   }
 }
 
+export function hasBrandJarPhoto(hint: { id?: string | null; name?: string | null; image?: string | null }): boolean {
+  return resolveJarKey(hint) !== undefined;
+}
+
 /** Returns the original jar photograph for a catalogue product, or undefined if it is not one of the six. */
 export function getBrandJarImage(hint: { id?: string | null; name?: string | null; image?: string | null }): ImageSourcePropType | undefined {
   const key = resolveJarKey(hint);

@@ -15,6 +15,7 @@ import { Button } from '@/components/common/Button';
 import { useAppStore } from '@/store/useAppStore';
 import { buildMonthlySalesPlannerReport } from '@/services/newMonthlySalesPlannerService';
 import { formatINR } from '@/utils/format';
+import { getProductCardImage } from '@/constants/newPicklePhotos';
 import {
   failedForecastSources,
   loadManufacturerForecastInputs,
@@ -197,18 +198,12 @@ export default function NewMonthlySalesPlannerScreen() {
                     <Text style={styles.calYear}>{yearStr}</Text>
                   </View>
 
-                  {/* Thumbnail */}
-                  <Image
-                    source={{
-                      uri: topPickle.productName.toLowerCase().includes('garlic')
-                        ? '/assets/picklepro/allam-avakaya.png'
-                        : topPickle.productName.toLowerCase().includes('lemon')
-                        ? '/assets/picklepro/classic-lemon.png'
-                        : '/assets/picklepro/gongura.png',
-                    }}
-                    style={styles.pickleThumb}
-                    contentFit="cover"
-                  />
+                  {/* Thumbnail: this pickle's own photo, or a plain icon when there is none. */}
+                  {getProductCardImage({ id: topPickle.productId }) ? (
+                    <Image source={getProductCardImage({ id: topPickle.productId })} style={styles.pickleThumb} contentFit="cover" />
+                  ) : (
+                    <View style={styles.pickleThumb}><Ionicons name="leaf-outline" size={22} color={Burgundy.goldLight} /></View>
+                  )}
 
                   {/* Content */}
                   <View style={styles.recInfo}>
@@ -473,7 +468,7 @@ const styles = StyleSheet.create({
   },
   calMonth: { fontFamily: Fonts.sansBold, fontSize: 11, color: Burgundy.goldLight, letterSpacing: 0.5 },
   calYear: { fontFamily: Fonts.sans, fontSize: 10, color: Burgundy.creamMuted },
-  pickleThumb: { width: 50, height: 50, borderRadius: 10, borderWidth: 1, borderColor: Burgundy.glassBorder },
+  pickleThumb: { width: 50, height: 50, borderRadius: 10, borderWidth: 1, borderColor: Burgundy.glassBorder, alignItems: 'center', justifyContent: 'center' },
   recInfo: { flex: 1, gap: 3 },
   recNameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   recPickleName: { fontFamily: Fonts.serif, fontSize: 16, color: Burgundy.cream, flex: 1 },

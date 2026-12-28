@@ -12,6 +12,7 @@ import { SearchBar } from '@/components/common/SearchBar';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formatINR } from '@/utils/format';
 import { supabase } from '@/lib/supabase';
+import { getProductImageSourceFor } from '@/data/mock/images';
 
 export default function NewCustomerExploreStockScreen() {
   const router = useRouter();
@@ -133,7 +134,7 @@ export default function NewCustomerExploreStockScreen() {
                   <FrostedBackdrop intensity={24} variant="default" highlightOpacity={0.18} />
                   <View style={styles.row}>
                     {p.image ? (
-                      <Image source={{ uri: p.image }} style={styles.img} contentFit="cover" />
+                      <Image source={getProductImageSourceFor(p)} style={styles.img} contentFit="cover" />
                     ) : (
                       <View style={[styles.img, styles.imgPlaceholder]}>
                         <Ionicons name="basket" size={24} color={Burgundy.goldLight} />

@@ -9,6 +9,7 @@ import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManu
 import { Card, Empty, ErrorBox, Field, Loading, MfgPage, Row, SectionTitle, fmtDate, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
 import { fetchFinishedStock, fetchListingProducts, fetchPriceHistory, publishPrice, type SizePriceRow } from '@/services/newMfgRedesignService';
 import { useAppStore } from '@/store/useAppStore';
+import { getProductImageSourceFor } from '@/data/mock/images';
 
 /** One pickle in Customer Shop Stock: stock by size and batch, and each size's selling price edited on its own. Editing a price never moves stock. */
 export default function NewProductPricingScreen() {
@@ -49,7 +50,7 @@ export default function NewProductPricingScreen() {
       {product ? (
         <>
           <Card>
-            {product.image ? <Image source={{ uri: product.image }} style={st.image} contentFit="cover" /> : null}
+            {product.image ? <Image source={getProductImageSourceFor(product)} style={st.image} contentFit="contain" /> : null}
             <Text style={st.name}>{product.name}</Text>
           </Card>
           {product.sizes.map((s) => (
@@ -93,7 +94,7 @@ export default function NewProductPricingScreen() {
   );
 }
 const st = StyleSheet.create({
-  image: { width: '100%', height: 140, borderRadius: Radii.lg },
+  image: { width: '100%', height: 180, borderRadius: Radii.lg },
   name: { fontFamily: Fonts.serif, fontSize: 20, color: T.deepGreen },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   size: { fontFamily: Fonts.serif, fontSize: 17, color: T.deepGreen },

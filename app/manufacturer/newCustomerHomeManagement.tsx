@@ -7,6 +7,7 @@ import { ManufacturerDesignTokens as T } from '@/components/manufacturer/newManu
 import { Card, Chips, Empty, ErrorBox, Field, Hero, Loading, MfgPage, Pill, ReasonDialog, SearchBox, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
 import { fetchListingProducts, setProductListing, uploadProductImage, type ListingProduct } from '@/services/newMfgRedesignService';
 import { useAppStore } from '@/store/useAppStore';
+import { getProductImageSourceFor } from '@/data/mock/images';
 
 type Filter = 'all' | 'published' | 'hidden' | 'featured';
 
@@ -55,7 +56,7 @@ export default function NewCustomerHomeManagementScreen() {
       {list.map((p) => (
         <Card key={p.id} testID={`listing-${p.id}`}>
           <View style={st.row}>
-            {p.image ? <Image source={{ uri: p.image }} style={st.img} /> : <View style={[st.img, st.noImg]}><Text style={st.muted}>No image</Text></View>}
+            {p.image ? <Image source={getProductImageSourceFor(p)} style={st.img} /> : <View style={[st.img, st.noImg]}><Text style={st.muted}>No image</Text></View>}
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={st.name} numberOfLines={2}>{p.name}</Text>
               <Text style={st.muted}>{p.category || 'Uncategorised'} · {money(p.price)} · {p.availableJars} jars</Text>

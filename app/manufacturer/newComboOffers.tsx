@@ -10,6 +10,7 @@ import { fetchListingProducts, uploadProductImage, type ListingProduct } from '@
 import { comboFormProblem, comboItemLine, comboTotals, type ComboOffer, type ComboStatus } from '@/services/newComboRules';
 import { fetchMyComboOffers, saveComboOffer, setComboPublished } from '@/services/newComboService';
 import { useAppStore } from '@/store/useAppStore';
+import { getProductImageSource } from '@/data/mock/images';
 
 type Line = { productId: string; sizeLabel: string; quantity: number };
 type Form = { id: string | null; title: string; description: string; price: string; startsOn: string; endsOn: string; image: string; lines: Line[]; wasPublished: boolean };
@@ -90,7 +91,7 @@ export default function NewManufacturerComboOffersScreen() {
           {(combos.data ?? []).map((c) => (
             <Card key={c.id} testID={`mfg-combo-${c.id}`}>
               <View style={st.head}>
-                {c.image ? <Image source={{ uri: c.image }} style={st.img} contentFit="cover" /> : <View style={st.img} />}
+                {c.image ? <Image source={getProductImageSource(c.image)} style={st.img} contentFit="cover" /> : <View style={st.img} />}
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={st.name}>{c.title}</Text>
                   <View style={st.wrap}><Pill label={STATUS[c.status]} tone={TONE[c.status]} /><Pill label={c.available ? 'Available' : 'Out of stock'} tone={c.available ? 'good' : 'warn'} /></View>
@@ -114,7 +115,7 @@ export default function NewManufacturerComboOffersScreen() {
           <Card>
             <Field label="Combo name" value={form.title} onChange={(v) => patch({ title: v })} />
             <Field label="Description" value={form.description} onChange={(v) => patch({ description: v })} multiline />
-            {form.image ? <Image source={{ uri: form.image }} style={st.banner} contentFit="cover" /> : <Text style={st.muted}>Without its own image, the first pickle's picture is shown.</Text>}
+            {form.image ? <Image source={getProductImageSource(form.image)} style={st.banner} contentFit="cover" /> : <Text style={st.muted}>Without its own image, the first pickle's picture is shown.</Text>}
             <View style={st.wrap}>
               <Button title={form.image ? 'Change image' : 'Add image'} compact variant="secondary" disabled={busy} onPress={upload} />
               {form.image ? <Button title="Remove image" compact variant="secondary" onPress={() => patch({ image: '' })} /> : null}

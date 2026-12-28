@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { PACKET_GRAMS, checkMix, convertStock, kgToGrams, lineAmount, packetsFromKg, packetLabel } from './newPacketConversion';
 import { MARGIN_PRESETS, marginOf, pricesForSizes, sellingPrice, totalCost } from './newPricingMath';
-import { STAGES, buildStages, firstStageWithWork } from './newMfgStages';
+import { STAGES, buildStages, firstStageWithWork, stageView } from './newMfgStages';
 import { buildSections } from './newManufacturerSectionsRules';
 import { computePackingPlan } from './newJarPackagingRules';
 
@@ -100,4 +100,11 @@ describe('four-stage workflow', () => {
   it('reports no work when every count is zero', () => {
     assert.equal(firstStageWithWork(buildStages(buildSections({}, {}))), null);
   });
+});
+
+it('workflow stages are drawn as done, current, waiting or upcoming around the earliest work', () => {
+  const stages = buildStages(buildSections({ batches: { MATURING: 1 }, qcPending: 2 }, {}));
+  assert.deepEqual(stages.map((s) => stageView(stages, s)), ['done', 'current', 'waiting', 'upcoming']);
+  const idle = buildStages(buildSections({}, {}));
+  assert.ok(idle.every((s) => stageView(idle, s) === 'idle'));
 });

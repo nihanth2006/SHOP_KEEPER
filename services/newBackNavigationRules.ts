@@ -98,7 +98,7 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
     '/manufacturer/newSupplierHub', '/manufacturer/newDeliveries', '/manufacturer/newMaterialReceiving',
     '/manufacturer/newRawMaterialInventory', '/manufacturer/newRecipeTemplates', '/manufacturer/newRecipeManagement',
     '/manufacturer/newProductionManagement', '/manufacturer/newPreservationManagement', '/manufacturer/newJarPackaging',
-    '/manufacturer/newQualityFinishedStock', '/manufacturer/newMakeAvailable', '/manufacturer/newManufacturerReports',
+    '/manufacturer/newQualityFinishedStock', '/manufacturer/newMakeAvailable', '/manufacturer/newManufacturerReports', '/manufacturer/newHistory',
     '/manufacturer/newMrpPlanner', '/manufacturer/newMonthlySalesPlanner', '/manufacturer/newPurchaseOrders',
     '/manufacturer/newOpenRequests', '/manufacturer/newVerifiedBatches', '/manufacturer/newCustomerExploreStock',
   ),

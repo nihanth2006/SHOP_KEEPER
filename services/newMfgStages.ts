@@ -60,3 +60,17 @@ export function buildStages(sections: ReadonlyArray<SectionState>): StageState[]
 
 /** The earliest stage that has work waiting, or null. */
 export const firstStageWithWork = (stages: ReadonlyArray<StageState>): StageState | null => stages.find((s) => s.needsAction) ?? null;
+
+export type StageView = 'current' | 'done' | 'waiting' | 'upcoming' | 'idle';
+
+/**
+ * How a stage is drawn. The current stage is the earliest one with work waiting. Stages before it have nothing waiting (done
+ * for now), later stages are upcoming unless they also have work. With nothing waiting anywhere no stage is highlighted.
+ */
+export function stageView(stages: ReadonlyArray<StageState>, stage: StageState): StageView {
+  const current = firstStageWithWork(stages);
+  if (!current) return 'idle';
+  if (stage.id === current.id) return 'current';
+  if (stage.number < current.number) return 'done';
+  return stage.needsAction ? 'waiting' : 'upcoming';
+}

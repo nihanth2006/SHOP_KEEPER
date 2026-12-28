@@ -7,6 +7,8 @@
  */
 
 export type HistoryCategory =
+  | 'CUSTOMER_ORDERS'
+  | 'SHOP_ORDERS'
   | 'REQUESTS'
   | 'PAYMENT_REQUESTS'
   | 'PAYMENTS'
@@ -25,11 +27,13 @@ export type HistoryCategory =
 
 export const HISTORY_CATEGORIES: { key: 'ALL' | HistoryCategory; label: string }[] = [
   { key: 'ALL', label: 'All History' },
+  { key: 'CUSTOMER_ORDERS', label: 'Customer Orders' },
+  { key: 'SHOP_ORDERS', label: 'Shop Owner Orders' },
   { key: 'REQUESTS', label: 'Supplier Requests' },
   { key: 'PAYMENT_REQUESTS', label: 'Payment Requests' },
   { key: 'PAYMENTS', label: 'Razorpay Payments' },
   { key: 'DISPATCH', label: 'Dispatch' },
-  { key: 'DELIVERIES', label: 'Orders & Deliveries' },
+  { key: 'DELIVERIES', label: 'Supplier Orders' },
   { key: 'RECEIVING', label: 'Material Receiving' },
   { key: 'RAW', label: 'Stock Ledger' },
   { key: 'RECIPES', label: 'Recipe History' },
@@ -43,6 +47,8 @@ export const HISTORY_CATEGORIES: { key: 'ALL' | HistoryCategory; label: string }
 ];
 
 export interface HistorySources {
+  customerOrders?: any[];
+  shopOrders?: any[];
   requirements?: any[];
   purchaseOrders?: any[];
   paymentRequests?: any[];
@@ -74,6 +80,22 @@ const day = (v: unknown, fallback = '') => (v ? String(v) : fallback);
 export function buildManufacturerHistory(src: HistorySources): HistoryItem[] {
   const items: HistoryItem[] = [];
   const push = (i: HistoryItem) => { if (i.date) items.push(i); };
+
+  for (const o of src.customerOrders ?? []) {
+    push({
+      id: `cust-${o.id}`, category: 'CUSTOMER_ORDERS', title: `Order ${o.order_number}`,
+      subtitle: `${o.item_count ?? 0} item(s) · ${inr(o.total)}${o.rejection_reason ? ` · Rejected: ${o.rejection_reason}` : ''}`,
+      date: day(o.created_at), status: o.fulfillment_status, raw: o,
+    });
+  }
+
+  for (const s of src.shopOrders ?? []) {
+    push({
+      id: `shop-${s.id}`, category: 'SHOP_ORDERS', title: `${s.request_no} · ${s.shop_name ?? 'Shop'}`,
+      subtitle: `${inr(s.total_amount)}${s.decision_reason ? ` · ${s.decision_reason}` : ''}`,
+      date: day(s.created_at), status: s.status, raw: s,
+    });
+  }
 
   for (const r of src.requirements ?? []) {
     push({
@@ -202,4 +224,17 @@ export function buildManufacturerHistory(src: HistorySources): HistoryItem[] {
 
 export function filterHistory(items: HistoryItem[], category: 'ALL' | HistoryCategory): HistoryItem[] {
   return category === 'ALL' ? items : items.filter((i) => i.category === category);
+}
+
+export type HistoryOutcome = 'ACCEPTED' | 'REJECTED' | 'COMPLETED';
+
+/** Accepted uses the recorded acceptance time, so a delivered order is still counted as accepted. */
+export function filterHistoryByOutcome(items: HistoryItem[], outcome: 'ALL' | HistoryOutcome): HistoryItem[] {
+  if (outcome === 'ALL') return items;
+  return items.filter((i) => {
+    const status = String(i.status ?? '').toUpperCase();
+    if (outcome === 'ACCEPTED') return Boolean(i.raw?.confirmed_at || i.raw?.accepted_at) || status === 'ACCEPTED';
+    if (outcome === 'REJECTED') return status.includes('REJECT');
+    return /^(DELIVERED|RECEIVED|COMPLETED|CLOSED|PAID|SUCCESS)$/.test(status);
+  });
 }

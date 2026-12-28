@@ -62,8 +62,8 @@ export default function ManufacturerMoreScreen() {
   const accountItems: MoreMenuItem[] = [
     { icon: 'business-outline', title: 'Business Profile', sub: `${orgName} · owner, factory, FSSAI, GST, PAN, bank, documents`, route: '/manufacturer/profile' },
     { icon: 'checkmark-circle-outline', title: 'Verification Status & History', sub: `Status: ${manufacturerProfile?.status ?? 'Approved'} · documents and audit timeline`, route: '/manufacturer/onboarding-status' },
-    { icon: 'document-text-outline', title: 'History & Business Reports', sub: 'Production, preservation, packaging and stock reports', route: '/manufacturer/newManufacturerReports', testID: 'more-history-reports-btn' },
-    { icon: 'settings-outline', title: 'Settings & Audit Logs', sub: 'Plant settings, tolerances and the audit trail', route: '/manufacturer/settings' },
+    { icon: 'time-outline', title: 'History', sub: 'Orders, procurement, batches and transactions', route: '/manufacturer/newHistory', testID: 'more-history-btn' },
+    { icon: 'bar-chart-outline', title: 'Reports', sub: 'Orders, sales, procurement and production by date', route: '/manufacturer/newManufacturerReports', testID: 'more-reports-btn' },
     ...(isAdmin
       ? [
           { icon: 'shield-checkmark-outline' as const, title: 'Admin · Manufacturer Approvals', sub: 'Review registrations, FSSAI & KYC documents', route: '/manufacturer/admin-approvals' },

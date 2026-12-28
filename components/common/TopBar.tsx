@@ -192,7 +192,6 @@ export function TopBar({
           { icon: 'journal-outline' as const, label: 'Notebook OCR', route: '/manufacturer/tools/notebook-digitization' },
           { icon: 'analytics-outline' as const, label: 'Demand Forecasting', route: '/manufacturer/demand-forecasting' },
           { icon: 'person-outline' as const, label: 'Facility Profile', route: '/manufacturer/profile' },
-          { icon: 'settings-outline' as const, label: 'Settings', route: '/manufacturer/settings' },
         ]
       : role === 'supplier'
       ? [

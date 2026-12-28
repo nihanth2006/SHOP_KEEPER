@@ -1,6 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildManufacturerHistory, filterHistory, HISTORY_CATEGORIES } from './newManufacturerHistory';
+import { buildManufacturerHistory, filterHistory, filterHistoryByOutcome, HISTORY_CATEGORIES } from './newManufacturerHistory';
+
+const orderSources = {
+  customerOrders: [{ id: 'o1', order_number: 'MIP-1', fulfillment_status: 'DELIVERED', total: 100, confirmed_at: '2026-01-02T00:00:00Z', created_at: '2026-01-01T00:00:00Z' },
+    { id: 'o2', order_number: 'MIP-2', fulfillment_status: 'REJECTED', total: 50, rejection_reason: 'Out of stock', created_at: '2026-01-03T00:00:00Z' }],
+  shopOrders: [{ id: 's1', request_no: 'SR-1', status: 'SUBMITTED', created_at: '2026-01-04T00:00:00Z' }],
+};
 
 const sources = {
   requirements: [{ id: 'r1', ingredient_name: 'Sunflower Oil', supplier_business_name: 'S', required_quantity_kg: 20, status: 'ACCEPTED', created_at: '2026-01-01T00:00:00Z' }],
@@ -20,8 +26,8 @@ const sources = {
 };
 
 describe('manufacturer history', () => {
-  it('exposes exactly 15 categories plus ALL', () => {
-    assert.equal(HISTORY_CATEGORIES.length, 16);
+  it('exposes exactly 17 categories plus ALL', () => {
+    assert.equal(HISTORY_CATEGORIES.length, 18);
     assert.equal(HISTORY_CATEGORIES[0].key, 'ALL');
   });
 
@@ -49,5 +55,15 @@ describe('manufacturer history', () => {
 
   it('empty sources produce an empty history (no fabricated rows)', () => {
     assert.deepEqual(buildManufacturerHistory({}), []);
+  });
+});
+
+describe('manufacturer order history', () => {
+  it('filters accepted, rejected and completed customer and shop orders', () => {
+    const items = buildManufacturerHistory(orderSources);
+    assert.deepEqual(items.map((i) => i.id), ['shop-s1', 'cust-o2', 'cust-o1']);
+    assert.deepEqual(filterHistoryByOutcome(items, 'ACCEPTED').map((i) => i.id), ['cust-o1']);
+    assert.deepEqual(filterHistoryByOutcome(items, 'REJECTED').map((i) => i.id), ['cust-o2']);
+    assert.deepEqual(filterHistoryByOutcome(items, 'COMPLETED').map((i) => i.id), ['cust-o1']);
   });
 });

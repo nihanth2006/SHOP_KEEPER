@@ -1,19 +1,26 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
+import { ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, useAsyncData } from '@/components/manufacturer/newMfgUi';
 import { fetchHomeOverview } from '@/services/newMfgRedesignService';
+import { countAcceptedOrders } from '@/services/newMfgHistoryReports';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/useAppStore';
 import { useRootBackProtection } from '@/services/newAuthSecurityGuard';
 
-/** Home: live business overview. Every figure comes from new_mfg_home_overview (server-side, this manufacturer only). */
+/** The overview, plus the number of orders ever accepted (the overview only counts those still in CONFIRMED). */
+async function loadHome() {
+  const [overview, acceptedOrders] = await Promise.all([fetchHomeOverview(), countAcceptedOrders()]);
+  return { ...overview, acceptedOrders };
+}
+
+/** Home: live business overview for this manufacturer only. */
 export default function ManufacturerHomeScreen() {
   const router = useRouter();
   useRootBackProtection('Manufacturer');
   const profile = useAppStore((s) => s.manufacturerProfile);
   // The Super Admin's own dashboard is Admin Approvals, so for them this page is an inner page.
   const isAdmin = useAppStore((s) => Boolean(s.customerUser?.isAdmin || s.customerUser?.role === 'admin'));
-  const state = useAsyncData(fetchHomeOverview);
+  const state = useAsyncData(loadHome);
   const { data: h, loading, error, reload } = state;
 
   // Orders, requests, stock and procurement change on the server: refresh a moment after any of them move.
@@ -47,18 +54,7 @@ export default function ManufacturerHomeScreen() {
           <SectionTitle>Customer orders</SectionTitle>
           <Grid>
             <Stat icon="receipt-outline" label="Total orders" value={h.orders.total} onPress={go('/manufacturer/newCustomerOrders')} testID="home-orders-total" />
-            <Stat icon="time-outline" label="Pending" value={h.orders.pending} tone={h.orders.pending > 0 ? 'alert' : 'neutral'} onPress={go('/manufacturer/newCustomerOrders')} testID="home-orders-pending" />
-            <Stat icon="checkmark-circle-outline" label="Accepted" value={h.orders.accepted} onPress={go('/manufacturer/newCustomerOrders')} />
-            <Stat icon="flame-outline" label="Preparing" value={h.orders.preparing} onPress={go('/manufacturer/newCustomerOrders')} />
-            <Stat icon="bus-outline" label="Dispatched" value={h.orders.dispatched} onPress={go('/manufacturer/newCustomerOrders')} />
-            <Stat icon="home-outline" label="Delivered" value={h.orders.delivered} tone="good" onPress={go('/manufacturer/newCustomerOrders')} />
-          </Grid>
-
-          <SectionTitle>This month</SectionTitle>
-          <Grid>
-            <Stat icon="cash-outline" label="Revenue" value={money(h.monthly.revenue)} sub="excludes cancelled & returned" tone="good" testID="home-month-revenue" />
-            <Stat icon="cart-outline" label="Orders" value={h.monthly.orders} />
-            <Stat icon="cube-outline" label="Jars sold" value={h.monthly.jars} />
+            <Stat icon="checkmark-circle-outline" label="Accepted orders" value={h.acceptedOrders} tone="good" onPress={go('/manufacturer/newCustomerOrders')} testID="home-orders-accepted" />
           </Grid>
 
           <SectionTitle>Stock & production</SectionTitle>

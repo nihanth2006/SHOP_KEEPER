@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative'
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import NewSignOutButton from '@/components/common/newSignOutButton';
 import { OpsCard, OpsScreen, OpsTitle, OpsMuted, opsStyles } from '@/components/common/newSupplierOpsUi';
 import { Burgundy, Fonts } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
@@ -12,11 +13,8 @@ const ITEMS: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string;
   { icon: 'ribbon-outline', title: 'FPO Profile & Business Documents', sub: 'Registration details, documents and review history', route: '/supplier/newFpoProfile' },
   { icon: 'business-outline', title: 'Godown Management', sub: 'Godowns, godown-wise stock, ledger, transfers', route: '/supplier/newGodowns' },
   { icon: 'document-text-outline', title: 'Quotations', sub: 'Quotations you have sent and their status', route: '/supplier/quotations' },
-  { icon: 'receipt-outline', title: 'Invoices & Receivables', sub: 'Invoices, receipts and outstanding amounts', route: '/supplier/invoices' },
   { icon: 'bar-chart-outline', title: 'Supplier Analytics', sub: 'Orders, revenue, deliveries, stock', route: '/supplier/analytics' },
   { icon: 'shield-checkmark-outline', title: 'Quality documents', sub: 'Certificates and compliance documents on file', route: '/supplier/quality' },
-  { icon: 'notifications-outline', title: 'Notifications', sub: 'Orders, shipments, requests, documents', route: '/shared/notifications' },
-  { icon: 'list-outline', title: 'Audit Logs', sub: 'Who changed what, and when', route: '/supplier/newSupplierAuditLogs' },
   { icon: 'settings-outline', title: 'Settings', sub: 'Account and sign out', route: '/supplier/newSupplierSettings' },
 ];
 
@@ -51,6 +49,7 @@ export default function SupplierMoreScreen() {
           </Pressable>
         ))}
       </View>
+      <NewSignOutButton testID="supplier-more-signout" />
     </OpsScreen>
   );
 }

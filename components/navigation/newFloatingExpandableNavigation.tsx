@@ -7,8 +7,9 @@ import { BrandColors, BrandGradients, BrandLayout, BrandShadows } from "@/consta
 
 export interface NewFloatingNavItem {
   key: string;
-  /** Used for accessibility only; the pill shows icons without text labels. */
+  /** Used for accessibility; the pill shows icons only unless a caption is given. */
   label: string;
+  caption?: string;
   icon: keyof typeof Ionicons.glyphMap;
   activeIcon: keyof typeof Ionicons.glyphMap;
   active: boolean;
@@ -116,9 +117,10 @@ export default function NewFloatingExpandableNavigation({ items, hidden = false,
         >
           <Ionicons
             name={it.active ? it.activeIcon : it.icon}
-            size={BrandLayout.navIconSize}
+            size={it.caption ? 18 : BrandLayout.navIconSize}
             color={it.active ? BrandColors.brandGreen : BrandColors.darkText}
           />
+          {it.caption ? <Text style={[styles.caption, itemSize < 40 && styles.captionSmall, it.active && styles.captionActive]} numberOfLines={2}>{it.caption}</Text> : null}
           {typeof it.badgeCount === "number" && it.badgeCount > 0 ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{it.badgeCount > 9 ? "9+" : it.badgeCount}</Text>
@@ -197,6 +199,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   itemActive: { backgroundColor: BrandColors.lightGreen },
+  caption: { fontSize: 8, lineHeight: 9, fontWeight: "700", textAlign: "center", color: BrandColors.darkText },
+  captionSmall: { fontSize: 7 },
+  captionActive: { color: BrandColors.brandGreen },
   badge: {
     position: "absolute",
     top: 2,

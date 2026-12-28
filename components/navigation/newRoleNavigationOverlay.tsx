@@ -95,6 +95,7 @@ export default function NewRoleNavigationOverlay({ role }: Props) {
   const items: NewFloatingNavItem[] = defs.map((d) => ({
     key: d.key,
     label: d.label,
+    caption: d.caption,
     icon: d.icon as any,
     activeIcon: d.activeIcon as any,
     active: d.key === activeKey,

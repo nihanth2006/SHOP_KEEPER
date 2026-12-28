@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/common/Button';
 import { NewSignOutConfirmation } from '@/components/common/newSignOutConfirmation';
@@ -12,12 +12,15 @@ export default function NewSignOutButton({ testID }: { testID?: string }) {
   const clearLocalAuthSession = useAppStore((s) => s.clearLocalAuthSession);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false); // set at once, so a second tap in the same instant cannot sign out twice
   const confirm = async () => {
-    if (busy) return;
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     try {
-      await performConfirmedSignOut({ router, clearLocalSession: clearLocalAuthSession, showToast });
+      await performConfirmedSignOut({ router, clearLocalSession: clearLocalAuthSession, showToast, toastMessage: 'Signed out of your MA INTI PACHALLU account' });
     } finally {
+      running.current = false;
       setBusy(false);
       setOpen(false);
     }

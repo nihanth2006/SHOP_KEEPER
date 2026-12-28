@@ -198,7 +198,6 @@ export function TopBar({
           { icon: 'home-outline' as const, label: 'FPO Dashboard', route: '/supplier/(tabs)' },
           { icon: 'git-compare-outline' as const, label: 'Incoming Requests', route: '/supplier/incoming-requests' },
           { icon: 'document-text-outline' as const, label: 'Quotations', route: '/supplier/quotations' },
-          { icon: 'receipt-outline' as const, label: 'Invoices & Settlements', route: '/supplier/invoices' },
           { icon: 'analytics-outline' as const, label: 'Analytics', route: '/supplier/analytics' },
           { icon: 'person-outline' as const, label: 'Organization Profile', route: '/supplier/profile' },
         ]

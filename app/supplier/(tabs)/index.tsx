@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { Button } from '@/components/common/Button';
+import NewQuickActionTiles from '@/components/common/newQuickActionTiles';
 import {
   OpsCard, OpsError, OpsH, OpsMuted, OpsScreen, OpsStat, OpsStatGrid, OpsTitle, inr, opsStyles,
 } from '@/components/common/newSupplierOpsUi';
@@ -23,6 +23,13 @@ const HUB: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; r
   { icon: 'help-circle-outline', title: 'Inquiries', sub: 'Manufacturer inquiries and quotations', route: '/supplier/newSupplierHubDashboard' },
   { icon: 'chatbubbles-outline', title: 'Business Chat Inbox', sub: 'One shared chat with manufacturers', route: '/supplier/newSupplierChatInbox' },
   { icon: 'storefront-outline', title: 'Incoming Manufacturer Requests', sub: 'Open requests you can answer', route: '/supplier/newIncomingRequests' },
+];
+
+const QUICK: { icon: keyof typeof Ionicons.glyphMap; title: string; route: string }[] = [
+  { icon: 'cube-outline', title: 'Open Supplier Hub', route: '/supplier/newSupplierHubDashboard' },
+  { icon: 'add-circle-outline', title: 'Add Ingredient', route: '/supplier/newAddIngredient' },
+  { icon: 'business-outline', title: 'Manage Godowns', route: '/supplier/newGodowns' },
+  { icon: 'chatbubbles-outline', title: 'Business Chat', route: '/supplier/newSupplierChatInbox' },
 ];
 
 /** Supplier Home = Supplier Hub + live overview. Every figure is counted from Supabase; a new account shows zeros. */
@@ -64,12 +71,7 @@ export default function SupplierHomeScreen() {
       </OpsCard>
 
       <OpsH>Quick actions</OpsH>
-      <View style={opsStyles.wrap}>
-        <Button title="Open Supplier Hub" compact onPress={() => router.push('/supplier/newSupplierHubDashboard' as any)} />
-        <Button title="Add Ingredient" compact variant="secondary" onPress={() => router.push('/supplier/newAddIngredient' as any)} />
-        <Button title="Manage Godowns" compact variant="secondary" onPress={() => router.push('/supplier/newGodowns' as any)} />
-        <Button title="Business Chat" compact variant="secondary" onPress={() => router.push('/supplier/newSupplierChatInbox' as any)} />
-      </View>
+      <NewQuickActionTiles actions={QUICK.map((q) => ({ ...q, onPress: () => router.push(q.route as any) }))} />
 
       <OpsH>Supplier Hub</OpsH>
       <View style={styles.menu}>

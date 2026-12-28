@@ -1,5 +1,6 @@
 // Shop Owner role · pure rules (no network, no React). Everything here is unit-tested in newShopOwnerRules.test.ts.
 // The database remains the authority for every rule below; these helpers give instant, exact feedback in the app.
+import { cleanText, normalizeIndianMobile, validateEmail, validateName, validateNewPassword, validatePin, validateText } from '@/services/newValidationRules';
 import { PACKET_GRAMS, checkMix, kgToGrams, lineAmount, packetLabel, type PacketLine } from '@/services/newPacketConversion';
 
 // ---------- Registration ----------
@@ -24,19 +25,20 @@ export const mobileDigits = (raw: string): string => (raw ?? '').replace(/\D/g, 
 
 export function validateShopRegistration(f: ShopRegistrationInput, opts: { needPassword?: boolean } = { needPassword: true }): ShopRegistrationErrors {
   const e: ShopRegistrationErrors = {};
-  if ((f.ownerName ?? '').trim().length < 2) e.ownerName = 'Enter the owner name.';
-  if ((f.shopName ?? '').trim().length < 2) e.shopName = 'Enter the shop name.';
-  if (!(f.shopNumber ?? '').trim()) e.shopNumber = 'Enter the shop number or shop ID.';
-  else if ((f.shopNumber ?? '').trim().length > 40) e.shopNumber = 'Shop number is too long.';
-  if (mobileDigits(f.mobile).length !== 10 || !/^[6-9]/.test(mobileDigits(f.mobile))) e.mobile = 'Enter a valid 10-digit mobile number.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((f.email ?? '').trim())) e.email = 'Enter a valid email address.';
+  if (validateName(f.ownerName ?? '')) e.ownerName = 'Enter the owner name.';
+  if (validateText(f.shopName ?? '', { min: 2, max: 120 })) e.shopName = 'Enter the shop name.';
+  if (!cleanText(f.shopNumber ?? '')) e.shopNumber = 'Enter the shop number or shop ID.';
+  else if (cleanText(f.shopNumber).length > 40) e.shopNumber = 'Shop number is too long.';
+  if (!normalizeIndianMobile(f.mobile ?? '')) e.mobile = 'Enter a valid 10-digit mobile number.';
+  if (validateEmail(f.email ?? '')) e.email = 'Enter a valid email address.';
   if (opts.needPassword !== false) {
-    if ((f.password ?? '').length < 8) e.password = 'Use at least 8 characters.';
+    const weak = validateNewPassword(f.password ?? '');
+    if (weak) e.password = weak;
     else if (f.confirmPassword !== undefined && f.confirmPassword !== f.password) e.confirmPassword = 'Passwords do not match.';
   }
-  if ((f.address ?? '').trim().length < 5) e.address = 'Enter the shop address.';
-  if ((f.city ?? '').trim().length < 2) e.city = 'Enter the city.';
-  if (!/^\d{6}$/.test((f.pincode ?? '').trim())) e.pincode = 'Enter a 6-digit PIN code.';
+  if (validateText(f.address ?? '', { min: 5, max: 500 })) e.address = 'Enter the shop address.';
+  if (validateText(f.city ?? '', { min: 2, max: 120 })) e.city = 'Enter the city.';
+  if (validatePin(f.pincode ?? '')) e.pincode = 'Enter a valid 6-digit PIN code.';
   if (!SHOP_TYPES.some((t) => t.value === f.shopType)) e.shopType = 'Choose the shop type.';
   if (f.alternateContact && f.alternateContact.trim() && mobileDigits(f.alternateContact).length < 7) e.alternateContact = 'Enter a valid contact number.';
   return e;

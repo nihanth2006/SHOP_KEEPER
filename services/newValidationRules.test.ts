@@ -118,3 +118,31 @@ describe('uploads', () => {
     expect(v.safeFileName('my jar (1).png')).toBe('my_jar_1_.png');
   });
 });
+
+describe('registration schemas use these rules', async () => {
+  const s = await import('./index');
+  const customer = { fullName: 'K. Ramana', gender: 'Male', mobile: '+91 98765 43210', email: 'a@b.in', password: 'longenough1' };
+  const business = {
+    companyName: 'Sri Foods', businessType: 'Partnership', businessRegNumber: '', gstin: '', panNumber: 'aabcs1429b',
+    yearOfEstablishment: '2018', businessAddress: 'Plot 4, Estate', state: 'Telangana', district: 'Medchal', city: 'Hyderabad',
+    pinCode: '500055', manufacturingUnitAddress: 'Shed 2, Estate', contactPersonName: 'K. Narayana', designation: 'Partner', alternateMobile: '',
+  };
+  test('customer', () => {
+    expect(s.customerRegisterSchema.safeParse(customer).success).toBe(true);
+    for (const bad of [{ fullName: '   ' }, { fullName: '<b>x</b>' }, { mobile: '0000000000' }, { password: '1234567' }, { email: 'a@b' }]) {
+      expect(s.customerRegisterSchema.safeParse({ ...customer, ...bad }).success).toBe(false);
+    }
+  });
+  test('manufacturer business and FSSAI', () => {
+    const ok = s.manufacturerBusinessSchema.safeParse(business);
+    expect(ok.success && ok.data.panNumber).toBe('AABCS1429B');
+    for (const bad of [{ gstin: '123456789012345' }, { pinCode: '000000' }, { yearOfEstablishment: '2999' }]) {
+      expect(s.manufacturerBusinessSchema.safeParse({ ...business, ...bad }).success).toBe(false);
+    }
+    const making = { pickleTypes: ['Mango'], productionCapacity: '500 kg', fssaiNumber: '13624012000481', fssaiExpiryDate: '2099-03-31', packagingTypes: ['Glass jar'], shelfLifeStandards: '', rawMaterialSources: '', hygieneCertifications: '' };
+    expect(s.manufacturerManufacturingSchema.safeParse(making).success).toBe(true);
+    for (const date of ['2020-01-01', '2099-02-30', 'March']) {
+      expect(s.manufacturerManufacturingSchema.safeParse({ ...making, fssaiExpiryDate: date }).success).toBe(false);
+    }
+  });
+});

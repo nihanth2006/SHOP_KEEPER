@@ -88,6 +88,7 @@ export async function uploadProductImage(): Promise<{ url?: string; cancelled?: 
   const sb = client();
   const picked = await pickChatAttachment('image');
   if (!picked.ok || !picked.file) return { cancelled: picked.cancelled, error: picked.error };
+  if (picked.file.size > 5 * 1024 * 1024) return { error: 'Product images must be 5 MB or smaller.' };
   const { data: u } = await sb.auth.getUser();
   const uid = u.user?.id;
   if (!uid) return { error: 'Please sign in.' };

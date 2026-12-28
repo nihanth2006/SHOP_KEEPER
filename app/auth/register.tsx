@@ -725,7 +725,7 @@ export default function RegisterScreen() {
                       <TextInput
                         value={value}
                         onChangeText={onChange}
-                        placeholder="Minimum 6 characters"
+                        placeholder="Minimum 8 characters"
                         placeholderTextColor={Burgundy.creamMuted}
                         secureTextEntry={!showCustomerPassword}
                         style={styles.passwordInput}
@@ -974,7 +974,7 @@ export default function RegisterScreen() {
                         value={value}
                         onChangeText={onChange}
                         onBlur={onBlur}
-                        placeholder="Minimum 6 characters"
+                        placeholder="Minimum 8 characters"
                         placeholderTextColor={Burgundy.creamMuted}
                         secureTextEntry={!showSupplierPassword}
                         style={styles.passwordInput}

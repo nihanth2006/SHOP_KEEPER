@@ -32,7 +32,7 @@ import {
   manufacturerManufacturingSchema,
 } from '@/services';
 import {
-  pickLocalFile,
+  pickLocalFileResult,
   uploadManufacturerDocument,
   validateManufacturerFile,
 } from '@/lib/supabaseStorage';
@@ -590,7 +590,14 @@ export function ManufacturerOnboardingWizard({
       showToast('Document upload picker works cleanly on web; use web preview to attach PDF/JPG/PNG.');
       return;
     }
-    const picked = await pickLocalFile(accept);
+    // Reads the file's first bytes, so a renamed file of another type is refused.
+    const pickedRes = await pickLocalFileResult(accept);
+    if (pickedRes.error) {
+      setFormError(pickedRes.error);
+      showToast(pickedRes.error);
+      return;
+    }
+    const picked = pickedRes.file;
     if (!picked) return;
 
     const validationErr = validateManufacturerFile({

@@ -1,4 +1,27 @@
 import { z } from 'zod';
+import * as rules from '@/services/newValidationRules';
+
+/** A trimmed text field checked by one of the shared rules. */
+const checked = (check: (value: string) => string | null) =>
+  z
+    .string()
+    .transform(rules.cleanText)
+    .superRefine((value, ctx) => {
+      const message = check(value);
+      if (message) ctx.addIssue({ code: 'custom', message });
+    });
+const upper = (check: (value: string) => string | null) => checked(check).transform((v) => v.toUpperCase());
+const name = (label: string) => checked((v) => rules.validateName(v, label));
+const text = (label: string, max: number, required = false, min = 1) =>
+  checked((v) => rules.validateText(v, { label, required, min, max }));
+const email = () => checked((v) => rules.validateEmail(v));
+const mobile = () => checked((v) => rules.validateMobile(v));
+const newPassword = () =>
+  z.string().superRefine((value, ctx) => {
+    const message = rules.validateNewPassword(value);
+    if (message) ctx.addIssue({ code: 'custom', message });
+  });
+const accountNumber = () => checked((v) => (/^\d{9,18}$/.test(v) ? null : 'Account number must be 9 to 18 digits'));
 
 export const loginSchema = z.object({
   identifier: z
@@ -11,8 +34,8 @@ export const loginSchema = z.object({
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const inviteVerificationAdminSchema = z.object({
-  fullName: z.string().trim().min(2, 'Administrator full name is required').max(120),
-  email: z.string().trim().email('Enter a valid email address').max(254),
+  fullName: name('Administrator full name'),
+  email: email(),
 });
 
 export type InviteVerificationAdminValues = z.infer<typeof inviteVerificationAdminSchema>;
@@ -21,31 +44,25 @@ export const CUSTOMER_GENDER_OPTIONS = ['Male', 'Female'] as const;
 export type CustomerGender = (typeof CUSTOMER_GENDER_OPTIONS)[number];
 
 export const customerRegisterSchema = z.object({
-  fullName: z.string().trim().min(2, 'Full name is required'),
+  fullName: name('Full name'),
   gender: z
     .string()
     .refine(
       (v): v is CustomerGender => (CUSTOMER_GENDER_OPTIONS as readonly string[]).includes(v),
       'Please select your gender'
     ),
-  mobile: z
-    .string()
-    .trim()
-    .regex(/^(?:\+91[\s-]?)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
-  email: z.string().trim().email('Enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  mobile: mobile(),
+  email: email(),
+  password: newPassword(),
 });
 
 export const supplierRegisterSchema = z
   .object({
-    orgName: z.string().trim().min(2, 'Organization name is required'),
+    orgName: name('Organization name'),
     supplierType: z.string().trim().min(2, 'Select a supplier type'),
-    contactPerson: z.string().trim().min(2, 'Contact person name is required'),
-    email: z.string().trim().email('Enter a valid email address'),
-    mobile: z
-      .string()
-      .trim()
-      .regex(/^(?:\+91[\s-]?)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+    contactPerson: name('Contact person name'),
+    email: email(),
+    mobile: mobile(),
     aadhaarNumber: z
       .string()
       .trim()
@@ -53,20 +70,13 @@ export const supplierRegisterSchema = z
     aadhaarConsent: z.boolean().refine((v) => v === true, {
       message: 'Please verify and confirm your Aadhaar details',
     }),
-    accountHolderName: z.string().trim().min(2, 'Account holder name is required'),
-    bankName: z.string().trim().min(2, 'Bank name is required'),
-    accountNumber: z
-      .string()
-      .trim()
-      .regex(/^\d{9,18}$/, 'Account number must be 9 to 18 digits'),
+    accountHolderName: name('Account holder name'),
+    bankName: text('Bank name', 120, true, 2),
+    accountNumber: accountNumber(),
     confirmAccountNumber: z.string().trim(),
-    ifscCode: z
-      .string()
-      .trim()
-      .transform((v) => v.toUpperCase())
-      .refine((v) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v), 'Enter a valid 11-character IFSC code'),
-    branchName: z.string().trim().min(2, 'Branch name is required'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
+    ifscCode: upper((v) => rules.validateIfsc(v)),
+    branchName: text('Branch name', 120, true, 2),
+    password: newPassword(),
   })
   .refine((v) => v.accountNumber === v.confirmAccountNumber, {
     path: ['confirmAccountNumber'],
@@ -225,13 +235,10 @@ export const BUSINESS_TYPE_OPTIONS = [
 
 export const manufacturerAccountSchema = z
   .object({
-    fullName: z.string().trim().min(2, 'Full name is required'),
-    businessEmail: z.string().trim().email('Enter a valid business email'),
-    mobileNumber: z
-      .string()
-      .trim()
-      .regex(/^(?:\+91[\s-]?)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    fullName: name('Full name'),
+    businessEmail: email(),
+    mobileNumber: mobile(),
+    password: newPassword(),
     confirmPassword: z.string().min(8, 'Please confirm your password'),
     termsAccepted: z.boolean().refine((v) => v === true, {
       message: 'Please accept the Terms and Conditions to continue',
@@ -243,59 +250,35 @@ export const manufacturerAccountSchema = z
   });
 
 export const manufacturerBusinessSchema = z.object({
-  companyName: z.string().trim().min(2, 'Company / Manufacturer name is required'),
+  companyName: name('Company / Manufacturer name'),
   businessType: z.enum(BUSINESS_TYPE_OPTIONS),
-  businessRegNumber: z.string().trim().optional().default(''),
-  gstin: z
-    .string()
-    .trim()
-    .transform((v) => v.toUpperCase())
-    .refine(
-      (v) => v === '' || /^[0-9A-Z]{15}$/.test(v),
-      'Enter a valid 15-character GSTIN or leave blank'
-    ),
-  panNumber: z
-    .string()
-    .trim()
-    .transform((v) => v.toUpperCase())
-    .refine((v) => /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v), 'Enter a valid 10-character PAN (e.g. AABCS1429B)'),
+  businessRegNumber: text('Business registration number', 120),
+  gstin: upper((v) => rules.validateGstin(v, false)),
+  panNumber: upper((v) => rules.validatePan(v)),
   yearOfEstablishment: z.coerce
     .number()
     .int()
     .min(1900, 'Enter a valid year')
     .max(new Date().getFullYear(), 'Year cannot be in the future'),
-  businessAddress: z.string().trim().min(5, 'Registered business address is required'),
-  state: z.string().trim().min(2, 'State is required'),
-  district: z.string().trim().min(2, 'District is required'),
-  city: z.string().trim().min(2, 'City is required'),
-  pinCode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit PIN code'),
-  manufacturingUnitAddress: z.string().trim().min(5, 'Manufacturing unit address is required'),
-  contactPersonName: z.string().trim().min(2, 'Contact person name is required'),
-  designation: z.string().trim().min(2, 'Designation is required'),
-  alternateMobile: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === '' || /^(?:\+91[\s-]?)?[6-9]\d{9}$/.test(v),
-      'Enter a valid 10-digit alternate mobile or leave blank'
-    ),
+  businessAddress: text('Registered business address', 500, true, 5),
+  state: text('State', 120, true, 2),
+  district: text('District', 120, true, 2),
+  city: text('City', 120, true, 2),
+  pinCode: checked((v) => rules.validatePin(v)),
+  manufacturingUnitAddress: text('Manufacturing unit address', 500, true, 5),
+  contactPersonName: name('Contact person name'),
+  designation: text('Designation', 120, true, 2),
+  alternateMobile: checked((v) => rules.validateMobile(v, false)),
 });
 
 export const manufacturerBankSchema = z
   .object({
-    accountHolderName: z.string().trim().min(2, 'Account holder name is required'),
-    bankName: z.string().trim().min(2, 'Bank name is required'),
-    accountNumber: z
-      .string()
-      .trim()
-      .regex(/^\d{9,18}$/, 'Account number must be 9 to 18 digits'),
+    accountHolderName: name('Account holder name'),
+    bankName: text('Bank name', 120, true, 2),
+    accountNumber: accountNumber(),
     confirmAccountNumber: z.string().trim(),
-    ifscCode: z
-      .string()
-      .trim()
-      .transform((v) => v.toUpperCase())
-      .refine((v) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v), 'Enter a valid 11-character IFSC code'),
-    branchName: z.string().trim().min(2, 'Branch name is required'),
+    ifscCode: upper((v) => rules.validateIfsc(v)),
+    branchName: text('Branch name', 120, true, 2),
   })
   .refine((v) => v.accountNumber === v.confirmAccountNumber, {
     path: ['confirmAccountNumber'],
@@ -304,16 +287,19 @@ export const manufacturerBankSchema = z
 
 export const manufacturerManufacturingSchema = z.object({
   pickleTypes: z.array(z.string()).min(1, 'Select at least one pickle category manufactured'),
-  productionCapacity: z.string().trim().min(2, 'Select or enter monthly/daily production capacity'),
-  fssaiNumber: z.string().trim().regex(/^\d{14}$/, 'Enter a valid 14-digit FSSAI license number'),
-  fssaiExpiryDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter FSSAI expiry date as YYYY-MM-DD'),
+  productionCapacity: text('Production capacity', 500, true, 2),
+  fssaiNumber: checked((v) => rules.validateFssai(v)),
+  fssaiExpiryDate: checked((v) => {
+    const invalid = rules.validateDate(v, 'FSSAI expiry date');
+    if (invalid) return invalid;
+    const today = new Date();
+    const startOfToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    return (rules.parseIsoDate(v) as number) < startOfToday ? 'This FSSAI licence has expired.' : null;
+  }),
   packagingTypes: z.array(z.string()).min(1, 'Select at least one packaging type'),
-  shelfLifeStandards: z.string().trim().optional().default(''),
-  rawMaterialSources: z.string().trim().optional().default(''),
-  hygieneCertifications: z.string().trim().optional().default(''),
+  shelfLifeStandards: text('Shelf life standards', 2000),
+  rawMaterialSources: text('Raw material sources', 2000),
+  hygieneCertifications: text('Hygiene certifications', 2000),
 });
 
 export const manufacturerProductSchema = z.object({

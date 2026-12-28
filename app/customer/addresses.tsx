@@ -25,6 +25,7 @@ import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
 import { TopBar } from '@/components/common/TopBar';
 import { Button } from '@/components/common/Button';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { validateText } from '@/services/newValidationRules';
 import { useAppStore } from '@/store/useAppStore';
 import { DeliveryAddress } from '@/types';
 
@@ -64,8 +65,11 @@ export default function CustomerAddressesScreen() {
   };
 
   const handleSave = () => {
-    if (!line1.trim()) {
-      showToast('Please enter Address Line 1');
+    const invalid =
+      validateText(line1, { label: 'Address line 1', min: 3, max: 300 }) ??
+      validateText(line2, { label: 'Address line 2', required: false, max: 300 });
+    if (invalid) {
+      showToast(invalid);
       return;
     }
     if (editingId) {

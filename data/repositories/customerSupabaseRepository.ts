@@ -1,5 +1,13 @@
 import * as Linking from 'expo-linking';
-import { normalizeEmail, validateEmail } from '@/services/newValidationRules';
+import {
+  cleanText,
+  normalizeEmail,
+  normalizeIndianMobile,
+  validateEmail,
+  validateMobile,
+  validateName,
+  validateNewPassword,
+} from '@/services/newValidationRules';
 import { describeResetRequest, RESET_COOLDOWN_SECONDS } from '@/services/newPasswordRecoveryRules';
 import { normalizeAuthorizedRoles } from '@/services/newAuthorizedRolesRules';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
@@ -439,17 +447,29 @@ export const customerSupabaseRepository = {
     }
 
     const normalizedGender = normalizeCustomerGender(params.gender);
+    // Checked here as well as in each form, so every sign-up path stores the same clean values.
+    const fullName = cleanText(params.fullName);
+    const email = normalizeEmail(params.email);
+    const mobile = normalizeIndianMobile(params.mobile);
+    const invalid =
+      validateName(fullName, 'Full name') ??
+      validateEmail(email) ??
+      validateMobile(params.mobile) ??
+      validateNewPassword(params.password);
+    if (invalid || !mobile) {
+      return { user: null, error: invalid ?? 'Enter a valid 10-digit Indian mobile number.' };
+    }
 
     // Security: NEVER pass a privileged or chosen role inside frontend signup metadata.
     // All newly registered users start strictly with the lowest-privilege 'customer' role
     // assigned server-side by the database trigger.
     const { data, error } = await supabase.auth.signUp({
-      email: params.email.trim(),
+      email: email,
       password: params.password,
       options: {
         data: {
-          full_name: params.fullName.trim(),
-          mobile: params.mobile.trim(),
+          full_name: fullName,
+          mobile: mobile,
           ...(normalizedGender ? { gender: normalizedGender } : {}),
         },
       },
@@ -463,9 +483,9 @@ export const customerSupabaseRepository = {
     if (data.session) {
       const profileRow: Record<string, unknown> = {
         id: data.user.id,
-        full_name: params.fullName.trim(),
-        email: params.email.trim(),
-        mobile: params.mobile.trim(),
+        full_name: fullName,
+        email: email,
+        mobile: mobile,
         role: 'customer',
       };
       if (normalizedGender) {
@@ -482,9 +502,9 @@ export const customerSupabaseRepository = {
     return {
       user: {
         id: data.user.id,
-        email: data.user.email ?? params.email.trim(),
-        fullName: params.fullName.trim(),
-        mobile: params.mobile.trim(),
+        email: data.user.email ?? email,
+        fullName: fullName,
+        mobile: mobile,
         gender: normalizedGender,
         avatarUrl: null,
         role: 'customer',
@@ -966,12 +986,12 @@ export const customerSupabaseRepository = {
     }
   },
 
+  /** Writes the new list first and only then removes what is gone, so a rejected row never wipes saved addresses. */
   async syncAddresses(addresses: DeliveryAddress[]): Promise<void> {
     const userId = await getAuthenticatedUserId();
     if (!supabase || !userId) return;
-    await supabase.from('customer_addresses').delete().eq('user_id', userId);
     if (addresses.length > 0) {
-      await supabase.from('customer_addresses').insert(
+      const { error } = await supabase.from('customer_addresses').upsert(
         addresses.map((a) => ({
           id: a.id,
           user_id: userId,
@@ -979,9 +999,16 @@ export const customerSupabaseRepository = {
           line1: a.line1,
           line2: a.line2,
           is_default: a.isDefault,
-        }))
+        })),
+        { onConflict: 'user_id,id' }
       );
+      if (error) return;
     }
+    let remove = supabase.from('customer_addresses').delete().eq('user_id', userId);
+    if (addresses.length > 0) {
+      remove = remove.not('id', 'in', `(${addresses.map((a) => `"${a.id.replace(/"/g, '')}"`).join(',')})`);
+    }
+    await remove;
   },
 
   async createOrder(order: CustomerOrder): Promise<void> {

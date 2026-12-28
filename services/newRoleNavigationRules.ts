@@ -62,6 +62,7 @@ const SHOP_OWNER: RoleNavDef[] = [
   { key: "marketplace", label: "Marketplace", icon: "storefront-outline", activeIcon: "storefront", href: "/shop-owner/(tabs)/newShopMarketplace", match: under("/shop-owner/newShopMarketplace", "/shop-owner/newShopPickleDetails", "/shop-owner/newRequestPickles") },
   { key: "requests", label: "My Requests", icon: "document-text-outline", activeIcon: "document-text", href: "/shop-owner/(tabs)/newShopMyRequests", match: under("/shop-owner/newShopMyRequests", "/shop-owner/newShopRequestDetails", "/shop-owner/newShopReceiveStock", "/shop-owner/newIncomingRequests", "/shop-owner/newMyOrders"), badge: "shopPendingRequests" },
   { key: "stock", label: "My Stock", icon: "cube-outline", activeIcon: "cube", href: "/shop-owner/(tabs)/newShopStock", match: under("/shop-owner/newShopStock", "/shop-owner/newShopDeliveryHistory", "/shop-owner/newPurchaseBills") },
+  { key: "chat", label: "Chat", icon: "chatbubbles-outline", activeIcon: "chatbubbles", href: "/shop-owner/newShopBusinessInbox", match: under("/shop-owner/newShopBusinessInbox", "/shop-owner/newShopBusinessChat"), badge: "unreadChats" },
   { key: "more", label: "More", icon: "menu-outline", activeIcon: "menu", href: "/shop-owner/(tabs)/newShopMore", match: under("/shop-owner/newShopMore", "/shop-owner/newMyShop", "/shop-owner/newShopNotifications", "/shop-owner/newShopSettings", "/shop-owner/newShopHelp") },
 ];
 

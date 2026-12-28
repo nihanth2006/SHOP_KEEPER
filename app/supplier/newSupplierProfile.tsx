@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import NewSignOutButton from '@/components/common/newSignOutButton';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { View } from '@/theme/newThemedReactNative';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -55,6 +56,7 @@ export default function NewSupplierProfile() {
         <OpsMuted key={g.id}>{g.godown_name} · {[g.city, g.state].filter(Boolean).join(', ')}{g.is_active ? '' : ' · inactive'}</OpsMuted>
       ))}
       <Button title="Update details and documents" onPress={() => router.push('/supplier/newVerificationStatus' as any)} />
+      <NewSignOutButton testID="supplier-profile-signout" />
     </OpsScreen>
   );
 }

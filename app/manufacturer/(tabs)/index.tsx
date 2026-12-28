@@ -1,4 +1,3 @@
-import NewJarShowcaseStrip from '@/components/brand/newJarShowcaseStrip';
 import React, { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { ErrorBox, Grid, Hero, Loading, MfgPage, SectionTitle, Stat, money, useAsyncData } from '@/components/manufacturer/newMfgUi';
@@ -38,7 +37,6 @@ export default function ManufacturerHomeScreen() {
 
   return (
     <MfgPage title="Home" showBack={isAdmin} state={state} testID="manufacturer-home-screen">
-      <NewJarShowcaseStrip caption="Your pickles, live" />
       <Hero kicker="MANUFACTURER HOME" title={org} sub="Live figures from your orders, stock, batches and procurement." />
 
       {error ? <ErrorBox message={error} onRetry={() => reload(true)} /> : null}

@@ -64,7 +64,7 @@ export function NewSignOutConfirmation({
             Sign Out?
           </Text>
           <Text style={styles.body} testID="sign-out-confirmation-body">
-            Are you sure you want to sign out of your PicklePro account?
+            Are you sure you want to sign out of your account?
           </Text>
 
           <View style={styles.actions}>

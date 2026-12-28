@@ -50,3 +50,9 @@ test("cart lifts the floating button above its pinned checkout bar", async () =>
   assert.equal(navLiftFor("customer", "/customer/explore"), 0);
   assert.equal(navLiftFor("supplier", "/supplier/cart"), 0);
 });
+
+test("shop owner reaches the existing Business Chat from the navigation", () => {
+  const defs = navDefsForRole("shop_owner");
+  assert.equal(defs.find((d) => d.key === "chat")?.href, "/shop-owner/newShopBusinessInbox");
+  assert.equal(activeNavKey(defs, "/shop-owner/newShopBusinessInbox"), "chat");
+});

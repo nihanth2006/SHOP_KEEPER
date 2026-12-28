@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import NewSignOutButton from '@/components/common/newSignOutButton';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Fonts } from '@/constants/theme';
@@ -63,6 +64,7 @@ export default function ShopOwnerMyShopScreen() {
         <Button title="Save changes" loading={busy} disabled={busy} onPress={save} testID="shop-save-btn" />
       </Card>
       <Text style={st.muted}>Other shop owners can never see your details or requests.</Text>
+      {section === 'profile' ? <NewSignOutButton testID="shop-profile-signout" /> : null}
     </MfgPage>
   );
 }

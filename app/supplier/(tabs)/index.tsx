@@ -1,4 +1,3 @@
-import NewJarShowcaseStrip from '@/components/brand/newJarShowcaseStrip';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
@@ -56,7 +55,6 @@ export default function SupplierHomeScreen() {
 
   return (
     <OpsScreen title="Supplier Hub" showBack={false} avatarText={initials} refreshing={loading} onRefresh={load} bottomPad={116}>
-      <NewJarShowcaseStrip caption="Raw materials for our signature pickles" />
       <OpsCard>
         <View style={opsStyles.rowGap}>
           <View style={{ flex: 1 }}><OpsTitle>{org}</OpsTitle></View>

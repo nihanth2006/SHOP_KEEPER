@@ -1,4 +1,5 @@
 import React from 'react';
+import NewSignOutButton from '@/components/common/newSignOutButton';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text } from '@/theme/newThemedReactNative';
 import { Fonts } from '@/constants/theme';
@@ -11,7 +12,6 @@ import { useAppStore } from '@/store/useAppStore';
 export default function ShopSettingsScreen() {
   const router = useRouter();
   const user = useAppStore((s) => s.customerUser);
-  const signOut = useAppStore((s) => s.signOut);
   return (
     <MfgPage title="Settings" testID="shop-settings-screen">
       <Hero kicker="SHOP OWNER" title="Settings" />
@@ -21,7 +21,7 @@ export default function ShopSettingsScreen() {
         <Text style={st.muted}>Switch light and dark mode with the hanging bulb at the top of the screen.</Text>
       </Card>
       <Button title="Edit shop profile" variant="secondary" onPress={() => router.push('/shop-owner/newMyShop' as any)} />
-      <Button title="Logout" variant="danger" onPress={() => { signOut(); router.replace('/auth/login' as any); }} />
+      <NewSignOutButton />
     </MfgPage>
   );
 }

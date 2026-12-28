@@ -1,15 +1,13 @@
 import React from 'react';
+import NewSignOutButton from '@/components/common/newSignOutButton';
 import { useRouter } from 'expo-router';
-import { Button } from '@/components/common/Button';
 import { Card, Hero, MfgPage, SectionTitle, useAsyncData } from '@/components/manufacturer/newMfgUi';
 import { fetchMyShopProfile, fetchShopNotifications } from '@/services/newMfgRedesignService';
 import { LinkRow } from '@/components/shopowner/newShopUi';
-import { useAppStore } from '@/store/useAppStore';
 
-/** More: Shop Profile, Shop Details, Marketplace, requests, chat, quotations, orders, deliveries, stock and ledger, Notifications, Settings, Help and Support, Logout. */
+/** More: Shop Profile, Shop Details, Marketplace, requests, chat, quotations, orders, deliveries, stock and ledger, Notifications, Settings, Help and Support, Sign Out. */
 export default function ShopMoreScreen() {
   const router = useRouter();
-  const signOut = useAppStore((s) => s.signOut);
   const data = useAsyncData(async () => ({ profile: await fetchMyShopProfile(), unread: (await fetchShopNotifications().catch(() => [])).filter((n) => n.unread).length }));
   const p = data.data?.profile ?? null;
   const go = (path: string, params?: Record<string, string>) => () => router.push((params ? { pathname: path, params } : path) as any);
@@ -42,7 +40,7 @@ export default function ShopMoreScreen() {
         <LinkRow icon="settings-outline" title="Settings" sub="Appearance and account" onPress={go('/shop-owner/newShopSettings')} testID="shop-more-settings" />
         <LinkRow icon="help-circle-outline" title="Help and Support" sub="How requests, approval and receiving work" onPress={go('/shop-owner/newShopHelp')} testID="shop-more-help" />
       </Card>
-      <Button title="Logout" variant="danger" onPress={() => { signOut(); router.replace('/auth/login' as any); }} testID="shop-logout-btn" />
+      <NewSignOutButton testID="shop-logout-btn" />
     </MfgPage>
   );
 }

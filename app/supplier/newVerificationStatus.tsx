@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import NewSignOutButton from '@/components/common/newSignOutButton';
 import { Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -92,7 +93,6 @@ export default function SupplierVerificationStatusScreen() {
   const showToast = useAppStore((s) => s.showToast);
   const customerUser = useAppStore((s) => s.customerUser);
   const hydrateCustomerFromSupabase = useAppStore((s) => s.hydrateCustomerFromSupabase);
-  const signOut = useAppStore((s) => s.signOut);
 
   const [detail, setDetail] = useState<SupplierApplicationDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -372,16 +372,7 @@ export default function SupplierVerificationStatusScreen() {
           </View>
         )}
 
-        <Button
-          title="Sign out"
-          variant="secondary"
-          fullWidth
-          onPress={() => {
-            signOut();
-            router.replace('/auth/login');
-          }}
-          style={{ marginTop: 14 }}
-        />
+        <View style={{ marginTop: 14 }}><NewSignOutButton /></View>
       </ScrollView>
     </BurgundyCanvas>
   );

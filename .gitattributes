@@ -150,3 +150,6 @@
 # committed as normal git blobs, not via LFS. Later rules override the *.webp LFS rule above.
 # ---------------------------------------------------------------------------
 assets/newbrand/** -filter -diff -merge -text
+
+# Shop owner role card photo: small, committed as a normal git blob.
+public/assets/roles/shop_owner.jpg -filter -diff -merge -text

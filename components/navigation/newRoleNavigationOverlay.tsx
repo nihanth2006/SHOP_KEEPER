@@ -7,6 +7,8 @@ import { newBusinessChatService } from "@/services/newBusinessChatService";
 import { newSupplierOpsService } from "@/services/newSupplierOpsService";
 import { classifySupplierOrder } from "@/services/newSupplierOpsRules";
 import { fetchShopRequests } from "@/services/newMfgRedesignService";
+import { newShopBusinessService } from "@/services/newShopBusinessService";
+import { totalUnread } from "@/services/newShopBusinessRules";
 
 interface Props {
   role: NavRole;
@@ -57,7 +59,26 @@ function useLiveBadges(role: NavRole) {
       clearInterval(t);
     };
   }, [role]);
-  return { unreadChats, supplierNewOrders: supplierNew, shopPendingRequests: shopPending } as const;
+  // Shop owner Chat badge: unread messages in the same inbox the Chat screen shows.
+  const [shopUnread, setShopUnread] = useState(0);
+  useEffect(() => {
+    if (role !== "shop_owner") return;
+    let alive = true;
+    const load = () =>
+      newShopBusinessService
+        .inbox()
+        .then((rows) => alive && setShopUnread(totalUnread(rows)))
+        .catch(() => {});
+    void load();
+    const t = setInterval(load, 30000);
+    const unsubscribe = newShopBusinessService.subscribeInbox(() => void load());
+    return () => {
+      alive = false;
+      clearInterval(t);
+      unsubscribe();
+    };
+  }, [role]);
+  return { unreadChats: role === "shop_owner" ? shopUnread : unreadChats, supplierNewOrders: supplierNew, shopPendingRequests: shopPending } as const;
 }
 
 /** Role-aware floating navigation. Rendered once per role layout so it appears on every applicable screen. */

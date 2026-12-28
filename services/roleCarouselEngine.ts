@@ -142,8 +142,7 @@ export const ROLE_SLIDES: readonly RoleSlideDefinition[] = [
       'Track deliveries and shop stock.',
     ],
     ctaLabel: 'Continue as Shop Owner',
-    // No photo yet: the card shows its brand-green storefront artwork. Add /assets/roles/shop_owner.jpg and set this to use a photo.
-    imageUri: '',
+    imageUri: '/assets/roles/shop_owner.jpg',
     iconName: 'storefront',
     iconBg: '#087B2E',
     iconColor: '#F1FBEA',

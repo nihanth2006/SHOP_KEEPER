@@ -1,6 +1,6 @@
 -- Server-side input rules for the tables the app writes to.
 --
--- NOT APPLIED to the live project. Review, then apply with approval.
+-- Applied to the live project on 2026-12-28 as migration new_validation_01_input_rules.
 -- Additive only: one function and one trigger per table. No data is changed.
 -- A value is checked only when a row is inserted or when that value changes,
 -- so rows saved before these rules stay editable.

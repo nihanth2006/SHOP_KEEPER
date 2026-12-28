@@ -6,7 +6,7 @@ Status as of this change. "Not re-checked" means exactly that; it is not a pass.
 1. Shared text field wrapper (`services/newInputGuardRules.ts`): length limit, control and bidi characters removed, number and phone fields refuse letters.
 2. Shared validators (`services/newValidationRules.ts`): names, email, mobile, password, PIN, GSTIN, PAN, FSSAI, IFSC, money, counts, weights, percentages, dates, uploads.
 3. Database: existing CHECK constraints, RPC checks, RLS and guard triggers. Role and approval status cannot be set by the user.
-4. `supabase/new_validation_01_input_rules.sql` (**not applied**): formats, lengths and NaN on directly written tables.
+4. `supabase/new_validation_01_input_rules.sql` (applied to the live project on 2026-12-28): formats, lengths and NaN on directly written tables.
 
 ## Not done
 - Per-form business rules were reworked only for sign-up, onboarding, shop profile, addresses and dates. Other forms keep their existing checks plus layers 1, 3 and 4; they were not re-checked one by one.
@@ -29,8 +29,8 @@ Status as of this change. "Not re-checked" means exactly that; it is not a pass.
 4. Netlify: keep `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` set at build time. `public/_redirects` makes `/reset-password` load directly.
 5. Then test with a real inbox: request, open the link, set a password, sign in with it, confirm the old one fails, open the link again.
 
-## Applying the database rules (only with approval)
-Take a backup, run `new_validation_01_input_rules.sql`, try one save per role. To undo: `new_validation_01_rollback.sql`. No rows are modified.
+## Database rules (applied 2026-12-28)
+Verified on live: 14 triggers, bad values refused, no rows modified. Still to do: try one save per role in the app. To undo: run `new_validation_01_rollback.sql`.
 
 ## Text field inventory
 | Field | Screen | Role | Input type | Required? | Validation rules |

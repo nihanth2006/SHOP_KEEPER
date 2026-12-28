@@ -130,6 +130,7 @@ export function TopBar({
   );
   const unreadCount = Math.max(localUnreadCount, persistedUnreadIds.length);
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const wishlistCount = useAppStore((s) => s.wishlistIds.length);
 
   const _defaultAvatar =
     avatarText ?? (role === 'supplier' ? 'FP' : role === 'manufacturer' ? 'MF' : 'AR');
@@ -245,6 +246,17 @@ export function TopBar({
             </Pressable>
           ) : (
             <>
+              {(showCart || role === 'customer') && (
+                <Pressable
+                  onPress={() => router.push('/customer/wishlist')}
+                  style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+                  accessibilityLabel={wishlistCount > 0 ? `Wishlist (${wishlistCount} saved)` : 'Wishlist'}
+                  testID="topbar-wishlist-btn"
+                >
+                  <Ionicons name="heart-outline" size={23} color="#FFFFFF" />
+                  <NewCountBadge count={wishlistCount} style={styles.cartBadge} textStyle={styles.cartBadgeText} />
+                </Pressable>
+              )}
               {(showCart || role === 'customer') && (
                 <Pressable
                   onPress={() => router.push('/customer/cart')}

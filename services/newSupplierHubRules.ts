@@ -1,3 +1,4 @@
+import { parseIsoDate } from '@/services/newValidationRules';
 export type SupplierHubStockStatus = 'Available' | 'Reserved' | 'Sold Out';
 
 export type SupplierHubRequirementStatus =
@@ -273,7 +274,6 @@ export const STOCK_STATUS_OPTIONS: SupplierHubStockStatus[] = [
   'Sold Out',
 ];
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type SupplierHubMeasurementUnit = 'KG' | 'Liters';
 
@@ -390,7 +390,7 @@ export function validateIngredientInput(
     pricePerKg = Math.round(parsedPrice * 100) / 100;
   }
 
-  if (!ISO_DATE_RE.test(availableFromDate)) {
+  if (parseIsoDate(availableFromDate) === null) {
     return { ok: false, error: 'Available From Date must be in YYYY-MM-DD format.' };
   }
 
@@ -479,10 +479,10 @@ export function validateRequirementInput(
 
   const desiredPurchaseDate = normalizeText(input.desiredPurchaseDate);
   const desiredDeliveryDate = normalizeText(input.desiredDeliveryDate);
-  if (!ISO_DATE_RE.test(desiredPurchaseDate)) {
+  if (parseIsoDate(desiredPurchaseDate) === null) {
     return { ok: false, error: 'Desired Purchase Date must be in YYYY-MM-DD format.' };
   }
-  if (!ISO_DATE_RE.test(desiredDeliveryDate)) {
+  if (parseIsoDate(desiredDeliveryDate) === null) {
     return { ok: false, error: 'Desired Delivery Date must be in YYYY-MM-DD format.' };
   }
   if (desiredDeliveryDate < desiredPurchaseDate) {

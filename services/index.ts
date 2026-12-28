@@ -120,8 +120,8 @@ export const batchStep1Schema = z.object({
   targetKg: z.coerce.number().min(5, 'Target batch yield must be at least 5 kg').max(10000, 'Target yield cannot exceed 10,000 kg'),
   batchType: z.enum(['Regular', 'Trial', 'Rework']),
   productionLocation: z.string().trim().min(2, 'Production location is required'),
-  plannedStartDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter planned start date as YYYY-MM-DD'),
-  expectedCompletionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter expected completion date as YYYY-MM-DD'),
+  plannedStartDate: checked((v) => rules.validateDate(v, 'Planned start date')),
+  expectedCompletionDate: checked((v) => rules.validateDate(v, 'Expected completion date')),
 });
 
 export const batchStep4TeamSchema = z.object({
@@ -142,7 +142,7 @@ export const batchStep5PackagingSchema = z.object({
   labelVersion: z.string().min(2, 'Enter label version'),
   batchCode: z.string().min(2, 'Batch code is required'),
   storageInstructions: z.string().min(4, 'Enter storage instructions'),
-  plannedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter packaging planned date as YYYY-MM-DD'),
+  plannedDate: checked((v) => rules.validateDate(v, 'Packaging planned date')),
 });
 
 export const curingExtensionSchema = z.object({

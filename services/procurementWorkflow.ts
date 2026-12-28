@@ -1,3 +1,4 @@
+import { parseIsoDate } from '@/services/newValidationRules';
 import {
   AppNotification,
   FpoMarketplaceQuote,
@@ -26,7 +27,6 @@ export interface ProcurementValidationResult {
   error?: string;
 }
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Validates all mandatory manufacturer procurement requirement fields
@@ -48,7 +48,7 @@ export function validateProcurementRequirementInput(
     return { valid: false, error: 'Maximum budget price per unit must be greater than 0.' };
   }
   const dateTrimmed = (input.requiredDeliveryDate || '').trim();
-  if (!ISO_DATE_RE.test(dateTrimmed) || Number.isNaN(new Date(`${dateTrimmed}T00:00:00Z`).getTime())) {
+  if (parseIsoDate(dateTrimmed) === null) {
     return { valid: false, error: 'Please enter a valid required delivery date (YYYY-MM-DD).' };
   }
   if (!input.deliveryAddress || input.deliveryAddress.trim().length < 5) {

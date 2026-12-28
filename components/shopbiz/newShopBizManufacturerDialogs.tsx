@@ -1,5 +1,6 @@
 // Manufacturer-only dialog of the shop business chat: the quotation builder (create / revise). Dispatch lives on the order screen.
 // The totals shown here are a PREVIEW; the database recomputes them and is the only authority.
+import { parseIsoDate } from '@/services/newValidationRules';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,7 +11,6 @@ import { Field, money } from '@/components/manufacturer/newMfgUi';
 import type { QuoteLineInput, ShopBizQuotation, ShopBizRequestItem } from '@/services/newShopBusinessService';
 import { previewQuotation } from '@/services/newShopBusinessRules';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const addDays = (n: number): string => { const d = new Date(Date.now() + n * 86400000); return d.toISOString().slice(0, 10); };
 
 export interface QuoteDraftValues {
@@ -61,10 +61,10 @@ export function QuotationBuilderModal({ visible, items, previous, busy, error, o
     if (n > i.packets_requested) problems.push(`${i.product_name} ${i.packet_grams} g: at most ${i.packets_requested} packets were requested.`);
     if (n > 0 && !(lineInputs[idx].pricePerKg > 0)) problems.push(`${i.product_name} ${i.packet_grams} g: enter a price per kg.`);
   });
-  if (!DATE_RE.test(readyOn) && readyOn) problems.push('Preparation date must look like 2026-12-31.');
+  if (parseIsoDate(readyOn) === null && readyOn) problems.push('Preparation date must look like 2026-12-31.');
   if (readyOn && dispatchOn && readyOn > dispatchOn) problems.push('Dispatch cannot be before the preparation is finished.');
-  if (!DATE_RE.test(dispatchOn) && dispatchOn) problems.push('Dispatch date must look like 2026-12-31.');
-  if (!DATE_RE.test(deliverOn) && deliverOn) problems.push('Delivery date must look like 2026-12-31.');
+  if (parseIsoDate(dispatchOn) === null && dispatchOn) problems.push('Dispatch date must look like 2026-12-31.');
+  if (parseIsoDate(deliverOn) === null && deliverOn) problems.push('Delivery date must look like 2026-12-31.');
   const vd = Number(validity);
   if (!(vd >= 1 && vd <= 30)) problems.push('Validity must be 1 to 30 days.');
 

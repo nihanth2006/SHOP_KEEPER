@@ -1,4 +1,5 @@
 // Combo offers: shared types and the arithmetic the screens show. The server (new_combo_offers_live / new_mfg_combo_upsert) is the authority.
+import { parseIsoDate } from '@/services/newValidationRules';
 import type { CartItem } from '@/types';
 import type { CartAvailabilityValidationResult } from '@/services/newOutOfStockRules';
 
@@ -41,8 +42,7 @@ export function comboTotals(lines: Array<{ unitPrice: number; quantity: number }
   return { original, jars, savings, discountPct: original > 0 && savings > 0 ? Math.round((savings / original) * 100) : 0 };
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const realDate = (s: string) => DATE.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+const realDate = (s: string) => parseIsoDate(s) !== null;
 export function validDate(s: string): boolean { try { return realDate(s); } catch { return false; } }
 
 /** First problem with a combo form, or null when it can be sent to the server. */

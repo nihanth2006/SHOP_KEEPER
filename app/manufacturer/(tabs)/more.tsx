@@ -40,6 +40,7 @@ export default function ManufacturerMoreScreen() {
 
   // Four groups only. Procurement, production, orders and stock live in Workflow / Home / Inventory, so they are not repeated here.
   const customerItems: MoreMenuItem[] = [
+    { icon: 'return-down-back-outline', title: 'Returns & Replacements', sub: 'Review customer requests and send replacements', route: '/manufacturer/newReturnRequests', testID: 'more-returns-btn' },
     { icon: 'analytics-outline', title: 'Demand Forecasting', sub: '12-month history, next 2 months and recommended production', route: '/manufacturer/demand-forecasting', testID: 'more-demand-forecasting-btn' },
     { icon: 'restaurant-outline', title: 'Taste Feedback & Complaint Intelligence', sub: `Six taste classes by pickle and batch · ${openComplaints} open general complaints are kept separate`, route: '/manufacturer/taste-complaint-classification', testID: 'more-taste-complaints-btn' },
     { icon: 'calculator-outline', title: 'Recipe Batch Cost Simulator', sub: 'Cost lines, margins 25/30/40/custom and per-size selling prices', route: '/manufacturer/tools/cost-simulator', testID: 'more-cost-simulator-btn' },

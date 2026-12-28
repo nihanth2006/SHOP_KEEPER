@@ -126,7 +126,7 @@ export const SCREEN_PARENTS: Readonly<Record<string, string>> = Object.fromEntri
   ),
   ...childrenOf(
     '/manufacturer/(tabs)/more',
-    '/manufacturer/profile', '/manufacturer/settings', '/manufacturer/complaints', '/manufacturer/demand-forecasting',
+    '/manufacturer/profile', '/manufacturer/settings', '/manufacturer/complaints', '/manufacturer/newReturnRequests', '/manufacturer/demand-forecasting',
     '/manufacturer/newComboOffers',
     '/manufacturer/tools/cost-simulator', '/manufacturer/tools/notebook-digitization', '/manufacturer/notebook-digitization',
     '/manufacturer/newSalesVerification', '/manufacturer/newPricePublish', '/manufacturer/newProcurementRecords',

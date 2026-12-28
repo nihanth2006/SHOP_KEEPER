@@ -9,7 +9,6 @@ import {
 } from '@/components/common/newCustomerThemeCanvas';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
 import { TopBar } from '@/components/common/TopBar';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { NewUserProfileAvatar } from '@/components/common/newUserProfileAvatar';
 import { NewPhotoAdjusterModal } from '@/components/common/newPhotoAdjusterModal';
 import {
@@ -30,13 +29,10 @@ export default function CustomerSettingsScreen() {
   const customerUser = useAppStore((s) => s.customerUser);
   const updateCustomerAvatarUrl = useAppStore((s) => s.updateCustomerAvatarUrl);
   const showToast = useAppStore((s) => s.showToast);
-  const resetDemoData = useAppStore((s) => s.resetDemoData);
   const clearLocalAuthSession = useAppStore((s) => s.clearLocalAuthSession);
   const { t } = useTranslation();
 
   const [orderAlerts, setOrderAlerts] = useState(true);
-  const [promoAlerts, setPromoAlerts] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -168,7 +164,7 @@ export default function CustomerSettingsScreen() {
             <Ionicons name="chevron-forward" size={16} color={Burgundy.goldLight} />
           </Pressable>
 
-          <View style={styles.row}>
+          <View style={[styles.row, styles.lastRow]}>
             <View style={styles.rowCopy}>
               <Text style={styles.rowTitle}>{t('customer.settings.orderAlerts', 'Order & dispatch updates')}</Text>
               <Text style={styles.rowSub}>{t('customer.settings.orderAlertsSub', 'Recorded fulfilment milestones')}</Text>
@@ -181,29 +177,6 @@ export default function CustomerSettingsScreen() {
             />
           </View>
 
-          <View style={[styles.row, styles.lastRow]}>
-            <View style={styles.rowCopy}>
-              <Text style={styles.rowTitle}>{t('customer.settings.promoAlerts', 'Seasonal harvest announcements')}</Text>
-              <Text style={styles.rowSub}>{t('customer.settings.promoAlertsSub', 'New Avakaya & Gongura batches')}</Text>
-            </View>
-            <Switch
-              value={promoAlerts}
-              onValueChange={setPromoAlerts}
-              trackColor={{ true: Burgundy.chilliRed, false: 'rgba(221, 245, 208, 0.22)' }}
-              thumbColor={Burgundy.cream}
-            />
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <FrostedBackdrop />
-          <Pressable onPress={() => setConfirmReset(true)} style={[styles.row, styles.lastRow]}>
-            <View style={styles.rowCopy}>
-              <Text style={styles.rowTitle}>{t('customer.settings.resetDemo', 'Reset prototype demo data')}</Text>
-              <Text style={styles.rowSub}>{t('customer.settings.resetDemoSub', 'Clear locally stored demo orders, returns & notifications')}</Text>
-            </View>
-            <Ionicons name="refresh-outline" size={18} color={Burgundy.goldLight} />
-          </Pressable>
         </View>
 
         <Pressable
@@ -213,18 +186,6 @@ export default function CustomerSettingsScreen() {
           <Text style={styles.signOutText}>{t('customer.settings.signOut', 'Sign Out')}</Text>
         </Pressable>
       </ScrollView>
-
-      <ConfirmDialog
-        visible={confirmReset}
-        title={t('customer.settings.resetConfirmTitle', 'Reset demo data?')}
-        message={t('customer.settings.resetConfirmMessage', 'This restores all orders, cart items, inventory lots, and batches to the initial demo state.')}
-        confirmLabel="Reset"
-        onConfirm={() => {
-          resetDemoData();
-          setConfirmReset(false);
-        }}
-        onCancel={() => setConfirmReset(false)}
-      />
 
       <NewSignOutConfirmation
         visible={signOutConfirmOpen}

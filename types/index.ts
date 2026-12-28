@@ -185,9 +185,15 @@ export interface ReturnRequest {
   productName: string;
   reason: string;
   notes: string;
-  status: 'UNDER REVIEW' | 'APPROVED' | 'COMPLETED';
+  status: 'UNDER REVIEW' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
   createdAt: string;
   image?: string;
+  reviewNote?: string | null;
+  refundId?: string | null;
+  resolution?: 'REFUND' | 'REPLACEMENT' | null;
+  replacementStatus?: 'PREPARING' | 'DISPATCHED' | 'DELIVERED' | null;
+  courier?: string | null;
+  tracking?: string | null;
 }
 
 export interface ComplaintRecord {

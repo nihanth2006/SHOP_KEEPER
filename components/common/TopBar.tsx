@@ -208,9 +208,8 @@ export function TopBar({
           { icon: 'compass-outline' as const, label: 'Explore Pickles', route: '/customer/(tabs)/explore' },
           { icon: 'sparkles-outline' as const, label: 'Taste Matcher', route: '/customer/(tabs)/taste' },
           { icon: 'cube-outline' as const, label: 'My Orders', route: '/customer/orders' },
-          { icon: 'heart-outline' as const, label: 'Wishlist', route: '/customer/wishlist' },
           { icon: 'location-outline' as const, label: 'Saved Addresses', route: '/customer/addresses' },
-          { icon: 'chatbubble-ellipses-outline' as const, label: 'Support & Returns', route: '/customer/support' },
+          { icon: 'chatbubble-ellipses-outline' as const, label: 'Customer Support', route: '/customer/support' },
           { icon: 'settings-outline' as const, label: 'Settings', route: '/customer/settings' },
         ];
 

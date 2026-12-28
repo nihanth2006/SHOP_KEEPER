@@ -100,6 +100,7 @@ export default function ManufacturerLayout() {
       <Stack.Screen name="newOutStockManagement" />
       <Stack.Screen name="newCustomerOrders" />
       <Stack.Screen name="newCustomerOrderDetails" />
+      <Stack.Screen name="newReturnRequests" />
       <Stack.Screen name="onboarding-status" />
       <Stack.Screen name="admin-approvals" />
       <Stack.Screen name="newAdminAnalytics" />

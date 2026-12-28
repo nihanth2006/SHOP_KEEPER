@@ -46,6 +46,7 @@ import {
   fetchCustomerReturnsApi,
   submitCustomerReturnApi,
 } from '@/services/newReturnTicketService';
+import { productNameFromLabel, returnStatusLabel, returnStatusTone, uploadedReturnImage } from '@/services/newReturnRules';
 
 const REASONS = ['Damaged jar', 'Oil leakage', 'Wrong item delivered', 'Seal broken'];
 
@@ -259,9 +260,7 @@ export default function CustomerReturnsScreen() {
       setUploadedPhotoName(uploaded.data.fileName);
       showToast('Photo uploaded to secure storage');
     } else {
-      setUploadedPhotoUrl(picked.previewUri);
-      setUploadedPhotoName(picked.name);
-      showToast(uploaded.error ? `Attached locally (${uploaded.error})` : 'Photo attached');
+      showToast(uploaded.error || 'The photo could not be uploaded. Please try again.', 'error');
     }
   };
 
@@ -310,10 +309,11 @@ export default function CustomerReturnsScreen() {
         const res = await submitCustomerReturnApi({
           orderId: currentOrder.id,
           orderNumber: currentOrder.orderNumber,
-          productName: selectedProduct,
+          productId: selectedItemObj?.productId,
+          productName: productNameFromLabel(selectedProduct),
           reason,
           notes: notes.trim(),
-          image: uploadedPhotoUrl ?? selectedItemObj?.image ?? null,
+          image: uploadedReturnImage(uploadedPhotoUrl),
         });
 
         if (!res.ok || !res.returnRequest) {
@@ -570,14 +570,7 @@ export default function CustomerReturnsScreen() {
                 <FrostedBackdrop />
                 <View style={styles.cardTop}>
                   <Text style={styles.ref}>{r.id}</Text>
-                  <StatusBadge
-                    label={r.status}
-                    tone={
-                      r.status === 'COMPLETED' || r.status === 'APPROVED'
-                        ? 'green'
-                        : 'amber'
-                    }
-                  />
+                  <StatusBadge label={returnStatusLabel(r)} tone={returnStatusTone(r)} />
                 </View>
                 <View style={styles.cardBodyRow}>
                   {r.image && (
@@ -589,6 +582,8 @@ export default function CustomerReturnsScreen() {
                       Order #{r.orderId} · {r.reason}
                     </Text>
                     <Text style={styles.cardNotes}>{r.notes}</Text>
+                    {r.reviewNote ? <Text style={styles.cardMeta}>Manufacturer: {r.reviewNote}</Text> : null}
+                    {r.courier ? <Text style={styles.cardMeta}>Replacement via {[r.courier, r.tracking].filter(Boolean).join(' · ')}</Text> : null}
                   </View>
                 </View>
               </View>

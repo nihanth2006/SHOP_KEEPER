@@ -1,3 +1,4 @@
+import { productNameFromLabel } from './newReturnRules';
 import type { ReturnRequest } from '@/types';
 import {
   getOrderStatusLabel,
@@ -66,11 +67,12 @@ export function findExistingReturnTicketForOrder(
   order: Pick<ReturnEligibleOrderSummary, 'id' | 'orderNumber'>,
   productName?: string
 ): ReturnRequest | undefined {
-  const targetProduct = productName ? productName.trim().toLowerCase() : '';
+  const targetProduct = productName ? productNameFromLabel(productName).toLowerCase() : '';
   return returns.find((r) => {
-    if (!doesReturnMatchOrder(r, order)) return false;
+    // A rejected request does not block a new one (the database allows it too).
+    if (r.status === 'REJECTED' || !doesReturnMatchOrder(r, order)) return false;
     if (!targetProduct) return true;
-    return String(r.productName ?? '').trim().toLowerCase() === targetProduct;
+    return productNameFromLabel(String(r.productName ?? '')).toLowerCase() === targetProduct;
   });
 }
 

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import NewReveal from '@/components/motion/newReveal';
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Burgundy, Fonts, Radii, WebGlassStyle } from '@/constants/theme';
 import {
@@ -30,7 +29,6 @@ const FAQS = [
 ];
 
 export default function CustomerSupportScreen() {
-  const router = useRouter();
   const showToast = useAppStore((s) => s.showToast);
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const [requestingCallback, setRequestingCallback] = useState(false);
@@ -66,24 +64,6 @@ export default function CustomerSupportScreen() {
             <Text style={styles.heroSub}>
               MA INTI PACHALLU Care · Mon–Sat, 8:00 AM – 8:00 PM IST
             </Text>
-          </View>
-        </View>
-
-        <View style={styles.quickRow}>
-          <View style={styles.half}>
-            <Button
-              title="Returns & refunds"
-              variant="secondary"
-              compact
-              onPress={() => router.push('/customer/returns')}
-            />
-          </View>
-          <View style={styles.half}>
-            <Button
-              title="File complaint"
-              compact
-              onPress={() => router.push('/customer/complaints')}
-            />
           </View>
         </View>
 
@@ -152,8 +132,6 @@ const styles = StyleSheet.create({
   heroCopy: { flex: 1, gap: 3 },
   heroTitle: { fontFamily: Fonts.serif, fontSize: 22, color: Burgundy.cream },
   heroSub: { fontFamily: Fonts.sans, fontSize: 11, color: Burgundy.creamSoft },
-  quickRow: { flexDirection: 'row', gap: 10, marginBottom: 18 },
-  half: { flex: 1 },
   sectionHeaderPill: {
     alignSelf: 'flex-start',
     backgroundColor: CustomerThemePalette.elevatedSurface,

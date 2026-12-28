@@ -5,10 +5,12 @@ import {
   invokeSupabaseEdgeFunction,
   isEdgeFunctionUnavailable,
 } from './newSupabaseEdgeClient';
+import { mapReturnExtras } from './newReturnWorkflowService';
 
 export interface SubmitCustomerReturnPayload {
   orderId: string;
   orderNumber?: string;
+  productId?: string;
   productName: string;
   reason: string;
   notes: string;
@@ -32,6 +34,7 @@ function mapCustomerReturnRow(row: any): ReturnRequest {
     status: String(row.status ?? 'PENDING') as ReturnRequest['status'],
     createdAt: String(row.created_at ?? new Date().toISOString()),
     image: row.image ? String(row.image) : undefined,
+    ...mapReturnExtras(row),
   };
 }
 
@@ -48,7 +51,10 @@ export async function fetchCustomerReturnsApi(): Promise<ReturnRequest[]> {
     { action: 'list' }
   );
   if (res.ok && Array.isArray(res.data?.returns)) {
-    return res.data.returns;
+    // Replacement progress is read straight from the customer's own rows (row level security).
+    const { data: rows } = supabase ? await supabase.from('customer_returns').select('*') : { data: null };
+    const extras = new Map((rows ?? []).map((row: any) => [row.id, mapReturnExtras(row)]));
+    return res.data.returns.map((r) => ({ ...r, ...extras.get(r.id) }));
   }
 
   if (isEdgeFunctionUnavailable(res) && supabase && isSupabaseConfigured()) {
@@ -117,77 +123,15 @@ export async function submitCustomerReturnApi(
       return { ok: false, error: 'Please sign in to submit a return or refund ticket.' };
     }
 
-    // 1. Verify order ownership and delivered eligibility under RLS
-    const { data: orderRow, error: orderErr } = await supabase
-      .from('customer_orders')
-      .select('id, user_id, status')
-      .eq('id', orderId)
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (orderErr) {
-      return { ok: false, error: orderErr.message || 'Unable to verify order ownership.' };
+    // The same database function the Edge Function uses: it checks ownership, delivery, the return window and duplicates.
+    const { data, error } = await supabase.rpc('new_create_return', {
+      p_payload: { orderId, productId: payload.productId ?? null, productName, reason, notes },
+    });
+    const created = (data as { returnRequest?: ReturnRequest } | null)?.returnRequest;
+    if (error || !created) {
+      return { ok: false, duplicate: error?.code === '23505', error: error?.message || 'Unable to save return request.' };
     }
-    if (!orderRow) {
-      return { ok: false, error: 'Order not found for your account.' };
-    }
-    const normalizedStatus = String(orderRow.status ?? '')
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, '_');
-    if (normalizedStatus !== 'DELIVERED' && normalizedStatus !== 'RETURN_REQUESTED') {
-      return {
-        ok: false,
-        error: 'Return requests can only be submitted for delivered orders.',
-      };
-    }
-
-    // 2. Duplicate prevention check for same order + product
-    const { data: existing } = await supabase
-      .from('customer_returns')
-      .select('id, status')
-      .eq('user_id', userId)
-      .eq('order_id', orderId)
-      .ilike('product_name', productName)
-      .limit(1);
-
-    if (existing && existing.length > 0) {
-      return {
-        ok: false,
-        duplicate: true,
-        error: `A return ticket (${existing[0].id}) already exists for "${productName}" in order #${orderId}.`,
-      };
-    }
-
-    const returnId = `RET-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
-    const nowIso = new Date().toISOString();
-
-    const { data: created, error: insErr } = await supabase
-      .from('customer_returns')
-      .insert({
-        id: returnId,
-        user_id: userId,
-        order_id: orderId,
-        product_name: productName,
-        reason,
-        notes,
-        status: 'PENDING',
-        created_at: nowIso,
-      })
-      .select('*')
-      .single();
-
-    if (insErr || !created) {
-      return {
-        ok: false,
-        error: insErr?.message || 'Unable to save return request.',
-      };
-    }
-
-    return {
-      ok: true,
-      returnRequest: mapCustomerReturnRow(created),
-    };
+    return { ok: true, returnRequest: created };
   }
 
   return {

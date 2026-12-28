@@ -123,12 +123,6 @@ export default function CustomerProfileScreen() {
       route: '/customer/addresses',
     },
     {
-      icon: 'heart-outline',
-      title: t('customer.profile.menu.wishlistTitle', 'Wishlist'),
-      sub: t('customer.profile.menu.wishlistSub', '{{count}} saved products', { count: wishlistCount }),
-      route: '/customer/wishlist',
-    },
-    {
       icon: 'notifications-outline',
       title: 'Restock Alerts (Notify Me)',
       sub:
@@ -150,12 +144,6 @@ export default function CustomerProfileScreen() {
       route: '/customer/taste-feedback',
     },
     {
-      icon: 'warning-outline',
-      title: t('customer.profile.menu.complaintsTitle', 'Complaints'),
-      sub: t('customer.profile.menu.complaintsSub', 'Report quality or packaging issue'),
-      route: '/customer/complaints',
-    },
-    {
       icon: 'help-buoy-outline',
       title: t('customer.profile.menu.supportTitle', 'Customer support'),
       sub: t('customer.profile.menu.supportSub', 'FAQs & active tickets'),
@@ -164,7 +152,7 @@ export default function CustomerProfileScreen() {
     {
       icon: 'settings-outline',
       title: t('customer.profile.menu.settingsTitle', 'Settings'),
-      sub: t('customer.profile.menu.settingsSub', 'Language, privacy and demo controls'),
+      sub: t('customer.profile.menu.settingsSub', 'Language and notifications'),
       route: '/customer/settings',
     },
   ];

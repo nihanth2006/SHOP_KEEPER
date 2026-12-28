@@ -16,6 +16,7 @@ import { BrandPalette, Burgundy, Fonts, Radii, Shadows, WebGlassStyle } from '@/
 import { BurgundyCanvas } from '@/components/common/BurgundyCanvas';
 import { FrostedBackdrop } from '@/components/common/FrostedBackdrop';
 import { TopBar } from '@/components/common/TopBar';
+import NewReturnRequestsPanel from '@/components/manufacturer/newReturnRequestsPanel';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { NewOrderInvoiceModal } from '@/components/orders/newOrderInvoiceModal';
 import { NewBatchAllocationHistory } from '@/components/manufacturer/newBatchAllocationHistory';
@@ -631,6 +632,8 @@ export default function ManufacturerCustomerOrderDetailsScreen() {
               )}
             </View>
           )}
+
+          {activeFulfillmentId ? <NewReturnRequestsPanel fulfillmentId={activeFulfillmentId} /> : null}
 
           {/* Customer Details */}
           <View style={[styles.card, WebGlassStyle.card(18)]}>

@@ -26,7 +26,6 @@ const CUSTOMER: RoleNavDef[] = [
   { key: "home", label: "Home", icon: "home-outline", activeIcon: "home", href: "/customer/(tabs)", match: exact("/customer") },
   { key: "explore", label: "Explore pickles", icon: "search-outline", activeIcon: "search", href: "/customer/(tabs)/explore", match: under("/customer/explore", "/customer/product") },
   { key: "taste", label: "Taste matcher", icon: "sparkles-outline", activeIcon: "sparkles", href: "/customer/(tabs)/taste", match: under("/customer/taste", "/customer/taste-results", "/customer/taste-feedback") },
-  { key: "wishlist", label: "Wishlist", icon: "heart-outline", activeIcon: "heart", href: "/customer/wishlist", match: under("/customer/wishlist") },
   { key: "orders", label: "My orders", icon: "receipt-outline", activeIcon: "receipt", href: "/customer/orders", match: under("/customer/orders", "/customer/order", "/customer/tracking", "/customer/returns", "/customer/complaints") },
   { key: "profile", label: "Profile", icon: "person-outline", activeIcon: "person", href: "/customer/(tabs)/profile", match: under("/customer/profile", "/customer/settings", "/customer/addresses", "/customer/support") },
 ];

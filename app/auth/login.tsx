@@ -28,6 +28,7 @@ import {
 } from '@/constants/theme';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useAppStore } from '@/store/useAppStore';
+import { validateNewPassword, validatePasswordConfirmation } from '@/services/newValidationRules';
 import { LoginFormValues, loginSchema } from '@/services';
 import {
   type AuthPortalRole,
@@ -288,12 +289,11 @@ export default function LoginScreen() {
 
   const handleCompleteInvitePassword = async () => {
     setInviteError(null);
-    if (invitePassword.length < 8) {
-      setInviteError('Choose a password with at least 8 characters.');
-      return;
-    }
-    if (invitePassword !== inviteConfirmPassword) {
-      setInviteError('Passwords do not match.');
+    const invalid =
+      validateNewPassword(invitePassword) ??
+      validatePasswordConfirmation(invitePassword, inviteConfirmPassword);
+    if (invalid) {
+      setInviteError(invalid);
       return;
     }
 
@@ -437,26 +437,12 @@ export default function LoginScreen() {
   };
 
   const handleSendPasswordReset = async () => {
-    const trimmed = resetEmail.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setResetFeedback({ ok: false, text: 'Enter a valid registered email address.' });
-      return;
-    }
+    if (resetBusy) return;
     setResetBusy(true);
     setResetFeedback(null);
-    const res = await customerSupabaseRepository.resetPasswordForEmail(trimmed);
+    const res = await customerSupabaseRepository.resetPasswordForEmail(resetEmail);
     setResetBusy(false);
-    if (res.ok) {
-      setResetFeedback({
-        ok: true,
-        text: 'Password reset link sent. Check your inbox and spam folder.',
-      });
-    } else {
-      setResetFeedback({
-        ok: false,
-        text: res.error ?? 'Unable to send password reset email.',
-      });
-    }
+    setResetFeedback({ ok: res.ok, text: res.message });
   };
 
   const frameWidth = Math.min(windowWidth, 460);

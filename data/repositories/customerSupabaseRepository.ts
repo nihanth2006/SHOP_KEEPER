@@ -1,3 +1,6 @@
+import * as Linking from 'expo-linking';
+import { normalizeEmail, validateEmail } from '@/services/newValidationRules';
+import { describeResetRequest, RESET_COOLDOWN_SECONDS } from '@/services/newPasswordRecoveryRules';
 import { normalizeAuthorizedRoles } from '@/services/newAuthorizedRolesRules';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { getPickleProImage } from '@/data/mock/images';
@@ -313,6 +316,17 @@ async function resolveAuthContextFromSupabase(userId: string) {
   };
 }
 
+const resetRequestedAt = new Map<string, number>();
+
+/** The web app's own address, so local and production links each return to where they were asked from. */
+function passwordResetRedirectUrl(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/reset-password`;
+  }
+  const site = (process.env.EXPO_PUBLIC_SITE_URL ?? '').trim().replace(/\/+$/, '');
+  return site ? `${site}/reset-password` : Linking.createURL('reset-password');
+}
+
 export const customerSupabaseRepository = {
   isConfigured(): boolean {
     return isSupabaseConfigured();
@@ -388,26 +402,29 @@ export const customerSupabaseRepository = {
     return { ok: true };
   },
 
-  async resetPasswordForEmail(email: string): Promise<{ ok: boolean; error?: string }> {
+  /** One reset request per address per minute from this device; the server limits apply as well. */
+  async resetPasswordForEmail(email: string): Promise<{ ok: boolean; message: string; error?: string }> {
+    const fail = (message: string) => ({ ok: false, message, error: message });
     if (!supabase) {
-      return { ok: false, error: 'Supabase is not configured' };
+      return fail('Supabase is not configured');
     }
-    const trimmed = email.trim();
-    if (!trimmed) {
-      return { ok: false, error: 'Enter your email address first' };
+    const invalid = validateEmail(email);
+    if (invalid) return fail(invalid);
+    const address = normalizeEmail(email);
+    const wait = Math.ceil(((resetRequestedAt.get(address) ?? 0) + RESET_COOLDOWN_SECONDS * 1000 - Date.now()) / 1000);
+    if (wait > 0) return fail(`Please wait ${wait} seconds before requesting another link.`);
+
+    let result: ReturnType<typeof describeResetRequest>;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(address, {
+        redirectTo: passwordResetRedirectUrl(),
+      });
+      result = describeResetRequest(error);
+    } catch (err: any) {
+      result = describeResetRequest({ message: err?.message ?? 'network' });
     }
-    const redirectTo =
-      typeof window !== 'undefined' && window.location?.origin
-        ? `${window.location.origin}/reset-password`
-        : undefined;
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      trimmed,
-      redirectTo ? { redirectTo } : undefined
-    );
-    if (error) {
-      return { ok: false, error: error.message };
-    }
-    return { ok: true };
+    if (result.ok) resetRequestedAt.set(address, Date.now());
+    return result.ok ? result : fail(result.message);
   },
 
   async signUpCustomer(params: {

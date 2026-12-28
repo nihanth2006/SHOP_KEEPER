@@ -1,3 +1,4 @@
+import { hasRecoveryMarker } from '@/lib/newRecoveryMarker';
 import React, { useEffect, useState } from 'react';
 import { Platform, View } from '@/theme/newThemedReactNative';
 import { LeafLoadingIndicator } from '@/theme/newThemedLeafLoadingIndicator';
@@ -49,6 +50,7 @@ export default function EntryIndex() {
 
     if (
       linkType === 'recovery' ||
+      hasRecoveryMarker() ||
       passwordRecoveryActive ||
       hasCode ||
       hasTokenHash ||

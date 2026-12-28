@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from '@/theme/newThemedReactNative';
+import '@/lib/newRecoveryMarker';
 import { emitNetworkFailure, isNetworkFetchError } from '@/services/newNetworkFailureBus';
 
 const supabaseUrl = (

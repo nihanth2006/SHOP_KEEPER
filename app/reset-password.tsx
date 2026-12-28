@@ -11,6 +11,7 @@ import {
   View,
 } from '@/theme/newThemedReactNative';
 import { useRouter } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Burgundy, Colors, Fonts, Radii, Shadows, WebGlassStyle } from '@/constants/theme';
@@ -21,6 +22,9 @@ import { Button } from '@/components/common/Button';
 import { supabase } from '@/lib/supabase';
 import { customerSupabaseRepository } from '@/data/repositories/customerSupabaseRepository';
 import { useAppStore } from '@/store/useAppStore';
+import { clearRecoveryMarker, hasRecoveryMarker, markRecovery } from '@/lib/newRecoveryMarker';
+import { describeUpdateError, parseRecoveryLink } from '@/services/newPasswordRecoveryRules';
+import { LIMITS, validateNewPassword, validatePasswordConfirmation } from '@/services/newValidationRules';
 
 type RecoveryStatus = 'verifying' | 'ready' | 'error';
 
@@ -67,7 +71,11 @@ export default function ResetPasswordScreen() {
     null
   );
 
-  const resolvedRef = useRef(false);
+  const submittingRef = useRef(false);
+  // On phones the recovery link opens the app as a deep link; on the web it is the page address.
+  const openedUrl = Linking.useURL();
+  // The web reads window.location below; re-running on the hook's late value would overwrite the result.
+  const deepLink = Platform.OS === 'web' ? null : openedUrl;
 
   useEffect(() => {
     if (!supabase) {
@@ -81,7 +89,8 @@ export default function ResetPasswordScreen() {
 
     const markReady = (email?: string | null) => {
       if (!active) return;
-      resolvedRef.current = true;
+      markRecovery();
+      setPasswordRecoveryActive(true);
       if (email) setAccountEmail(email);
       setStatusError(null);
       setStatus('ready');
@@ -89,150 +98,59 @@ export default function ResetPasswordScreen() {
 
     const markError = (message: string) => {
       if (!active) return;
-      resolvedRef.current = true;
+      clearRecoveryMarker();
       setPasswordRecoveryActive(false);
       setStatusError(message);
       setStatus('error');
     };
 
     const { data: authSub } = client.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      if (event === 'PASSWORD_RECOVERY') {
-        setPasswordRecoveryActive(true);
-        markReady(session?.user?.email ?? null);
-      }
+      if (event === 'PASSWORD_RECOVERY') markReady(session?.user?.email ?? null);
     });
 
     const verifyRecoverySession = async () => {
       try {
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          const preHashRaw = window.location.hash.startsWith('#')
-            ? window.location.hash.slice(1)
-            : '';
-          const preHashParams = new URLSearchParams(preHashRaw);
-          const preSearchParams = new URLSearchParams(window.location.search);
+        const onWeb = Platform.OS === 'web' && typeof window !== 'undefined';
+        const url = onWeb ? window.location.href : (deepLink ?? '');
+        const link = parseRecoveryLink(url);
+        const cleanAddress = () => {
+          if (onWeb) window.history.replaceState({}, document.title, window.location.pathname);
+        };
 
-          const urlError = preHashParams.get('error') || preSearchParams.get('error');
-          const urlErrorCode =
-            preHashParams.get('error_code') || preSearchParams.get('error_code');
-          const urlErrorDesc =
-            preHashParams.get('error_description') || preSearchParams.get('error_description');
-
-          if (urlError || urlErrorCode || urlErrorDesc) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-            const decoded = urlErrorDesc
-              ? decodeURIComponent(urlErrorDesc.replace(/\+/g, ' '))
-              : null;
-            markError(formatRecoveryError(decoded, urlErrorCode || urlError));
-            return;
-          }
-
-          // Await initializePromise via getSession() first so detectSessionInUrl finishes cleanly
-          const initialSessionRes = await client.auth.getSession();
-
-          // Re-read URL params AFTER initializePromise has had a chance to consume & clear them
-          const hashRaw = window.location.hash.startsWith('#')
-            ? window.location.hash.slice(1)
-            : '';
-          const hashParams = new URLSearchParams(hashRaw);
-          const searchParams = new URLSearchParams(window.location.search);
-
-          const code = searchParams.get('code');
-          const tokenHash = searchParams.get('token_hash') || hashParams.get('token_hash');
-          const linkType = (
-            hashParams.get('type') ||
-            searchParams.get('type') ||
-            ''
-          ).toLowerCase();
-          const accessToken = hashParams.get('access_token');
-          const refreshToken = hashParams.get('refresh_token');
-
-          if (
-            useAppStore.getState().passwordRecoveryActive &&
-            initialSessionRes.data.session
-          ) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-            markReady(initialSessionRes.data.session.user?.email ?? null);
-            return;
-          }
-
-          // PKCE callback (?code=...) — only if still present in URL after initializePromise
-          if (code) {
-            const { data, error } = await client.auth.exchangeCodeForSession(code);
-            window.history.replaceState({}, document.title, window.location.pathname);
-            if (error || !data.session) {
-              // If initializePromise exchanged it concurrently, verify session before showing error
-              const postCodeSession = await client.auth.getSession();
-              if (postCodeSession.data.session) {
-                setPasswordRecoveryActive(true);
-                markReady(postCodeSession.data.session.user?.email ?? null);
-                return;
-              }
-              markError(formatRecoveryError(error?.message));
-              return;
-            }
-            setPasswordRecoveryActive(true);
-            markReady(data.session.user?.email ?? null);
-            return;
-          }
-
-          // Token hash callback (?token_hash=...&type=recovery)
-          if (tokenHash && (!linkType || linkType === 'recovery')) {
-            const { data, error } = await client.auth.verifyOtp({
-              token_hash: tokenHash,
-              type: 'recovery',
-            });
-            window.history.replaceState({}, document.title, window.location.pathname);
-            if (error || !data.session) {
-              markError(formatRecoveryError(error?.message));
-              return;
-            }
-            setPasswordRecoveryActive(true);
-            markReady(data.session.user?.email ?? null);
-            return;
-          }
-
-          // Implicit grant callback (#access_token=...&refresh_token=...&type=recovery)
-          if (accessToken && refreshToken) {
-            const { data, error } = await client.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken,
-            });
-            window.history.replaceState({}, document.title, window.location.pathname);
-            if (error || !data.session) {
-              markError(formatRecoveryError(error?.message));
-              return;
-            }
-            setPasswordRecoveryActive(true);
-            markReady(data.session.user?.email ?? null);
-            return;
-          }
-
-          // Fallback: if Supabase detectSessionInUrl processed the hash/code before mount
-          if (initialSessionRes.data.session) {
-            markReady(initialSessionRes.data.session.user?.email ?? null);
-            return;
-          }
-        } else {
-          const { data } = await client.auth.getSession();
-          if (data.session) {
-            markReady(data.session.user?.email ?? null);
-            return;
-          }
+        if (link.kind === 'error') {
+          cleanAddress();
+          markError(formatRecoveryError(link.description, link.code));
+          return;
         }
 
-        // Wait briefly in case PASSWORD_RECOVERY event fires asynchronously right after _initialize()
-        await new Promise((resolve) => setTimeout(resolve, 350));
-        if (!active || resolvedRef.current) return;
+        // Waits for the client to finish reading the address itself.
+        const current = (await client.auth.getSession()).data.session;
 
-        const retrySession = await client.auth.getSession();
-        if (retrySession.data.session) {
-          markReady(retrySession.data.session.user?.email ?? null);
+        // Only a session that came from a recovery link may set a new password here.
+        if (current && (hasRecoveryMarker() || useAppStore.getState().passwordRecoveryActive)) {
+          cleanAddress();
+          markReady(current.user?.email ?? null);
+          return;
+        }
+
+        if (link.kind !== 'none') {
+          const { data, error } =
+            link.kind === 'tokens'
+              ? await client.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken })
+              : link.kind === 'tokenHash'
+                ? await client.auth.verifyOtp({ token_hash: link.tokenHash, type: 'recovery' })
+                : await client.auth.exchangeCodeForSession(link.code);
+          cleanAddress();
+          if (error || !data.session) {
+            markError(formatRecoveryError(error?.message));
+            return;
+          }
+          markReady(data.session.user?.email ?? null);
           return;
         }
 
         markError(
-          'No active password recovery session was found. Your reset link may have expired or already been used.'
+          'Open this screen from the link in your password reset email. If the link is old or already used, request a new one.'
         );
       } catch (err: any) {
         markError(formatRecoveryError(err?.message));
@@ -245,17 +163,26 @@ export default function ResetPasswordScreen() {
       active = false;
       authSub.subscription.unsubscribe();
     };
-  }, [setPasswordRecoveryActive]);
+  }, [deepLink, setPasswordRecoveryActive]);
+
+  /** Leaving without finishing also ends the temporary recovery session. */
+  const handleBackToSignIn = async () => {
+    if (hasRecoveryMarker() || useAppStore.getState().passwordRecoveryActive) {
+      clearRecoveryMarker();
+      setPasswordRecoveryActive(false);
+      await supabase?.auth.signOut({ scope: 'local' }).catch(() => {});
+      signOut();
+    }
+    router.replace('/auth/login');
+  };
 
   const handleUpdatePassword = async () => {
+    if (submittingRef.current) return;
     setFormError(null);
 
-    if (newPassword.length < 8) {
-      setFormError('New password must be at least 8 characters long.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setFormError('Passwords do not match. Please re-enter carefully.');
+    const invalid = validateNewPassword(newPassword) ?? validatePasswordConfirmation(newPassword, confirmPassword);
+    if (invalid) {
+      setFormError(invalid);
       return;
     }
     if (!supabase) {
@@ -263,57 +190,45 @@ export default function ResetPasswordScreen() {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
-        const msg = error.message || 'Unable to update password.';
-        if (
-          msg.toLowerCase().includes('session') ||
-          msg.toLowerCase().includes('expired') ||
-          msg.toLowerCase().includes('jwt')
-        ) {
+        const problem = describeUpdateError(error);
+        if (problem.expired) {
+          clearRecoveryMarker();
           setPasswordRecoveryActive(false);
-          setStatusError(formatRecoveryError(msg));
+          setStatusError(problem.message);
           setStatus('error');
           return;
         }
-        setFormError(msg);
+        setFormError(problem.message);
         return;
       }
 
+      clearRecoveryMarker();
       setPasswordRecoveryActive(false);
-      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      // Ends every session for this account, so anyone signed in with the old password is signed out.
+      await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
       signOut();
-      showToast('Password updated successfully. Please sign in.');
+      showToast('Password updated successfully.');
       router.replace('/auth/login?reset=success');
+    } catch (err: any) {
+      setFormError(describeUpdateError({ message: err?.message ?? 'network' }).message);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleRequestNewLink = async () => {
-    const trimmed = requestEmail.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setRequestFeedback({ ok: false, text: 'Enter a valid registered email address.' });
-      return;
-    }
+    if (requestBusy) return;
     setRequestBusy(true);
     setRequestFeedback(null);
-    const res = await customerSupabaseRepository.resetPasswordForEmail(trimmed);
+    const res = await customerSupabaseRepository.resetPasswordForEmail(requestEmail);
     setRequestBusy(false);
-
-    if (res.ok) {
-      setRequestFeedback({
-        ok: true,
-        text: 'A new password reset link has been sent. Please check your inbox and spam folder.',
-      });
-    } else {
-      setRequestFeedback({
-        ok: false,
-        text: res.error ?? 'Unable to send a new reset link right now.',
-      });
-    }
+    setRequestFeedback({ ok: res.ok, text: res.message });
   };
 
   return (
@@ -381,6 +296,7 @@ export default function ResetPasswordScreen() {
                       placeholderTextColor={Burgundy.creamMuted}
                       secureTextEntry={!showNewPassword}
                       autoComplete="new-password"
+                      maxLength={LIMITS.passwordMaxBytes}
                       style={styles.passwordInput}
                     />
                     <Pressable
@@ -413,6 +329,7 @@ export default function ResetPasswordScreen() {
                       placeholderTextColor={Burgundy.creamMuted}
                       secureTextEntry={!showConfirmPassword}
                       autoComplete="new-password"
+                      maxLength={LIMITS.passwordMaxBytes}
                       style={styles.passwordInput}
                     />
                     <Pressable
@@ -478,6 +395,7 @@ export default function ResetPasswordScreen() {
                     autoCapitalize="none"
                     keyboardType="email-address"
                     autoComplete="email"
+                    maxLength={LIMITS.email}
                     style={styles.input}
                   />
                 </View>
@@ -515,7 +433,7 @@ export default function ResetPasswordScreen() {
             </>
           )}
 
-          <Pressable onPress={() => router.replace('/auth/login')} style={styles.backLinkBtn}>
+          <Pressable onPress={handleBackToSignIn} style={styles.backLinkBtn}>
             <Ionicons name="arrow-back" size={15} color={Burgundy.goldLight} />
             <Text style={styles.backLinkText}>Back to Sign In</Text>
           </Pressable>

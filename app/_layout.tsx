@@ -28,6 +28,7 @@ import { loadSavedLanguage } from '@/lib/i18n';
 import '@/lib/i18n';
 import { b2bSupabaseRepository } from '@/data/repositories/b2bSupabaseRepository';
 import { useAppStore } from '@/store/useAppStore';
+import { clearRecoveryMarker, hasRecoveryMarker } from '@/lib/newRecoveryMarker';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -91,11 +92,17 @@ export default function RootLayout() {
       Platform.OS === 'web' &&
       typeof window !== 'undefined' &&
       (window.location.pathname.startsWith('/reset-password') ||
+        hasRecoveryMarker() ||
         window.location.hash.includes('type=recovery') ||
         window.location.search.includes('type=recovery'));
 
     if (!isRecoveryRoute) {
       hydrateCustomerFromSupabase().catch(() => {});
+    }
+
+    // Supabase may have announced the recovery before this screen started listening.
+    if (hasRecoveryMarker()) {
+      useAppStore.getState().setPasswordRecoveryActive(true);
     }
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -112,6 +119,7 @@ export default function RootLayout() {
       }
 
       if (event === 'SIGNED_OUT') {
+        clearRecoveryMarker();
         useAppStore.getState().clearLocalAuthSession();
         return;
       }

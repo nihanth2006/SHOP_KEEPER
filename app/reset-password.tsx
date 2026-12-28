@@ -296,7 +296,6 @@ export default function ResetPasswordScreen() {
                       placeholderTextColor={Burgundy.creamMuted}
                       secureTextEntry={!showNewPassword}
                       autoComplete="new-password"
-                      maxLength={LIMITS.passwordMaxBytes}
                       style={styles.passwordInput}
                     />
                     <Pressable
@@ -329,7 +328,6 @@ export default function ResetPasswordScreen() {
                       placeholderTextColor={Burgundy.creamMuted}
                       secureTextEntry={!showConfirmPassword}
                       autoComplete="new-password"
-                      maxLength={LIMITS.passwordMaxBytes}
                       style={styles.passwordInput}
                     />
                     <Pressable

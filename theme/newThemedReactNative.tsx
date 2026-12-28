@@ -6,6 +6,7 @@
  * navigation and form state are kept).
  */
 import React, { useState } from 'react';
+import { guardedMaxLength, guardInput } from '@/services/newInputGuardRules';
 import * as RN from 'react-native';
 import { DisabledProvider, InsideTextProvider, OnAccentProvider, useInsideDisabled, useInsideText, useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
 import { DarkTheme, LightTheme } from '@/constants/newThemePalette';
@@ -112,7 +113,17 @@ const BaseThemedTextInput: any = themed(RN.TextInput, ['style'], ['placeholderTe
 export const TextInput: typeof RN.TextInput = React.forwardRef<any, AnyProps>((props, ref) => {
   const mode = useThemeMapping();
   const [focused, setFocused] = useState(false);
-  if (!mode) return <BaseThemedTextInput ref={ref} {...props} />;
+  const change = props.onChangeText;
+  const guard = {
+    maxLength: guardedMaxLength(props),
+    onChangeText: change
+      ? (next: string) => {
+          const text = guardInput(props, next);
+          if (text !== null) change(text);
+        }
+      : undefined,
+  };
+  if (!mode) return <BaseThemedTextInput ref={ref} {...props} {...guard} />;
   const T = mode === 'dark' ? DarkTheme : LightTheme;
   const tone = fieldTone(props.style, mode);
   if (tone) injectFieldFocusCss();
@@ -121,6 +132,7 @@ export const TextInput: typeof RN.TextInput = React.forwardRef<any, AnyProps>((p
     <BaseThemedTextInput
       ref={ref}
       {...props}
+      {...guard}
       {...(tone && WEB ? { dataSet: { ...props.dataSet, motionField: tone } } : null)}
       {...(native
         ? {

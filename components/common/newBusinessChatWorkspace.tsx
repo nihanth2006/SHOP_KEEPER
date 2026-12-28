@@ -1213,6 +1213,7 @@ export function NewBusinessChatWorkspace(props: BusinessChatWorkspaceProps) {
             )}
 
             <TextInput
+              maxLength={4000}
               value={inputText}
               onChangeText={setInputText}
               onSubmitEditing={handleSend}

@@ -22,12 +22,8 @@ Status as of this change. "Not re-checked" means exactly that; it is not a pass.
 | Manufacturer and supplier documents | content bytes, size | 10 MB, type list |
 | Notebook pages | type, size; PDF inspection | 25 MB, type list |
 
-## Before password reset can work in production (Supabase dashboard)
-1. Authentication > Emails > SMTP: set up a custom SMTP sender. The built-in service only emails your organisation's team members and allows very few messages per hour.
-2. Authentication > URL Configuration: Site URL = your Netlify address. Redirect URLs: `https://YOUR-SITE/reset-password`, `http://localhost:3000/reset-password`, `picklepro://reset-password`.
-3. Authentication > Providers > Email: minimum password length 8. Turn on leaked password protection if your plan offers it.
-4. Netlify: keep `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` set at build time. `public/_redirects` makes `/reset-password` load directly.
-5. Then test with a real inbox: request, open the link, set a password, sign in with it, confirm the old one fails, open the link again.
+## Password reset settings
+See `password-reset.md`. Also set the minimum password length to 8 under Authentication > Providers > Email.
 
 ## Database rules (applied 2026-12-28)
 Verified on live: 14 triggers, bad values refused, no rows modified. Still to do: try one save per role in the app. To undo: run `new_validation_01_rollback.sql`.

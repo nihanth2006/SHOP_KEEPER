@@ -55,8 +55,9 @@ export async function fetchManufacturerReturns(fulfillmentId?: string): Promise<
   // Customer photos are private: the returns Edge Function signs them for the fulfilling manufacturer.
   const signed = await invokeSupabaseEdgeFunction<{ returns?: { id: string; image?: string }[] }>('new-customer-returns', { action: 'manufacturer_list' });
   const images = new Map((signed.ok ? signed.data?.returns ?? [] : []).map((r) => [r.id, r.image]));
-  const { data: orders } = await db.from('customer_orders').select('id, order_number').in('id', rows.map((r: any) => r.order_id));
-  const numbers = new Map((orders ?? []).map((o: any) => [o.id, o.order_number]));
+  // Manufacturers cannot read customer_orders; their own fulfilment row carries the order number.
+  const { data: fulfilments } = await db.from('new_manufacturer_order_fulfillments').select('order_id, order_number').in('order_id', rows.map((r: any) => r.order_id));
+  const numbers = new Map((fulfilments ?? []).map((f: any) => [f.order_id, f.order_number]));
   return rows.map((r: any) => ({
     id: r.id,
     orderId: r.order_id,

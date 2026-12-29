@@ -36,65 +36,9 @@ import { projectCustomerProductAvailability } from '@/services/productionBatchEn
 import { useAppStore } from '@/store/useAppStore';
 import { useTranslation, translateCategory } from '@/lib/i18n';
 import { TRANSLATIONS } from '@/constants/i18n';
+import NewCategoryCard from '@/components/customer/newCategoryCard';
+import { PICKLE_CATEGORIES } from '@/services/newCategoryRules';
 import { useRootBackProtection } from '@/services/newAuthSecurityGuard';
-
-const CATEGORIES: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  filterKey: string;
-  accentBg: string;
-  accentColor: string;
-}[] = [
-  {
-    icon: 'grid-outline',
-    label: 'All Pickles',
-    filterKey: 'All',
-    accentBg: '#F1FBEA',
-    accentColor: '#087B2E',
-  },
-  {
-    icon: 'leaf-outline',
-    label: 'Mango',
-    filterKey: 'Mango',
-    accentBg: '#DDF5D0',
-    accentColor: '#087B2E',
-  },
-  {
-    icon: 'flame-outline',
-    label: 'Chilli',
-    filterKey: 'Chilli',
-    accentBg: '#F1FBEA',
-    accentColor: '#087B2E',
-  },
-  {
-    icon: 'sunny-outline',
-    label: 'Lemon',
-    filterKey: 'Lemon',
-    accentBg: '#DDF5D0',
-    accentColor: '#087B2E',
-  },
-  {
-    icon: 'sparkles-outline',
-    label: 'Gongura',
-    filterKey: 'Gongura',
-    accentBg: '#F1FBEA',
-    accentColor: '#087B2E',
-  },
-  {
-    icon: 'restaurant-outline',
-    label: 'Non-Veg',
-    filterKey: 'Non-Veg',
-    accentBg: '#DDF5D0',
-    accentColor: '#087B2E',
-  },
-  {
-    icon: 'star-outline',
-    label: 'Special',
-    filterKey: 'Special',
-    accentBg: '#F1FBEA',
-    accentColor: '#087B2E',
-  },
-];
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
@@ -245,29 +189,20 @@ export default function CustomerHomeScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.catRow}
           >
-            {CATEGORIES.map((cat) => (
-              <Pressable
-                key={cat.label}
+            {PICKLE_CATEGORIES.map((cat) => (
+              <NewCategoryCard
+                key={cat.filterKey}
+                art={cat.art}
+                label={translateCategory(tI18n, cat.label)}
+                accessibilityLabel={`Browse ${cat.label}`}
+                testID={`home-category-${cat.art}`}
                 onPress={() =>
                   router.push({
                     pathname: '/customer/(tabs)/explore',
                     params: { category: cat.filterKey },
                   })
                 }
-                style={({ pressed }) => [
-                  styles.catCard,
-                  pressed && styles.pressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={`Browse ${cat.label}`}
-              >
-                <View style={[styles.catIconCircle, { backgroundColor: cat.accentBg }]}>
-                  <Ionicons name={cat.icon} size={20} color={cat.accentColor} />
-                </View>
-                <Text style={styles.catLabel} numberOfLines={1}>
-                  {translateCategory(tI18n, cat.label)}
-                </Text>
-              </Pressable>
+              />
             ))}
           </ScrollView>
 
@@ -529,32 +464,6 @@ const styles = StyleSheet.create({
   catRow: {
     gap: 9,
     paddingVertical: 2,
-  },
-  catCard: {
-    width: 78,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(234, 234, 234, 0.85)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    ...Shadows.soft,
-  },
-  catIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catLabel: {
-    fontFamily: Fonts.sansBold,
-    fontSize: 10.5,
-    color: BrandPalette.darkText,
-    textAlign: 'center',
   },
   promoCard: {
     minHeight: 196,

@@ -1,14 +1,23 @@
-import RazorpayCheckout from 'react-native-razorpay';
+import { NativeModules } from '@/theme/newThemedReactNative';
 import {
   classifyRazorpaySdkError,
   type RazorpaySdkExecutionResult,
   type RazorpaySdkOptionsPayload,
 } from './newRazorpayCheckoutContract';
 
+const NOT_IN_THIS_BUILD =
+  'Online payment is not available in Expo Go. Use the installed MA INTI PACHALLU app (development or store build) to pay. You have not been charged.';
+
 export async function openRazorpayMobileCheckout(
   options: RazorpaySdkOptionsPayload
 ): Promise<RazorpaySdkExecutionResult> {
+  // The library creates a native event emitter as soon as it is loaded, which stops the app in Expo Go (it has no
+  // Razorpay native code). So it is loaded only here, and only when this build really contains the native module.
+  if (!NativeModules.RNRazorpayCheckout) {
+    return { status: 'failed', message: NOT_IN_THIS_BUILD };
+  }
   try {
+    const RazorpayCheckout = require('react-native-razorpay').default;
     const response = await RazorpayCheckout.open({
       ...options,
       amount: String(options.amount),

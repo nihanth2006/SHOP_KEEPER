@@ -31,8 +31,34 @@ describe('themed import guard', () => {
     }
     assert.deepEqual(offenders, []);
   });
-  it('the themed wrapper module exists and re-exports react-native', () => {
+  it('the themed wrapper never wildcard re-exports react-native (it would load modules Expo Go lacks)', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'theme/newThemedReactNative.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(src, /export \* from/);
+    assert.doesNotMatch(src, /import \* as \w+ from 'react-native'/);
+    assert.doesNotMatch(src, /PushNotificationIOS/);
+    assert.match(src, /export type \* from 'react-native'/);
+  });
+  it('the themed wrapper exports every react-native value the app imports from it', () => {
     const src = fs.readFileSync(path.join(ROOT, 'theme/newThemedReactNative.tsx'), 'utf8');
-    assert.match(src, /export \* from 'react-native'/);
+    const listed = /export \{([^}]*)\} from 'react-native';/.exec(src)?.[1] ?? '';
+    const have = new Set([
+      ...listed.split(',').map((n) => n.trim()).filter(Boolean),
+      ...[...src.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]),
+    ]);
+    const typeOnly = /^(type )|(Props|Style|StyleProp|Event|SourcePropType|Status|Value)$/;
+    const missing: string[] = [];
+    for (const d of [...DIRS, 'theme']) {
+      for (const f of walk(path.join(ROOT, d))) {
+        if (!/\.(ts|tsx)$/.test(f) || /\.test\.ts$/.test(f)) continue;
+        const code = fs.readFileSync(f, 'utf8');
+        for (const m of code.matchAll(/import\s+(?!type\b)\{([^}]*)\}\s+from\s+'(?:@\/theme|\.)\/newThemedReactNative'/g)) {
+          for (const raw of m[1].split(',')) {
+            const name = raw.trim().split(/\s+as\s+/)[0];
+            if (name && !typeOnly.test(name) && !have.has(name)) missing.push(`${name} (${path.relative(ROOT, f)})`);
+          }
+        }
+      }
+    }
+    assert.deepEqual(missing, []);
   });
 });

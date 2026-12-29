@@ -7,12 +7,19 @@
  * <NewMotionStill> switches it off for a whole area (the bottom navigation), StillPressable for one element (dialog cards).
  */
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import * as RN from 'react-native';
+import {
+  Animated as RNAnimated,
+  Dimensions as RNDimensions,
+  Easing as RNEasing,
+  Platform as RNPlatform,
+  Pressable as RNPressable,
+  StyleSheet as RNStyleSheet,
+} from 'react-native';
 import { EASE_OUT, MOTION, pressScaleFor } from '@/services/newMotionRules';
 import { prefersReducedMotion } from '@/theme/newReducedMotion';
 
 type AnyProps = Record<string, any>;
-const WEB = RN.Platform.OS === 'web';
+const WEB = RNPlatform.OS === 'web';
 
 const StillContext = createContext(false);
 
@@ -22,14 +29,14 @@ export function NewMotionStill({ children }: { children: React.ReactNode }) {
 }
 export const useMotionStill = (): boolean => useContext(StillContext);
 
-const flat = (s: any): AnyProps => (RN.StyleSheet.flatten(s) as AnyProps) ?? {};
+const flat = (s: any): AnyProps => (RNStyleSheet.flatten(s) as AnyProps) ?? {};
 const own = (style: any, pressed: boolean): AnyProps => flat(typeof style === 'function' ? style({ pressed, hovered: false, focused: false }) : style);
 
 /** The scale of a pressed style that does nothing but scale: it is taken over, so it eases and is visible on a quick tap. */
 const onlyScale = (t: any): number | null => (Array.isArray(t) && t.length === 1 && typeof t[0]?.scale === 'number' ? t[0].scale : null);
 
 const webBase = WEB
-  ? RN.StyleSheet.create({
+  ? RNStyleSheet.create({
       soft: {
         transitionProperty: 'background-color, border-color, box-shadow, opacity, transform',
         transitionDuration: `${MOTION.colour}ms`,
@@ -93,16 +100,16 @@ const WebPressable = React.forwardRef<any, AnyProps>(function WebPressable(props
     [style],
   );
   const active = !disabled && Boolean(props.onPress || props.onLongPress);
-  return <RN.Pressable {...props} ref={setRef} style={styled as any} onPressIn={active ? down : onPressIn} onPressOut={active ? up : onPressOut} />;
+  return <RNPressable {...props} ref={setRef} style={styled as any} onPressIn={active ? down : onPressIn} onPressOut={active ? up : onPressOut} />;
 });
 
-const AnimatedBase: any = WEB ? null : RN.Animated.createAnimatedComponent(RN.Pressable);
+const AnimatedBase: any = WEB ? null : RNAnimated.createAnimatedComponent(RNPressable);
 
 const NativePressable = React.forwardRef<any, AnyProps>(function NativePressable(props, ref) {
   const { onPressIn, onPressOut, onLayout, style, disabled } = props;
   const [pressed, setPressed] = useState(false);
   const size = useRef({ w: 0, h: 0 });
-  const [scale] = useState(() => new RN.Animated.Value(1));
+  const [scale] = useState(() => new RNAnimated.Value(1));
   useEffect(() => () => scale.stopAnimation(), [scale]);
   const isFn = typeof style === 'function';
   const idle = isFn ? style({ pressed: false }) : style;
@@ -112,13 +119,13 @@ const NativePressable = React.forwardRef<any, AnyProps>(function NativePressable
   const drive = !idleMoves && (!pressedTransform || ownScale !== null);
 
   const to = (v: number, ms: number) => {
-    RN.Animated.timing(scale, { toValue: v, duration: ms, easing: RN.Easing.out(RN.Easing.quad), useNativeDriver: true }).start();
+    RNAnimated.timing(scale, { toValue: v, duration: ms, easing: RNEasing.out(RNEasing.quad), useNativeDriver: true }).start();
   };
   const active = !disabled && Boolean(props.onPress || props.onLongPress);
   const down = (e: any) => {
     if (isFn) setPressed(true);
     if (active && drive && !prefersReducedMotion()) {
-      const win = RN.Dimensions.get('window');
+      const win = RNDimensions.get('window');
       const s = ownScale ?? pressScaleFor(size.current.w, size.current.h, win.width, win.height);
       if (s !== 1) to(s, MOTION.press);
     }
@@ -144,6 +151,6 @@ const NativePressable = React.forwardRef<any, AnyProps>(function NativePressable
 /** Drop-in for React Native's Pressable. */
 export const MotionPressable = React.forwardRef<any, AnyProps>(function MotionPressable({ motionStill, ...props }, ref) {
   const still = useContext(StillContext);
-  if (still || motionStill) return <RN.Pressable ref={ref} {...props} />;
+  if (still || motionStill) return <RNPressable ref={ref} {...props} />;
   return WEB ? <WebPressable ref={ref} {...props} /> : <NativePressable ref={ref} {...props} />;
 });

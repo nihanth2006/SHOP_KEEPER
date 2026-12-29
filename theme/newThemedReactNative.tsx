@@ -7,7 +7,25 @@
  */
 import React, { useState } from 'react';
 import { guardedMaxLength, guardInput } from '@/services/newInputGuardRules';
-import * as RN from 'react-native';
+// Named imports only: a namespace import can read every react-native getter at once (see the export note below).
+import {
+  View as RNView,
+  Text as RNText,
+  TextInput as RNTextInput,
+  Pressable as RNPressable,
+  TouchableOpacity as RNTouchableOpacity,
+  TouchableHighlight as RNTouchableHighlight,
+  ScrollView as RNScrollView,
+  FlatList as RNFlatList,
+  SectionList as RNSectionList,
+  Image as RNImage,
+  ImageBackground as RNImageBackground,
+  KeyboardAvoidingView as RNKeyboardAvoidingView,
+  ActivityIndicator as RNActivityIndicator,
+  RefreshControl as RNRefreshControl,
+  Animated as RNAnimated,
+  Platform as RNPlatform,
+} from 'react-native';
 import { DisabledProvider, InsideTextProvider, OnAccentProvider, useInsideDisabled, useInsideText, useOnAccent, useThemeMapping } from '@/theme/newNoTheme';
 import { DarkTheme, LightTheme } from '@/constants/newThemePalette';
 import { LeafLoadingIndicator } from '@/theme/newThemedLeafLoadingIndicator';
@@ -25,10 +43,38 @@ import {
   type ColorRole,
 } from '@/services/newThemeColorMapping';
 
-export * from 'react-native';
+/**
+ * The react-native exports the app uses, listed one by one. NEVER use `export * from 'react-native'` here: in
+ * development Fast Refresh reads every export of this module, which loads every react-native module behind it,
+ * including ones Expo Go does not contain (PushNotificationIOS), and the app fails to start.
+ * To use another export, add its name below (services/newThemeImportGuard.test.ts and the type check catch omissions).
+ */
+export {
+  AccessibilityInfo,
+  Alert,
+  AppState,
+  BackHandler,
+  Dimensions,
+  Easing,
+  I18nManager,
+  Keyboard,
+  Linking,
+  Modal,
+  NativeModules,
+  PanResponder,
+  PixelRatio,
+  Platform,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Switch,
+  useColorScheme,
+  useWindowDimensions,
+} from 'react-native';
+export type * from 'react-native';
 
 type AnyProps = Record<string, any>;
-const WEB = RN.Platform.OS === 'web';
+const WEB = RNPlatform.OS === 'web';
 
 /**
  * Wraps a React Native component so its colours follow the active theme (light OR dark).
@@ -85,13 +131,13 @@ function themed(
 
 const LIST_STYLES = ['style', 'contentContainerStyle', 'columnWrapperStyle', 'ListHeaderComponentStyle', 'ListFooterComponentStyle'];
 
-export const View: typeof RN.View = themed(RN.View, ['style'], [], 'Themed', { container: true });
-const BaseThemedText: any = themed(RN.Text, ['style']);
+export const View: typeof RNView = themed(RNView, ['style'], [], 'Themed', { container: true });
+const BaseThemedText: any = themed(RNText, ['style']);
 /**
  * Text that does not set a colour would render in the platform default (pure black) in both modes. A top-level Text
  * gets the theme's primary text colour as its default; a nested Text keeps inheriting from its parent Text.
  */
-export const Text: typeof RN.Text = React.forwardRef<any, AnyProps>((props, ref) => {
+export const Text: typeof RNText = React.forwardRef<any, AnyProps>((props, ref) => {
   const mode = useThemeMapping();
   const inside = useInsideText();
   const disabled = useInsideDisabled();
@@ -108,9 +154,9 @@ export const Text: typeof RN.Text = React.forwardRef<any, AnyProps>((props, ref)
     </InsideTextProvider>
   );
 }) as any;
-const BaseThemedTextInput: any = themed(RN.TextInput, ['style'], ['placeholderTextColor']);
+const BaseThemedTextInput: any = themed(RNTextInput, ['style'], ['placeholderTextColor']);
 /** Inputs that do not set their own colours still get readable typed text and a visible, secondary placeholder. */
-export const TextInput: typeof RN.TextInput = React.forwardRef<any, AnyProps>((props, ref) => {
+export const TextInput: typeof RNTextInput = React.forwardRef<any, AnyProps>((props, ref) => {
   const mode = useThemeMapping();
   const [focused, setFocused] = useState(false);
   const change = props.onChangeText;
@@ -146,23 +192,23 @@ export const TextInput: typeof RN.TextInput = React.forwardRef<any, AnyProps>((p
   );
 }) as any;
 /** Every Pressable gives press feedback (theme/newMotionPressable.tsx). */
-export const Pressable: typeof RN.Pressable = themed(MotionPressable, ['style'], [], 'Themed', { container: true, pressable: true });
+export const Pressable: typeof RNPressable = themed(MotionPressable, ['style'], [], 'Themed', { container: true, pressable: true });
 /** For cards that only stop a tap from reaching the backdrop behind them: no press feedback. */
-export const StillPressable: typeof RN.Pressable = themed(RN.Pressable, ['style'], [], 'Themed', { container: true, pressable: true });
-export const TouchableOpacity: typeof RN.TouchableOpacity = themed(RN.TouchableOpacity, ['style'], [], 'Themed', { container: true, pressable: true });
-export const TouchableHighlight: typeof RN.TouchableHighlight = themed(RN.TouchableHighlight, ['style'], [], 'Themed', { container: true, pressable: true });
-export const ScrollView: typeof RN.ScrollView = themed(RN.ScrollView, ['style', 'contentContainerStyle']);
-export const FlatList: typeof RN.FlatList = themed(RN.FlatList, LIST_STYLES);
-export const SectionList: typeof RN.SectionList = themed(RN.SectionList, LIST_STYLES);
-export const Image: typeof RN.Image = themed(RN.Image, ['style'], ['tintColor'], 'Themed', { colorRole: 'icon' });
-export const ImageBackground: typeof RN.ImageBackground = themed(RN.ImageBackground, ['style', 'imageStyle']);
-export const KeyboardAvoidingView: typeof RN.KeyboardAvoidingView = themed(RN.KeyboardAvoidingView, ['style', 'contentContainerStyle']);
+export const StillPressable: typeof RNPressable = themed(RNPressable, ['style'], [], 'Themed', { container: true, pressable: true });
+export const TouchableOpacity: typeof RNTouchableOpacity = themed(RNTouchableOpacity, ['style'], [], 'Themed', { container: true, pressable: true });
+export const TouchableHighlight: typeof RNTouchableHighlight = themed(RNTouchableHighlight, ['style'], [], 'Themed', { container: true, pressable: true });
+export const ScrollView: typeof RNScrollView = themed(RNScrollView, ['style', 'contentContainerStyle']);
+export const FlatList: typeof RNFlatList = themed(RNFlatList, LIST_STYLES);
+export const SectionList: typeof RNSectionList = themed(RNSectionList, LIST_STYLES);
+export const Image: typeof RNImage = themed(RNImage, ['style'], ['tintColor'], 'Themed', { colorRole: 'icon' });
+export const ImageBackground: typeof RNImageBackground = themed(RNImageBackground, ['style', 'imageStyle']);
+export const KeyboardAvoidingView: typeof RNKeyboardAvoidingView = themed(RNKeyboardAvoidingView, ['style', 'contentContainerStyle']);
 /**
  * Every ActivityIndicator in the app is the MA INTI PACHALLU leaf-ring loader (components keep using the familiar
  * <ActivityIndicator size color animating />). Size: 'small' -> 30 px, 'large' -> 56 px, a number is used as pixels.
  * The old spinner colour only decides the leaf tone (pale leaves on solid green buttons, deep leaves on dark-mode accent buttons).
  */
-export const ActivityIndicator: typeof RN.ActivityIndicator = React.forwardRef<any, AnyProps>((props, _ref) => {
+export const ActivityIndicator: typeof RNActivityIndicator = React.forwardRef<any, AnyProps>((props, _ref) => {
   const mode = useThemeMapping();
   const onAccent = useOnAccent();
   const disabled = useInsideDisabled();
@@ -181,10 +227,10 @@ export const ActivityIndicator: typeof RN.ActivityIndicator = React.forwardRef<a
   );
 }) as any;
 (ActivityIndicator as any).displayName = 'LeafActivityIndicator';
-export const RefreshControl: typeof RN.RefreshControl = themed(RN.RefreshControl, [], ['tintColor', 'titleColor', 'colors'], 'Themed', { colorRole: 'icon' });
+export const RefreshControl: typeof RNRefreshControl = themed(RNRefreshControl, [], ['tintColor', 'titleColor', 'colors'], 'Themed', { colorRole: 'icon' });
 
-const A = RN.Animated as any;
-export const Animated: typeof RN.Animated = {
+const A = RNAnimated as any;
+export const Animated: typeof RNAnimated = {
   ...A,
   View: A.createAnimatedComponent(View),
   Text: A.createAnimatedComponent(Text),

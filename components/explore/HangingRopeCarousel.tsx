@@ -25,6 +25,18 @@ import {
   JAR_BASE_WIDTH,
 } from './HangingPickleJar';
 
+export interface JarPose {
+  left: number;
+  top: number;
+  swingDeg: number;
+  rotateYDeg: number;
+  lift: number;
+  scale: number;
+  opacity: number;
+  isCenter: boolean;
+  isHighlighted: boolean;
+}
+
 interface HangingRopeCarouselProps {
   products: CustomerProduct[];
   activeIndex: number;
@@ -35,6 +47,18 @@ interface HangingRopeCarouselProps {
   onSelectJar: (index: number) => void;
   onOpenProduct: (product: CustomerProduct) => void;
   onUserInteractStart?: () => void;
+  /**
+   * A jar was tapped. 'show': the caller plays the jar show and keeps `locked` true until it ends. 'ignore': do nothing.
+   * 'plain': select it as before. `readPose` tells how the jar hangs right now, inside the stage.
+   */
+  onPresentJar?: (index: number, readPose: () => JarPose | null) => 'show' | 'ignore' | 'plain';
+  /** While true the carousel stands completely still and takes no input. */
+  locked?: boolean;
+  /** The jar that is out of the carousel: its place stays empty. */
+  hiddenProductId?: string | null;
+  /** The jar that has just been shown: tapping it again opens its details. */
+  shownProductId?: string | null;
+  stageRef?: React.Ref<any>;
   previousLabel?: string;
   nextLabel?: string;
 }
@@ -56,6 +80,11 @@ export function HangingRopeCarousel({
   onSelectJar,
   onOpenProduct,
   onUserInteractStart,
+  onPresentJar,
+  locked = false,
+  hiddenProductId = null,
+  shownProductId = null,
+  stageRef,
   previousLabel = 'Previous pickle',
   nextLabel = 'Next pickle',
 }: HangingRopeCarouselProps) {
@@ -74,6 +103,12 @@ export function HangingRopeCarousel({
   const isPausedRef = useRef<boolean>(isPaused);
   const totalRef = useRef<number>(total);
   const timeRef = useRef<number>(0);
+  // Set in the tap itself, so not one more frame moves the jar before it leaves.
+  const frozenRef = useRef<boolean>(false);
+  const posesRef = useRef(new Map<number, JarPose>());
+  useEffect(() => {
+    frozenRef.current = locked;
+  }, [locked]);
 
   const [renderFrame, setRenderFrame] = useState(() => ({
     position: activeIndex,
@@ -112,6 +147,11 @@ export function HangingRopeCarousel({
     let prevTs = 0;
 
     const tick = (ts: number) => {
+      if (frozenRef.current) {
+        prevTs = 0;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       if (prevTs === 0) prevTs = ts;
       const dt = Math.min(0.05, Math.max(0.004, (ts - prevTs) / 1000));
       prevTs = ts;
@@ -175,7 +215,7 @@ export function HangingRopeCarousel({
 
   const stepBy = useCallback(
     (deltaSteps: number) => {
-      if (total <= 0) return;
+      if (total <= 0 || frozenRef.current) return;
       onUserInteractStart?.();
       const base =
         targetPosRef.current !== null
@@ -211,9 +251,11 @@ export function HangingRopeCarousel({
     () =>
       Gesture.Pan()
         .runOnJS(true)
+        .enabled(!locked)
         .activeOffsetX([-10, 10])
         .failOffsetY([-22, 22])
         .onBegin(() => {
+          if (frozenRef.current) return;
           isDraggingRef.current = true;
           targetPosRef.current = null;
           dragStartPosRef.current = positionRef.current;
@@ -221,7 +263,7 @@ export function HangingRopeCarousel({
           onUserInteractStart?.();
         })
         .onUpdate((event) => {
-          if (total <= 0) return;
+          if (total <= 0 || frozenRef.current) return;
           const nextPos = normalizeCarouselPosition(
             dragStartPosRef.current - event.translationX / DRAG_PIXELS_PER_ITEM,
             total
@@ -238,7 +280,7 @@ export function HangingRopeCarousel({
         })
         .onEnd((event) => {
           isDraggingRef.current = false;
-          if (total <= 0) return;
+          if (total <= 0 || frozenRef.current) return;
           // Project slight swipe inertia so quick flicks advance 1-2 jars cleanly
           const flingOffset = Math.max(
             -2.4,
@@ -259,7 +301,7 @@ export function HangingRopeCarousel({
         .onFinalize(() => {
           isDraggingRef.current = false;
         }),
-    [total, onActiveIndexChange, onUserInteractStart]
+    [total, locked, onActiveIndexChange, onUserInteractStart]
   );
 
   const handleLayout = useCallback((e: LayoutChangeEvent) => {
@@ -283,9 +325,18 @@ export function HangingRopeCarousel({
   const handleJarPress = useCallback(
     (slotIndex: number, isCenterSlot: boolean) => {
       const product = products[slotIndex];
-      if (!product) return;
+      if (!product || frozenRef.current) return;
 
-      if (isCenterSlot && isFocusedZoom) {
+      const shown = isCenterSlot && product.id === shownProductId;
+      if (onPresentJar && !shown) {
+        frozenRef.current = true;
+        const answer = onPresentJar(slotIndex, () => posesRef.current.get(slotIndex) ?? null);
+        if (answer === 'show') return;
+        frozenRef.current = false;
+        if (answer === 'ignore') return;
+      }
+
+      if (isCenterSlot && (isFocusedZoom || shown)) {
         onOpenProduct(product);
         return;
       }
@@ -295,11 +346,13 @@ export function HangingRopeCarousel({
       lastReportedIndexRef.current = slotIndex;
       onSelectJar(slotIndex);
     },
-    [products, total, isFocusedZoom, onSelectJar, onOpenProduct]
+    [products, total, isFocusedZoom, onSelectJar, onOpenProduct, onPresentJar, shownProductId]
   );
 
   return (
     <View
+      ref={stageRef}
+      collapsable={false}
       style={styles.stage}
       onLayout={handleLayout}
       testID="hanging-rope-carousel"
@@ -378,6 +431,18 @@ export function HangingRopeCarousel({
             });
 
             const halfH = JAR_BASE_HEIGHT / 2;
+            const pose: JarPose = {
+              left: layout.centerX - JAR_BASE_WIDTH / 2,
+              top: layout.hookTopY - 10,
+              swingDeg: Number(layout.swingDeg.toFixed(2)),
+              rotateYDeg: Number(layout.rotateYDeg.toFixed(1)),
+              lift: layout.isCenter ? -8 * layout.focus : 0,
+              scale: layout.scale,
+              opacity: layout.opacity,
+              isCenter: layout.isCenter,
+              isHighlighted: layout.isCenter && isFocusedZoom,
+            };
+            posesRef.current.set(slot.index, pose);
 
             return (
               <View
@@ -385,19 +450,19 @@ export function HangingRopeCarousel({
                 style={[
                   styles.jarSlot,
                   {
-                    left: layout.centerX - JAR_BASE_WIDTH / 2,
-                    top: layout.hookTopY - 10,
+                    left: pose.left,
+                    top: pose.top,
                     zIndex: slot.zIndex + (layout.isCenter && isFocusedZoom ? 30 : 0),
-                    opacity: layout.opacity,
+                    opacity: product.id === hiddenProductId ? 0 : pose.opacity,
                     // Pivot rotation from top hook anchor point so jar swings naturally by gravity!
                     transform: [
                       { perspective: 900 },
                       { translateY: -halfH },
-                      { rotateZ: `${layout.swingDeg.toFixed(2)}deg` },
+                      { rotateZ: `${pose.swingDeg}deg` },
                       { translateY: halfH },
-                      { rotateY: `${layout.rotateYDeg.toFixed(1)}deg` },
-                      { translateY: layout.isCenter ? -8 * layout.focus : 0 },
-                      { scale: layout.scale },
+                      { rotateY: `${pose.rotateYDeg}deg` },
+                      { translateY: pose.lift },
+                      { scale: pose.scale },
                     ],
                   },
                 ]}
@@ -408,7 +473,7 @@ export function HangingRopeCarousel({
                   positionNumber={slot.index + 1}
                   totalCount={total}
                   isCenter={layout.isCenter}
-                  isHighlighted={layout.isCenter && isFocusedZoom}
+                  isHighlighted={pose.isHighlighted}
                   onPress={() => handleJarPress(slot.index, layout.isCenter)}
                   testID={`jar-item-${slot.index}`}
                 />

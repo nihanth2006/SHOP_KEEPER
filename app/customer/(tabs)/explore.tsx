@@ -13,7 +13,7 @@ import NewSwapView from '@/components/motion/newSwapView';
 import { softColour } from '@/components/motion/newMotionHooks';
 import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { NewWishlistButton } from '@/components/motion/newFlyHeart';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -44,7 +44,13 @@ const EXPLORE_PALETTE = {
   headerGradient: ['#FFFFFF', '#F1FBEA'] as const,
   goldBorder: '#087B2E',
 } as const;
-import { HangingRopeCarousel } from '@/components/explore/HangingRopeCarousel';
+import { HangingRopeCarousel, type JarPose } from '@/components/explore/HangingRopeCarousel';
+import { HangingPickleJar, JAR_BASE_HEIGHT, JAR_BASE_WIDTH } from '@/components/explore/HangingPickleJar';
+import PickleJarSelectionAnimation, { type JarOrigin } from '@/components/explore/PickleJarSelectionAnimation';
+import { getJarIngredients } from '@/services/newJarIngredients';
+import { heroPlace, JAR_SHOW, type HeroPlace, type Rect } from '@/services/newJarShowRules';
+import { prefersReducedMotion } from '@/theme/newReducedMotion';
+import { useIsDark } from '@/store/newThemeStore';
 import {
   orderCatalogToExact56,
   searchCarouselProducts,
@@ -61,6 +67,22 @@ import { newOutOfStockService } from '@/services/newOutOfStockService';
 import { CustomerProduct } from '@/types';
 
 const PROGRESS_DOT_COUNT = 7;
+const noop = () => {};
+
+interface JarShow {
+  product: CustomerProduct;
+  index: number;
+  pose: JarPose;
+  origin: JarOrigin;
+  hero: HeroPlace;
+  readPose: () => JarPose | null;
+}
+
+const measure = (node: any) =>
+  new Promise<Rect | null>((resolve) => {
+    if (!node?.measureInWindow) { resolve(null); return; }
+    node.measureInWindow((x: number, y: number, w: number, h: number) => resolve(w > 0 && Number.isFinite(x + y) ? { x, y, w, h } : null));
+  });
 
 export default function CustomerExploreScreen() {
   const params = useLocalSearchParams<{ category?: string; query?: string }>();
@@ -102,34 +124,55 @@ export default function CustomerExploreScreen() {
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queryRef = useRef(query);
   queryRef.current = query;
+  const pausedRef = useRef(isPaused);
+  pausedRef.current = isPaused;
 
-  // Restore saved carousel position, sync live availability from backend, & smoothly resume continuous rotation
+  const showRef = useRef<{ busy: boolean; endedAt: number }>({ busy: false, endedAt: 0 });
+  const savedIndexRef = useRef(savedCarouselIndex);
+  savedIndexRef.current = savedCarouselIndex;
+
+  // On arriving at the page: restore the saved carousel position & smoothly resume continuous rotation
   useFocusEffect(
     useCallback(() => {
       setIsNavigatingOut(false);
       if (totalProducts > 0) {
-        const clamped = Math.max(0, Math.min(savedCarouselIndex, totalProducts - 1));
+        const clamped = Math.max(0, Math.min(savedIndexRef.current, totalProducts - 1));
         setActiveIndex(clamped);
       }
       if (!queryRef.current.trim()) {
         setIsFocusedZoom(false);
         setIsPaused(false);
       }
-      newOutOfStockService.fetchLiveProducts().then((res) => {
-        if (res.ok && res.products.length > 0) {
-          syncLiveProductAvailability(
-            res.products.map((p) => ({
-              id: p.id,
-              isAvailable: p.isAvailable,
-              manualOutOfStock: p.manualOutOfStock,
-            }))
-          );
-        }
-      });
       return () => {
         if (navTimerRef.current) clearTimeout(navTimerRef.current);
         if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
       };
+    }, [totalProducts])
+  );
+
+  // Sync live availability from the backend; while a jar is out of the carousel it waits, so the animation stays smooth.
+  useFocusEffect(
+    useCallback(() => {
+      const refresh = () => {
+        newOutOfStockService.fetchLiveProducts().then((res) => {
+          if (res.ok && res.products.length > 0) {
+            syncLiveProductAvailability(
+              res.products.map((p) => ({
+                id: p.id,
+                isAvailable: p.isAvailable,
+                manualOutOfStock: p.manualOutOfStock,
+              }))
+            );
+          }
+        });
+      };
+      if (!showRef.current.busy) {
+        refresh();
+        return;
+      }
+      const timer = setTimeout(refresh, 4500);
+      return () => clearTimeout(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [savedCarouselIndex, totalProducts, syncLiveProductAvailability])
   );
 
@@ -214,7 +257,95 @@ export default function CustomerExploreScreen() {
     [setSavedCarouselIndex]
   );
 
+  // ---- The jar show: the tapped jar leaves the red box, bursts its ingredients and returns (PickleJarSelectionAnimation).
+  const isFocusedScreen = useIsFocused();
+  const isDark = useIsDark();
+  const [jarShow, setJarShow] = useState<JarShow | null>(null);
+  const [jarLocked, setJarLocked] = useState(false);
+  const [jarOut, setJarOut] = useState(false);
+  /** After the show the chosen jar rests in the centre for a moment, then the carousel turns again. */
+  const [isResting, setIsResting] = useState(false);
+  const [shownJarId, setShownJarId] = useState<string | null>(null);
+  const beforeTouchRef = useRef({ paused: false, at: 0 });
+  const boxRef = useRef<any>(null);
+  const stageRef = useRef<any>(null);
+  const layerRef = useRef<any>(null);
+  const viewRef = useRef<Rect | null>(null);
+
+  useEffect(() => {
+    if (!isResting) return;
+    const timer = setTimeout(() => setIsResting(false), JAR_SHOW.rest);
+    return () => clearTimeout(timer);
+  }, [isResting]);
+
+  const endJarShow = useCallback((completed: boolean) => {
+    if (!showRef.current.busy) return;
+    showRef.current = { busy: false, endedAt: Date.now() };
+    setJarShow(null);
+    setJarOut(false);
+    setJarLocked(false);
+    if (!completed) return;
+    // A search (or a stopped carousel) stays stopped; a turning one rests on the chosen jar and turns again.
+    if (queryRef.current.trim() || beforeTouchRef.current.paused) {
+      setIsPaused(true);
+      setIsFocusedZoom(true);
+    } else {
+      setIsResting(true);
+    }
+  }, []);
+
+  // Leaving the page ends the show at once, so it can never reappear over another screen.
+  useEffect(() => {
+    if (!isFocusedScreen) {
+      endJarShow(false);
+      setIsResting(false);
+    }
+  }, [isFocusedScreen, endJarShow]);
+
+  const handlePresentJar = useCallback(
+    (index: number, readPose: () => JarPose | null): 'show' | 'ignore' | 'plain' => {
+      const product = orderedProducts[index];
+      if (!product || showRef.current.busy || Date.now() - showRef.current.endedAt < 700) return 'ignore';
+      if (prefersReducedMotion() || !viewRef.current) {
+        setShownJarId(product.id);
+        setActiveIndex(index);
+        return 'plain';
+      }
+      showRef.current.busy = true;
+      if (Date.now() - beforeTouchRef.current.at > 1500) beforeTouchRef.current = { paused: false, at: 0 };
+      setJarLocked(true);
+      setIsResting(false);
+      setShownJarId(product.id);
+      setActiveIndex(index);
+      setSavedCarouselIndex(index);
+      void Promise.all([measure(boxRef.current), measure(stageRef.current), measure(layerRef.current)]).then(([box, stage, layer]) => {
+        if (!showRef.current.busy) return;
+        const pose = readPose();
+        if (!box || !stage || !layer || !pose || !viewRef.current) { setTimeout(() => endJarShow(true), 50); return; }
+        const local = { ...box, x: box.x - layer.x, y: box.y - layer.y };
+        setJarShow({
+          product, index, pose, readPose,
+          origin: { ...pose, left: stage.x - layer.x + pose.left, top: stage.y - layer.y + pose.top },
+          hero: heroPlace(local, viewRef.current, JAR_BASE_WIDTH, JAR_BASE_HEIGHT, pose.scale),
+        });
+      });
+      return 'show';
+    },
+    [orderedProducts, setSavedCarouselIndex, endJarShow]
+  );
+
+  const readShowOrigin = useCallback(async (): Promise<JarOrigin | null> => {
+    const [stage, layer] = await Promise.all([measure(stageRef.current), measure(layerRef.current)]);
+    const pose = jarShow?.readPose();
+    return stage && layer && pose ? { ...pose, left: stage.x - layer.x + pose.left, top: stage.y - layer.y + pose.top } : null;
+  }, [jarShow]);
+  const liftJar = useCallback(() => setJarOut(true), []);
+  const completeJarShow = useCallback(() => endJarShow(true), [endJarShow]);
+  const showIngredients = useMemo(() => (jarShow ? getJarIngredients(jarShow.product) : []), [jarShow]);
+
   const handleUserInteractStart = useCallback(() => {
+    beforeTouchRef.current = { paused: pausedRef.current, at: Date.now() };
+    setIsResting(false);
     if (resumeTimerRef.current) {
       clearTimeout(resumeTimerRef.current);
       resumeTimerRef.current = null;
@@ -259,6 +390,11 @@ export default function CustomerExploreScreen() {
   );
 
   const activeProduct = orderedProducts[activeIndex] ?? orderedProducts[0];
+
+  // Once another jar is in the middle, a tap on the shown one plays its show again.
+  useEffect(() => {
+    if (shownJarId && activeProduct && activeProduct.id !== shownJarId) setShownJarId(null);
+  }, [shownJarId, activeProduct]);
   const activeDisplayName = activeProduct ? getDisplayName(activeProduct) : '';
   const isActiveOutOfStock = Boolean(
     activeProduct &&
@@ -324,6 +460,10 @@ export default function CustomerExploreScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         bounces={false}
+        onLayout={(e) => {
+          const { x, y, width: w, height: h } = e.nativeEvent.layout;
+          viewRef.current = { x, y, w, h };
+        }}
       >
         {/* TOP SECTION — SEAMLESS EMERALD HEADER */}
         <LinearGradient
@@ -424,7 +564,7 @@ export default function CustomerExploreScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.carouselStageZone} testID="explore-carousel-stage">
+            <View ref={boxRef} collapsable={false} style={styles.carouselStageZone} testID="explore-carousel-stage">
               {/* Stage backdrop: the supplied red artwork, cropped to fill (never stretched). */}
               <Image
                 source={require('@/assets/newbrand/newCarouselRedBackground.webp')}
@@ -440,8 +580,13 @@ export default function CustomerExploreScreen() {
               <HangingRopeCarousel
                 products={orderedProducts}
                 activeIndex={activeIndex}
-                isPaused={isPaused}
-                isFocusedZoom={isFocusedZoom}
+                isPaused={isPaused || isResting}
+                isFocusedZoom={isFocusedZoom || isResting}
+                stageRef={stageRef}
+                onPresentJar={handlePresentJar}
+                locked={jarLocked}
+                hiddenProductId={jarOut && jarShow ? jarShow.product.id : null}
+                shownProductId={shownJarId}
                 getDisplayName={getDisplayName}
                 onActiveIndexChange={handleActiveIndexChange}
                 onSelectJar={handleSelectJar}
@@ -641,6 +786,38 @@ export default function CustomerExploreScreen() {
           </>
         )}
       </ScrollView>
+
+      {/* Over the whole page and outside the red box's clipping; takes no touches and is empty unless a jar is out. */}
+      <View ref={layerRef} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none" testID="explore-jar-layer">
+        {jarShow ? (
+          <PickleJarSelectionAnimation
+            key={`${jarShow.product.id}-${jarShow.index}`}
+            productId={jarShow.product.id}
+            productName={jarShow.product.name}
+            jar={
+              <HangingPickleJar
+                product={jarShow.product}
+                displayName={getDisplayName(jarShow.product)}
+                positionNumber={jarShow.index + 1}
+                totalCount={totalProducts}
+                isCenter={jarShow.pose.isCenter}
+                isHighlighted={jarShow.pose.isHighlighted}
+                onPress={noop}
+              />
+            }
+            jarWidth={JAR_BASE_WIDTH}
+            jarHeight={JAR_BASE_HEIGHT}
+            origin={jarShow.origin}
+            hero={jarShow.hero}
+            ingredients={showIngredients}
+            dark={isDark}
+            visible={jarOut}
+            onReady={liftJar}
+            readOrigin={readShowOrigin}
+            onComplete={completeJarShow}
+          />
+        ) : null}
+      </View>
     </NewCustomerThemeCanvas>
   );
 }

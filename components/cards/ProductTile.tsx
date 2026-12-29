@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { Pressable, StillPressable, StyleSheet, Text, View } from '@/theme/newThemedReactNative';
 import NewQuantityText from '@/components/motion/newQuantityText';
 import NewSwapView from '@/components/motion/newSwapView';
-import NewWishlistHeart from '@/components/motion/newWishlistHeart';
+import { NewWishlistButton } from '@/components/motion/newFlyHeart';
 import { useAddToCart } from '@/components/motion/newFlyToCart';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -25,15 +25,12 @@ export function ProductTile({ product, width }: ProductTileProps) {
   const router = useRouter();
   const language = useAppStore((s) => s.language);
   const cart = useAppStore((s) => s.cart);
-  const wishlistIds = useAppStore((s) => s.wishlistIds);
   const stockAlertProductIds = useAppStore((s) => s.stockAlertProductIds);
-  const toggleWishlist = useAppStore((s) => s.toggleWishlist);
   const addToCart = useAppStore((s) => s.addToCart);
   const updateCartQty = useAppStore((s) => s.updateCartQty);
   const addStockAlertProductId = useAppStore((s) => s.addStockAlertProductId);
   const showToast = useAppStore((s) => s.showToast);
 
-  const isWishlisted = wishlistIds.includes(product.id);
   const isSubscribed = stockAlertProductIds.includes(product.id);
   const imageSource = getProductImageSourceFor(product);
   const isOutOfStock =
@@ -87,21 +84,7 @@ export function ProductTile({ product, width }: ProductTileProps) {
             </Text>
           </View>
         )}
-        <Pressable
-          onPress={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product.id);
-          }}
-          style={styles.heartBtn}
-          hitSlop={8}
-          accessibilityLabel={
-            isWishlisted
-              ? `Remove ${product.name} from wishlist`
-              : `Add ${product.name} to wishlist`
-          }
-        >
-          <NewWishlistHeart active={isWishlisted} size={16} activeColor={BrandPalette.danger} color={BrandPalette.darkText} />
-        </Pressable>
+        <NewWishlistButton productId={product.id} productName={product.name} style={styles.heartBtn} size={16} activeColor={BrandPalette.danger} color={BrandPalette.darkText} />
       </View>
 
       <View style={styles.body}>

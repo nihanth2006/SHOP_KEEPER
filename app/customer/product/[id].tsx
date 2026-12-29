@@ -47,10 +47,8 @@ export default function CustomerProductDetailScreen() {
     () => projectCustomerProductAvailability(rawProducts, finishedInventoryLots),
     [rawProducts, finishedInventoryLots]
   );
-  const wishlistIds = useAppStore((s) => s.wishlistIds);
   const stockAlertProductIds = useAppStore((s) => s.stockAlertProductIds);
   const selectedAddress = useAppStore((s) => s.selectedAddress);
-  const toggleWishlist = useAppStore((s) => s.toggleWishlist);
   const addToCart = useAppStore((s) => s.addToCart);
   const startBuyNow = useAppStore((s) => s.startBuyNow);
   const addStockAlertProductId = useAppStore((s) => s.addStockAlertProductId);
@@ -139,7 +137,6 @@ export default function CustomerProductDetailScreen() {
     sizeStockCount !== undefined && sizeStockCount > 0
       ? Math.min(10, sizeStockCount)
       : 10;
-  const isWishlisted = wishlistIds.includes(product.id);
   const isBestseller = product.rating >= 4.7 || product.reviewsCount >= 250;
   const totalPrice = currentOption.price * quantity;
 
@@ -218,8 +215,7 @@ export default function CustomerProductDetailScreen() {
         <NewProductImageGallery
           product={product}
           displayName={translateProductName(product.name, language)}
-          isWishlisted={isWishlisted}
-          onToggleWishlist={() => toggleWishlist(product.id)}
+          productId={product.id}
           language={language}
         />
         </View>

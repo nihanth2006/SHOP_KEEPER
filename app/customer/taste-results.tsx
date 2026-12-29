@@ -9,6 +9,7 @@ import {
   View,
 } from '@/theme/newThemedReactNative';
 import NewAddToCartButton from '@/components/motion/newAddToCartButton';
+import { NewWishlistButton } from '@/components/motion/newFlyHeart';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -72,7 +73,10 @@ function RecommendationCard({
       testID={`taste-card-${tier}-${product.id}`}
     >
       <View style={styles.cardTop}>
-        <RecommendationImage product={product} />
+        <View>
+          <RecommendationImage product={product} />
+          <NewWishlistButton productId={product.id} productName={product.name} style={styles.cardHeart} testID={`taste-wishlist-${product.id}`} size={15} activeColor="#C62828" color="#173B22" />
+        </View>
         <View style={styles.productCopy}>
           <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
           <Text style={styles.category}>
@@ -311,6 +315,7 @@ export default function CustomerTasteResultsScreen() {
 }
 
 const styles = StyleSheet.create({
+  cardHeart: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   root: { flex: 1 },
   scroll: { padding: 14, paddingBottom: 32 },
   center: {

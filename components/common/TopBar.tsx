@@ -15,6 +15,8 @@ import NewBrandLogo from '@/components/brand/newBrandLogo';
 import { BrandMark } from './BrandMark';
 import { NewUserProfileAvatar } from './newUserProfileAvatar';
 import { NewSignOutConfirmation } from './newSignOutConfirmation';
+import Reanimated from 'react-native-reanimated';
+import { useWishlistBadgeCount, useWishlistTarget } from '@/components/motion/newFlyHeart';
 import { performConfirmedSignOut } from '@/services/newAuthSessionHelper';
 import { countUnreadNotificationsForRole } from '@/services/procurementWorkflow';
 import NewCountBadge from '@/components/motion/newCountBadge';
@@ -130,7 +132,8 @@ export function TopBar({
   );
   const unreadCount = Math.max(localUnreadCount, persistedUnreadIds.length);
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
-  const wishlistCount = useAppStore((s) => s.wishlistIds.length);
+  const wishlistCount = useWishlistBadgeCount();
+  const wishlistTarget = useWishlistTarget();
 
   const _defaultAvatar =
     avatarText ?? (role === 'supplier' ? 'FP' : role === 'manufacturer' ? 'MF' : 'AR');
@@ -253,7 +256,9 @@ export function TopBar({
                   accessibilityLabel={wishlistCount > 0 ? `Wishlist (${wishlistCount} saved)` : 'Wishlist'}
                   testID="topbar-wishlist-btn"
                 >
-                  <Ionicons name="heart-outline" size={23} color="#FFFFFF" />
+                  <Reanimated.View ref={wishlistTarget.ref} collapsable={false} style={wishlistTarget.style}>
+                    <Ionicons name="heart-outline" size={23} color="#FFFFFF" />
+                  </Reanimated.View>
                   <NewCountBadge count={wishlistCount} style={styles.cartBadge} textStyle={styles.cartBadgeText} />
                 </Pressable>
               )}

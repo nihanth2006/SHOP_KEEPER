@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from '@/theme/newThemedReactNative';
-import NewWishlistHeart from '@/components/motion/newWishlistHeart';
+import { NewWishlistButton } from '@/components/motion/newFlyHeart';
 import { softColour } from '@/components/motion/newMotionHooks';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,8 +38,7 @@ const slideSource = (slide: GallerySlide) =>
 interface NewProductImageGalleryProps {
   product: CustomerProduct;
   displayName: string;
-  isWishlisted: boolean;
-  onToggleWishlist: () => void;
+  productId: string;
   language?: string;
   overrideImages?: ProductImageRecord[];
   onIndexChange?: (index: number) => void;
@@ -48,8 +47,7 @@ interface NewProductImageGalleryProps {
 export function NewProductImageGallery({
   product,
   displayName,
-  isWishlisted,
-  onToggleWishlist,
+  productId,
   language,
   overrideImages,
   onIndexChange,
@@ -410,15 +408,7 @@ export function NewProductImageGallery({
       </Pressable>
 
       {/* Wishlist Heart Button on top-right */}
-      <Pressable
-        onPress={onToggleWishlist}
-        style={styles.heartBtn}
-        testID="product-wishlist-btn"
-        accessibilityRole="button"
-        accessibilityLabel={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-      >
-        <NewWishlistHeart active={isWishlisted} size={20} activeColor="#087B2E" color={BrandPalette.darkText} />
-      </Pressable>
+      <NewWishlistButton productId={productId} style={styles.heartBtn} testID="product-wishlist-btn" size={20} activeColor="#087B2E" color={BrandPalette.darkText} />
 
       {/* Thumbnails Strip on bottom-right */}
       {totalSlides > 1 && (

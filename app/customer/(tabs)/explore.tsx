@@ -12,6 +12,7 @@ import { getProductImageSource } from '@/data/mock/images';
 import NewSwapView from '@/components/motion/newSwapView';
 import { softColour } from '@/components/motion/newMotionHooks';
 import { useAddToCart } from '@/components/motion/newFlyToCart';
+import { NewWishlistButton } from '@/components/motion/newFlyHeart';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -433,6 +434,9 @@ export default function CustomerExploreScreen() {
                 accessible={false}
                 testID="explore-carousel-background"
               />
+              {activeProduct ? (
+                <NewWishlistButton key={activeProduct.id} productId={activeProduct.id} productName={activeProduct.name} style={styles.stageHeart} testID="explore-wishlist-btn" size={20} activeColor="#C62828" color="#173B22" />
+              ) : null}
               <HangingRopeCarousel
                 products={orderedProducts}
                 activeIndex={activeIndex}
@@ -707,6 +711,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     marginTop: 2,
   },
+  stageHeart: { position: 'absolute', top: 10, right: 10, zIndex: 20, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#BFE3B2' },
   carouselStageZone: {
     marginHorizontal: 14,
     marginTop: 12,

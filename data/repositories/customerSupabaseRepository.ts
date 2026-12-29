@@ -970,19 +970,28 @@ export const customerSupabaseRepository = {
     await supabase.from('customer_cart_items').delete().eq('user_id', userId);
   },
 
+  /** Throws when the server did not accept the change, or did not answer in 15 seconds. */
   async setWishlistItem(productId: string, saved: boolean): Promise<void> {
-    const userId = await getAuthenticatedUserId();
+    // The stored session, not a server call: offline, the write below must be tried and must fail.
+    const userId = supabase ? (await supabase.auth.getSession()).data.session?.user.id : null;
     if (!supabase || !userId) return;
-    if (saved) {
-      await supabase
-        .from('customer_wishlist')
-        .upsert({ user_id: userId, product_id: productId }, { onConflict: 'user_id,product_id' });
-    } else {
-      await supabase
-        .from('customer_wishlist')
-        .delete()
-        .eq('user_id', userId)
-        .eq('product_id', productId);
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15000);
+    try {
+      const { error } = saved
+        ? await supabase
+            .from('customer_wishlist')
+            .upsert({ user_id: userId, product_id: productId }, { onConflict: 'user_id,product_id' })
+            .abortSignal(abort.signal)
+        : await supabase
+            .from('customer_wishlist')
+            .delete()
+            .eq('user_id', userId)
+            .eq('product_id', productId)
+            .abortSignal(abort.signal);
+      if (error) throw new Error(error.message);
+    } finally {
+      clearTimeout(timer);
     }
   },
 

@@ -1,5 +1,6 @@
 import { View } from '@/theme/newThemedReactNative';
 import NewFlyToCartLayer from '@/components/motion/newFlyToCart';
+import NewFlyHeartLayer from '@/components/motion/newFlyHeart';
 import { pageEnterLayout } from '@/components/motion/newPageEnter';
 import { Stack } from 'expo-router';
 import { NewMotionStill } from '@/theme/newMotionPressable';
@@ -45,6 +46,7 @@ export default function CustomerLayout() {
       <Stack.Screen name="newComboDetail" />
     </Stack>
     <NewFlyToCartLayer />
+    <NewFlyHeartLayer />
     <NewMotionStill><NewRoleNavigationOverlay role="customer" /></NewMotionStill>
     </View>
   );

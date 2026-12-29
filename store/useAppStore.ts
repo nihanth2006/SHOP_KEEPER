@@ -301,7 +301,8 @@ interface AppState {
   updateAddress: (id: string, patch: Partial<DeliveryAddress>) => void;
   deleteAddress: (id: string) => void;
   setDefaultAddress: (id: string) => void;
-  toggleWishlist: (productId: string) => void;
+  /** Saves or removes on the server first; the list changes only when that succeeds. */
+  toggleWishlist: (productId: string) => Promise<'added' | 'removed' | 'failed' | 'busy'>;
   setProductAvailabilityLocal: (
     productId: string,
     isAvailable: boolean,
@@ -383,6 +384,9 @@ interface AppState {
   markAllNotificationsRead: (role: Role) => void;
   resetDemoData: () => void;
 }
+
+/** Products whose wishlist change is still being saved. */
+const wishlistSaving = new Set<string>();
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -1028,16 +1032,26 @@ export const useAppStore = create<AppState>()(
         customerSupabaseRepository.syncAddresses(next).catch(() => {});
       },
 
-      toggleWishlist: (productId) => {
-        const exists = get().wishlistIds.includes(productId);
-        const next = exists
-          ? get().wishlistIds.filter((id) => id !== productId)
-          : [...get().wishlistIds, productId];
+      toggleWishlist: async (productId) => {
+        if (wishlistSaving.has(productId)) return 'busy'; // a second tap while saving does nothing
+        wishlistSaving.add(productId);
+        const saving = !get().wishlistIds.includes(productId);
+        const owner = get().customerUser?.id;
+        try {
+          await customerSupabaseRepository.setWishlistItem(productId, saving);
+        } catch {
+          set({ toastMessage: 'Could not update your wishlist. Check your connection and try again.' });
+          return 'failed';
+        } finally {
+          wishlistSaving.delete(productId);
+        }
+        if (get().customerUser?.id !== owner) return 'failed'; // signed out or switched account meanwhile
+        const rest = get().wishlistIds.filter((id) => id !== productId);
         set({
-          wishlistIds: next,
-          toastMessage: exists ? 'Removed from wishlist' : 'Saved to wishlist',
+          wishlistIds: saving ? [...rest, productId] : rest,
+          toastMessage: saving ? 'Saved to wishlist' : 'Removed from wishlist',
         });
-        customerSupabaseRepository.setWishlistItem(productId, !exists).catch(() => {});
+        return saving ? 'added' : 'removed';
       },
 
       setProductAvailabilityLocal: (
